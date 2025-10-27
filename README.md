@@ -1,10 +1,10 @@
-# Danish New Year's Quiz 2024 🎉
+# Danish New Year's Quiz 2025 🎉
 
 An interactive quiz application focused on Danish cultural traditions and events from the year 2024. Test your knowledge about significant events, cultural moments, and Danish trivia from the past year.
 
 ## Features
 
-- 🎯 Comprehensive quiz about Danish events and culture from 2024
+- 🎯 Comprehensive quiz about events and culture from 2024
 - 💾 Progress saving (continue where you left off)
 - 🎊 Celebration effects for correct answers
 - 📱 Responsive design for all devices
@@ -51,4 +51,4 @@ MIT License - Feel free to use and modify for your own projects!
 ## Credits
 
 - Background image: New Year's celebration theme
-- Questions curated from major Danish events in 2024
+- Questions curated from major events in 2024

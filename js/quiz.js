@@ -134,12 +134,12 @@ class Quiz {
 
     async shareResults() {
         const score = `${this.correctAnswers} ud af ${this.questions.length}`;
-        const text = `🎉 Jeg fik ${score} rigtige i Nytårs Quiz 2024! Prøv selv at teste din viden om året der gik!`;
-        
+        const text = `🎉 Jeg fik ${score} rigtige i Nytårs Quiz 2025! Prøv selv at teste din viden om året der gik!`;
+
         try {
             if (navigator.share) {
                 await navigator.share({
-                    title: 'Nytårs Quiz 2024',
+                    title: 'Nytårs Quiz 2025',
                     text: text,
                     url: window.location.href
                 });
