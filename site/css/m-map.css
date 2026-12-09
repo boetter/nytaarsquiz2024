@@ -51,7 +51,7 @@
 }
 .m-map-scale-label {
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.04em;
   color: var(--mist);
   font-variant-numeric: tabular-nums;
@@ -291,7 +291,7 @@
 
 /* ---------- TV: afsløringen ------------------------------------------ */
 .m-map-tv--reveal .m-map-side { flex: 0 0 38rem; padding-right: 0.5rem; }
-.m-map-tv--reveal .m-map-tv-mapwrap { padding-top: 2.6rem; }
+.m-map-tv--reveal .m-map-tv-mapwrap { padding-top: 2.6rem; padding-bottom: 1rem; }   /* skalalinjen må ikke ramme facit-kortet */
 .m-map-ov { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .m-map-r0 {
   fill: var(--gold-glow);
@@ -402,7 +402,8 @@
   transform-origin: 0 100%;
 }
 .m-map-facit-label.is-l { left: auto; right: 1.2rem; transform: rotate(2deg); transform-origin: 100% 100%; }
-.m-map-facit-label.is-down { bottom: auto; top: 0.6rem; }
+.m-map-facit-label.is-down { bottom: auto; top: 0.6rem; transform-origin: 0 0; }
+.m-map-facit-label.is-l.is-down { transform-origin: 100% 0; }
 .m-map-facit-label-in {
   display: block;
   padding: 0.25rem 0.8rem 0.35rem;
@@ -463,6 +464,7 @@
   text-shadow: 0.07rem 0 0 var(--paper), -0.07rem 0 0 var(--paper), 0 0.07rem 0 var(--paper), 0 -0.07rem 0 var(--paper),
     0.07rem 0.07rem 0 var(--paper), -0.07rem -0.07rem 0 var(--paper), 0.07rem -0.07rem 0 var(--paper), -0.07rem 0.07rem 0 var(--paper);
 }
+.m-map-city.is-covered .m-map-city-name { opacity: 0; }
 .m-map-city.is-l .m-map-city-name { left: auto; right: 0.55rem; }
 .m-map-city.is-u .m-map-city-name { left: 0; top: -1.85rem; transform: translateX(-50%); }
 .m-map-city.is-d .m-map-city-name { left: 0; top: 0.35rem; transform: translateX(-50%); }
@@ -540,7 +542,7 @@
 .m-map-box--mine .m-map-pin-needle { height: 1.2rem; }
 .m-map-box--mine .m-map-line.is-mine { stroke: var(--c-red); stroke-width: 2px; stroke-dasharray: 4 3; animation: none; }
 .m-map-mine-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; }
-.m-map-mine-label { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mist); margin-top: 0.35rem; }
+.m-map-mine-label { font-weight: 800; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); margin-top: 0.35rem; }
 .m-map-mine-place {
   font-family: var(--font-display);
   font-variation-settings: var(--display-vars);

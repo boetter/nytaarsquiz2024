@@ -7,6 +7,8 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
 .so-col.k-phone-root { max-width: 30rem; margin: 0 auto; }
 /* Bred skærm: kolonnen står som et papirark på himlen, med lidt luft om sig. */
 @media (min-width: 40rem) {
+  /* Skriften følger vinduets højde, så startskærmen også kan være der på en lav bærbar-skærm */
+  html.is-solo { font-size: clamp(15px, 2.1vh, 19px); }
   html.is-solo body { display: flex; justify-content: center; }
   .so-col.k-phone-root {
     width: min(36rem, calc(100vw - 2.4rem));
@@ -23,6 +25,7 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
   /* Er indholdet højere end rammen, ruller scenen i stedet for at blive skjult bag knapper. */
   .so-col .ph-main { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .so-col .ph-main > .ph-scene:not(.ph-mine) { min-height: min-content; }
+  .so-col > .so-start { scrollbar-width: thin; }
 }
 
 /* ---------- Start ---------------------------------------------------------- */
@@ -122,3 +125,22 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
   .so-who .k-avatar--lg { --sz: 2.8rem; }
   .so-score-num { font-size: 4rem; }
 }
+/* Lav skærm (lille telefon med browserens bjælker fremme): Start-knappen skal altid kunne ses.
+   Lyd og "Til forsiden" flytter op i hjørnerne ved siden af Solo-mærket, og avatarerne står i tre rækker. */
+@media (max-height: 620px) and (orientation: portrait) {
+  .so-start { gap: 0.5rem; }
+  .so-go { display: contents; }
+  .so-go > .k-btn { margin-top: auto; position: sticky; bottom: 0; z-index: 3; }
+  .so-links { position: absolute; z-index: 2; top: 0.15rem; left: 0.6rem; right: 0.6rem; pointer-events: none; }
+  .so-links > * { pointer-events: auto; }
+  .so-mute, .so-home { font-size: 0.85rem; }
+  .so-len { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+}
+@media (max-height: 620px) and (orientation: portrait) and (min-width: 350px) {
+  .so-avs { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+/* Er der stadig ikke plads (meget lille eller liggende skærm), kan startskærmen rulles */
+.so-col > .so-start { height: 100%; }
+.so-start { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+@media (max-width: 39.99rem) { .so-start::-webkit-scrollbar { display: none; } }
+.so-start > * { flex-shrink: 0; }

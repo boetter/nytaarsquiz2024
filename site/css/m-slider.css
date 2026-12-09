@@ -93,7 +93,11 @@
 }
 
 /* Sporet: rillen, guldsporet og raketten */
-.m-slider-track { position: relative; }
+.m-slider-track {
+  position: relative;
+  /* Flyvningen efter 'Fyr af!' klippes til sporet (oppe og nede), så raketten aldrig kører hen over spørgsmålet */
+  clip-path: inset(0 -3rem);
+}
 .m-slider-track .m-slider-scale { position: absolute; left: 0; right: 0; top: var(--top); bottom: var(--rk); }
 .m-slider-groove {
   position: absolute;
@@ -331,10 +335,10 @@
   border-radius: var(--r-md);
   box-shadow: var(--pop-2);
 }
-.m-slider-mine-scale { position: relative; flex: 0 0 3.6rem; height: 6.6rem; margin: 0.55rem 0; }
+.m-slider-mine-scale { --rx: 3.5rem; position: relative; flex: 0 0 4.3rem; height: 6.6rem; margin: 0.55rem 0; }
 .m-slider-mine-rail {
   position: absolute;
-  left: 2.2rem;
+  left: var(--rx);
   top: 0;
   bottom: 0;
   width: 0.5rem;
@@ -343,11 +347,11 @@
   border: 0.12rem solid var(--paper-ink);
   border-radius: var(--r-pill);
 }
-.m-slider-mine-tick { position: absolute; left: 1.75rem; width: 0.9rem; height: 0.1rem; background: var(--paper-ink); transform: translateY(50%); }
-.m-slider-mine-zone { position: absolute; left: 1.75rem; width: 0.9rem; background: var(--gold); border-radius: 0.2rem; min-height: 0.2rem; }
-.m-slider-mine-facit { position: absolute; left: 2.2rem; width: 0; height: 0; }
+.m-slider-mine-tick { position: absolute; left: calc(var(--rx) - 0.45rem); width: 0.9rem; height: 0.1rem; background: var(--paper-ink); transform: translateY(50%); }
+.m-slider-mine-zone { position: absolute; left: calc(var(--rx) - 0.45rem); width: 0.9rem; background: var(--gold); border-radius: 0.2rem; min-height: 0.2rem; }
+.m-slider-mine-facit { position: absolute; left: var(--rx); width: 0; height: 0; }
 .m-slider-mine-facit .m-slider-star { position: absolute; left: -1.05rem; top: -1.05rem; width: 2.1rem; height: 2.1rem; --sc: var(--gold-deep); }
-.m-slider-mine-me { position: absolute; left: 2.2rem; width: 0; height: 0; }
+.m-slider-mine-me { position: absolute; left: var(--rx); width: 0; height: 0; }
 .m-slider-mine-dot {
   position: absolute;
   left: -0.55rem;
@@ -360,10 +364,10 @@
 }
 .m-slider-mine-end {
   position: absolute;
-  right: 2.3rem;
+  right: calc(100% - var(--rx) + 0.9rem);
   transform: translateY(50%);
   font-weight: 800;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   color: var(--paper-mute);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -388,11 +392,11 @@
   align-items: center;
   gap: 0.3rem;
   font-weight: 800;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--paper-mute);
-  min-width: 4.6rem;
+  min-width: 5rem;
 }
 .m-slider-mine-key::before { content: ''; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 0.12rem solid var(--paper-ink); }
 .m-slider-mine-key.is-me::before { background: var(--c-red); }
@@ -413,7 +417,9 @@
 }
 .m-slider-board.is-mid { --rk: 5.1rem; --rw: 1.85rem; }
 .m-slider-board.is-dense { --rk: 3.9rem; --rw: 1.4rem; }
-.m-slider-board.is-reveal { --base: 2rem; }
+.m-slider-board.is-reveal { --base: 4.4rem; }   /* plads under 0-linjen til tallet under den laveste raket */
+.m-slider-board.is-reveal.is-mid { --base: 3.7rem; }
+.m-slider-board.is-reveal.is-dense { --base: 3.2rem; }
 .m-slider-board.is-reveal .m-slider-tv-pad::after { display: none; }
 
 .m-slider-tv-ruler {

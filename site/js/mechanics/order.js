@@ -6,7 +6,7 @@
 // rækkefølge, så det rigtige svar er [0, 1, 2, …]). Startrækkefølgen er seedet og aldrig rigtig.
 // ============================================================================
 
-import { html, useState, useEffect, useRef, useMemo } from '../vendor/preact-htm.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../vendor/preact-htm.js';
 import { defineMechanic } from './contract.js';
 import { shuffledIndices } from '../lib/rng.js';
 import { cx, clamp } from '../lib/util.js';
@@ -22,6 +22,10 @@ const T_SETTLE = 440;   // … og så popper noten og avatarerne
 const T_TAIL = 900;     // guldflaget og "Hele kagen rigtig"
 
 const finalAt = (n) => T_LEAD + T_EACH * n + 150;
+
+// Mobil: under denne ringhøjde (rem pr. ring) eller tårnbredde bruges den stramme udgave af ringene
+const TIGHT_PITCH_REM = 3.8;   // under 3,8 rem kan to linjer ikke stå under den brede glasur
+const TIGHT_WIDTH_REM = 19.5;
 
 /** Startrækkefølgen (top → bund): seedet blanding, men aldrig den rigtige. */
 export function startOrder(q, seed) {
@@ -75,7 +79,7 @@ function EndLabel({ dir, children }) {
  * Én ring i tårnet. Ligger i en "plads" (slot), der bestemmer højde, bredde og position;
  * selve ringen (papirbåndet med glasur) bor indeni, så løft/skala ikke kæmper med flytningen.
  */
-function Ring({ item, text, slot, n, dy = 0, lifted, dim, set, maxRem, minRem, children, before, ...rest }) {
+function Ring({ item, text, slot, n, dy = 0, lifted, dim, set, maxRem, minRem, tol, children, before, ...rest }) {
   const f = n > 1 ? slot / (n - 1) : 1;
   return html`<div class=${cx('m-order-slot', lifted && 'is-lifted', dim && 'is-dim', set && 'is-set')}
       data-item=${item}
@@ -83,7 +87,7 @@ function Ring({ item, text, slot, n, dy = 0, lifted, dim, set, maxRem, minRem, c
     <div class="m-order-ring">
       <span class="m-order-skin" aria-hidden="true"><span class="m-order-icing"></span></span>
       ${before}
-      <${FitText} max=${maxRem} min=${minRem} class="m-order-text">${text}<//>
+      <${FitText} max=${maxRem} min=${minRem} tol=${tol} class="m-order-text">${text}<//>
       ${children}
     </div>
   </div>`;
@@ -196,11 +200,28 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
     }
   };
 
+  // Lav eller meget smal skærm (fx en lille telefon med browserens bjælker fremme): ringene
+  // bliver lave. Så strammes glasur og luft, så selv de længste tekster kan stå der i to linjer.
+  const [tight, setTight] = useState(false);
+  useLayoutEffect(() => {
+    const el = stackRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      if (el.clientHeight > 0) setTight(el.clientHeight / n < TIGHT_PITCH_REM * rem || el.clientWidth < TIGHT_WIDTH_REM * rem);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [n]);
+
   const shown = drag ? move(order, drag.from, drag.to) : order;
   const pitch = st.current ? st.current.pitch : 0;
   const longest = Math.max(...q.items.map((it) => it.t.length));
 
-  return html`<div class=${cx('m-order-in', locked && 'is-locked', drag && 'is-dragging', longest > 34 && 'is-long')} style=${{ '--n': n }}>
+  return html`<div class=${cx('m-order-in', locked && 'is-locked', drag && 'is-dragging', longest > (tight ? 24 : 34) && 'is-long', tight && 'is-tight')} style=${{ '--n': n }}>
     <div class="m-order-head">
       <${EndLabel} dir="top">${q.top}<//>
       <${Flag} />
@@ -212,7 +233,7 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
         const isDrag = drag && drag.item === item;
         const dy = isDrag ? drag.dy - (drag.to - drag.from) * pitch : 0;
         return html`<${Ring} key=${item} item=${item} text=${it.t} slot=${slot} n=${n} dy=${dy} lifted=${isDrag}
-            maxRem=${1.3} minRem=${0.74} tabIndex=${locked ? -1 : 0} onKeyDown=${onKey(item)}
+            maxRem=${1.3} minRem=${tight ? 0.72 : 0.82} tol=${0.04} tabIndex=${locked ? -1 : 0} onKeyDown=${onKey(item)}
             aria-label=${`${it.t}, plads ${slot + 1} af ${n}`}>
           <span class="m-order-btns">
             <button type="button" class="m-order-btn" aria-label="Flyt op" disabled=${locked || slot === 0}

@@ -187,7 +187,8 @@ function useColumnFit(boardRef, maxRem, minRem, minPx, deps) {
       const els = Array.prototype.slice.call(b.querySelectorAll(`[data-side="${side}"] .m-pairs-text`));
       if (!els.length) return;
       const set = (px) => els.forEach((e) => { e.style.fontSize = px.toFixed(1) + 'px'; });
-      const fits = () => els.every((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1);
+      // Bredden måles uden slør: selv 1-2 px for bred tekst bliver skåret af kortets kant
+      const fits = () => els.every((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth);
       els.forEach((e) => e.classList.remove('is-break'));
       set(hi0);
       if (fits()) return;
@@ -423,7 +424,8 @@ function Input({ q, seed, value, onChange, locked, timeLeft, ctx }) {
   const longest = Math.max(...q.left.concat(q.right).map((t) => t.length));
   const any = sel || drag;
   const missing = links.filter((r) => r === null).length;
-  const hint = missing === n ? 'Tryk på en brik i hver side – eller træk en serpentine'
+  // Anden halvdel af første vink skjules i en lav ramme (.k-pa.is-short), så vinket kan stå på én linje
+  const hint = missing === n ? html`Tryk på en brik i hver side<span class="m-pairs-hint-more"> – eller træk en serpentine</span>`
     : missing ? `Mangler ${missing} ${missing === 1 ? 'forbindelse' : 'forbindelser'}, før du kan låse`
       : 'Alle fire er bundet. Lås parrene!';
 

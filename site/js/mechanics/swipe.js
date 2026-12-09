@@ -29,6 +29,8 @@ const filled = (v, n) => {
 // ---------------------------------------------------------------------------
 function Input({ q, value, onChange, onSubmit, locked, ctx }) {
   const n = q.cards.length;
+  const yes = yesLabel(q);
+  const no = noLabel(q);
   const [answers, setAnswers] = useState(() => filled(value, n));
   const [fly, setFly] = useState(null); // { idx, dir: 1|-1 }
   const cardRef = useRef(null);
@@ -97,17 +99,32 @@ function Input({ q, value, onChange, onSubmit, locked, ctx }) {
 
   useEffect(reset, [idx]);
 
-  const yes = yesLabel(q);
-  const no = noLabel(q);
+  // Tastatur (computer/solo): ← = skrøne, → = sandt. Ingen fortryd: ét kort ad gangen, som med fingeren.
+  const decideRef = useRef(decide);
+  decideRef.current = decide;
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], [role="slider"]')) return;
+      e.preventDefault();
+      decideRef.current(e.key === 'ArrowRight' ? 1 : -1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return html`<div class=${cx('m-swipe-in', locked && 'is-locked', done && 'is-done')}>
     <div class="m-swipe-pile">
       ${done
         ? html`<div class="m-swipe-empty">
             <span class="m-swipe-empty-title">Bunken er tom</span>
+            <span class="m-swipe-empty-head">Dine svar</span>
             <div class="m-swipe-chips">
               ${answers.map((a, i) => html`<span key=${i} class=${cx('m-swipe-chip', a ? 'is-yes' : 'is-no')}>${i + 1}<b>${a ? '✓' : '✗'}</b></span>`)}
             </div>
+            <span class="m-swipe-empty-key"><b aria-hidden="true">✓</b> ${yes} · <b aria-hidden="true">✗</b> ${no}</span>
           </div>`
         : q.cards.map((card, i) => {
             if (i < idx || i > idx + 2) return null;
@@ -172,8 +189,10 @@ function Strips({ q, entries, step = -1 }) {
   const cols = n <= 3 ? 1 : 2;
   const rows = Math.ceil(n / cols);
   const longest = Math.max(...q.cards.map((c) => c.t.length));
+  // Meget tekst pr. kort (påstand + forklaring): forklaringen må ikke presse påstanden eller klippes
+  const wordy = reveal && Math.max(...q.cards.map((c) => c.t.length + (c.why ? c.why.length : 0))) > 215;
   const maxRem = cols === 1 ? 3 : 2.6;
-  return html`<div class=${cx('m-swipe-strips', `is-cols-${cols}`, reveal && 'is-reveal', longest > 70 && 'is-long')}
+  return html`<div class=${cx('m-swipe-strips', `is-cols-${cols}`, reveal && 'is-reveal', longest > 70 && 'is-long', wordy && 'is-wordy')}
       style=${{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
     ${q.cards.map((c, i) => {
       const shown = reveal && step >= i;

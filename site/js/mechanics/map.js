@@ -424,6 +424,49 @@ function TvPin({ e, p, i, small, delay, step, best, worst }) {
   </div>`;
 }
 
+/**
+ * Facit-mærkaten ved målet: står i det hjørne af nålen, hvor den dækker færrest spillernålene
+ * (op/ned × højre/venstre). Ved lige mange nåle vinder det forvalgte hjørne.
+ */
+function FacitLabel({ place, pins, defLeft, defDown }) {
+  const ref = useRef(null);
+  const [pos, setPos] = useState({ l: defLeft, down: defDown });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const anchor = el && el.parentElement;
+    const box = anchor && anchor.parentElement;
+    if (!el || !box) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const bw = box.clientWidth;
+    const bh = box.clientHeight;
+    const ax = anchor.offsetLeft;
+    const ay = anchor.offsetTop;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const dx = 1.2 * rem;
+    const dy = 0.6 * rem;
+    const cands = [{ l: defLeft, down: defDown }, { l: !defLeft, down: defDown }, { l: defLeft, down: !defDown }, { l: !defLeft, down: !defDown }];
+    let best = null;
+    cands.forEach((c, k) => {
+      const x0 = c.l ? -dx - w : dx;
+      const y0 = c.down ? dy : -dy - h;
+      const r = { x0, x1: x0 + w, y0, y1: y0 + h };
+      // nålene (hoved + nål): ca. 2,6 rem bred og 4 rem høj over spidsen
+      let hit = 0;
+      pins.forEach((pn) => {
+        const px = (pn.x / VIEW.w) * bw - ax;
+        const py = (pn.y / VIEW.h) * bh - ay;
+        if (px + 1.3 * rem > r.x0 && px - 1.3 * rem < r.x1 && py > r.y0 && py - 4 * rem < r.y1) hit += 1;
+      });
+      const out = ax + r.x0 < 0 || ax + r.x1 > bw || ay + r.y0 < 0 || ay + r.y1 > bh ? 0.5 : 0;
+      const score = hit + out + k * 0.01;
+      if (!best || score < best.score) best = { score, c };
+    });
+    if (best && (best.c.l !== pos.l || best.c.down !== pos.down)) setPos(best.c);
+  }, [place]);
+  return html`<span ref=${ref} class=${cx('m-map-facit-label', pos.l && 'is-l', pos.down && 'is-down')}><span class="m-map-facit-label-in">${place}</span></span>`;
+}
+
 function Reveal({ q, seed, entries, ctx }) {
   const step = useTimeline([T_PINS, T_FACIT, T_LINES, T_CITIES]);
   const facitRef = useRef(null);
@@ -465,6 +508,24 @@ function Reveal({ q, seed, entries, ctx }) {
   }, [step]);
 
   const cities = CITIES.filter((c) => distanceKm(c.lat, c.lon, q.lat, q.lon) > 30);
+  // Bynavne, som mærkaterne (nærmeste/fjerneste/facit) dækker, skjules: prikken bliver, navnet viger
+  const [hiddenCities, setHiddenCities] = useState([]);
+  useLayoutEffect(() => {
+    if (step < 3) return;
+    const box = facitRef.current && facitRef.current.parentElement;
+    if (!box) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const pad = 0.4 * rem;
+    const covers = Array.from(box.querySelectorAll('.m-map-tag-pos, .m-map-facit-label-in')).map((el) => el.getBoundingClientRect());
+    const hide = [];
+    box.querySelectorAll('.m-map-city').forEach((el) => {
+      const n = el.querySelector('.m-map-city-name');
+      if (!n) return;
+      const r = n.getBoundingClientRect();
+      if (covers.some((c) => r.left < c.right + pad && r.right > c.left - pad && r.top < c.bottom + pad && r.bottom > c.top - pad)) hide.push(el.getAttribute('data-city'));
+    });
+    setHiddenCities(hide);
+  }, [step]);
 
   const label = (a, kind) => {
     const text = kind === 'best'
@@ -511,7 +572,7 @@ function Reveal({ q, seed, entries, ctx }) {
       ${step >= 2 && farthest ? html`<line class="m-map-line is-worst" x1=${farthest.p.x} y1=${farthest.p.y} x2=${facit.x} y2=${facit.y} pathLength="100" />` : null}
       ${step >= 2 && nearest ? html`<line class="m-map-line is-best" x1=${nearest.p.x} y1=${nearest.p.y} x2=${facit.x} y2=${facit.y} pathLength="100" />` : null}
     </svg>
-    ${step >= 3 ? cities.map((c, i) => html`<div key=${c.name} class=${cx('m-map-city', 'is-' + c.side)} style=${{ ...pct(project(c.lat, c.lon)), animationDelay: i * 70 + 'ms' }}>
+    ${step >= 3 ? cities.map((c, i) => html`<div key=${c.name} class=${cx('m-map-city', 'is-' + c.side, hiddenCities.indexOf(c.name) !== -1 && 'is-covered')} data-city=${c.name} style=${{ ...pct(project(c.lat, c.lon)), animationDelay: i * 70 + 'ms' }}>
       <span class="m-map-city-dot"></span><span class="m-map-city-name">${c.name}</span>
     </div>`) : null}
     ${answered.map((a, i) => html`<${TvPin} key=${a.e.player.pid} e=${a.e} p=${a.p} i=${i} small=${small}
@@ -519,7 +580,7 @@ function Reveal({ q, seed, entries, ctx }) {
     ${step >= 1 ? html`<div class="m-map-facit" style=${pct(facit)} ref=${facitRef}>
       <span class="m-map-facit-pulse"></span>
       <span class="m-map-facit-dot"></span>
-      <span class=${cx('m-map-facit-label', !facitRight && 'is-l', facit.y < VIEW.h * 0.12 && 'is-down')}><span class="m-map-facit-label-in">${q.place}</span></span>
+      <${FacitLabel} place=${q.place} pins=${answered.map((a) => a.p)} defLeft=${!facitRight} defDown=${facit.y < VIEW.h * 0.12} />
     </div>` : null}
     ${step >= 2 && nearest && Math.hypot(nearest.p.x - facit.x, nearest.p.y - facit.y) > 45 ? label(nearest, 'best') : null}
     ${step >= 2 && farthest ? label(farthest, 'worst') : null}

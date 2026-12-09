@@ -159,6 +159,13 @@
   .m-pairs-in .m-pairs-board { row-gap: 0.4rem; }
   .m-pairs-in .m-pairs-tile { padding-top: 0.2rem; padding-bottom: 0.2rem; }
 }
+/* Lav ramme (.k-pa.is-short, målt af skallen): vinket på én linje og et lavere spørgsmålsfelt,
+   så brikkerne har højde til to linjer tekst. */
+.k-pa.is-short .m-pairs-hint { min-height: 1.2em; }
+.k-pa.is-short .m-pairs-hint-more { display: none; }
+.k-pa.is-short.k-pa--pairs .k-pa-q { max-height: 4.7rem; }
+.k-pa.is-short .m-pairs-in { gap: 0.3rem; padding-bottom: 0; }
+.k-pa.is-short .m-pairs-in .m-pairs-tile { padding-top: 0.1rem; padding-bottom: 0.1rem; }
 
 /* ---------- Mobil: Mine ------------------------------------------------- */
 .m-pairs-mine { display: flex; flex-direction: column; gap: 0.35rem; }

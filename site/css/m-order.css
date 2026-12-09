@@ -122,7 +122,7 @@
   border: 0.1rem solid var(--ink-4);
   border-radius: var(--r-pill);
   font-weight: 800;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -169,6 +169,9 @@
 .m-order-in .m-order-stack { flex: 1 1 0; max-height: calc(var(--n) * 5.6rem); cursor: grab; }
 .m-order-in.is-dragging .m-order-stack { cursor: grabbing; }
 .m-order-in .m-order-text { font-size: 1.2rem; }
+/* Teksten starter under glasuren (0,62rem) og når aldrig knapperne: ringen reserverer plads, FitText fylder resten */
+.m-order-in .m-order-ring { padding-top: 0.78rem; padding-bottom: 0.4rem; }
+.m-order-in .m-order-text { padding-top: 0; padding-bottom: 0.1em; max-height: calc(100% - 0.3rem); }   /* 0,1 em: plads til underlængder (g, j, y) */
 .m-order-in.is-long .m-order-text { font-stretch: 88%; line-height: 1.04; }
 .m-order-in.is-long .m-order-stack { --wt: 84%; }
 .m-order-in .m-order-slot { outline: none; }
@@ -189,6 +192,8 @@
   gap: 0.12rem;
   margin: -0.15rem -0.05rem -0.15rem 0;
 }
+/* Knapperne dækker også ringens øvre luft (glasurpladsen), så de bliver mindst 44 px høje */
+.m-order-in .m-order-btns { margin-top: -0.6rem; }
 .m-order-btn {
   position: relative;
   width: 44px;
@@ -221,9 +226,31 @@
   .m-order-in .m-order-head { height: 1.7rem; }
   .m-order-in .m-order-flag { height: 1.8rem; }
   .m-order-in .m-order-stack { --gap: 0.2rem; }
-  .m-order-in .m-order-ring { padding-top: 0.22rem; padding-bottom: 0.34rem; padding-left: 0.45rem; }
-  .m-order-in .m-order-text { padding-top: 0; }
+  .m-order-in .m-order-ring { padding-top: 0.74rem; padding-bottom: 0.36rem; padding-left: 0.45rem; }
 }
+
+/* Lav ramme (.k-pa.is-short, målt af skallen): spørgsmålet må fylde mindre, så tårnet får plads.
+   FitText skrumper spørgsmålet ned mod sin mindste størrelse først. */
+.k-pa.is-short.k-pa--order .k-pa-q { max-height: 6.3rem; }
+.k-pa.is-short .m-order-in .m-order-head { height: 1.5rem; }
+.k-pa.is-short .m-order-in .m-order-flag { height: 1.6rem; }
+.k-pa.is-tiny.k-pa--order .k-pa-q { max-height: 5.2rem; }
+
+/* Lave ringe (sat af Input, når der er under 3,8 rem pr. ring, eller tårnet er meget smalt): smal glasur og mindre luft,
+   lidt bredere top, så også de længste tekster kan stå der i to linjer uden at blive klippet. */
+.m-order-in.is-tight .m-order-stack,
+.m-order-in.is-tight.is-long .m-order-stack { --gap: 0.16rem; --wt: 88%; }
+.m-order-in.is-tight .m-order-icing {
+  height: 0.36rem;
+  background:
+    linear-gradient(var(--snow), var(--snow)) 0 0 / 100% 0.12rem no-repeat,
+    linear-gradient(135deg, var(--snow) 32%, transparent 33%) 0 0.1rem / 0.6rem 0.26rem repeat-x,
+    linear-gradient(225deg, var(--snow) 32%, transparent 33%) 0 0.1rem / 0.6rem 0.26rem repeat-x;
+}
+.m-order-in.is-tight .m-order-skin { box-shadow: inset 0 -0.2rem 0 var(--shadow-ink); }
+.m-order-in.is-tight .m-order-ring { padding-top: 0.4rem; padding-bottom: 0.26rem; border-radius: 0.85rem; }
+.m-order-in.is-tight .m-order-text { line-height: 1.03; max-height: 100%; }
+.m-order-in.is-tight .m-order-btns { margin-top: -0.22rem; margin-bottom: -0.1rem; }
 
 /* ---------- Mobil: Mine ------------------------------------------------- */
 .m-order-mine {
@@ -235,8 +262,8 @@
 }
 .m-order-mine-label {
   font-weight: 800;
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--mist);
   white-space: nowrap;

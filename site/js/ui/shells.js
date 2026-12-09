@@ -14,7 +14,7 @@
 // `ctx`   = MechanicCtx (se mechanics/contract.js); lav den med makeCtx().
 // ============================================================================
 
-import { html, useState, useEffect, useRef, useMemo } from '../vendor/preact-htm.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../vendor/preact-htm.js';
 import { getMechanic } from '../mechanics/index.js';
 import { useNow } from '../lib/hooks.js';
 import { cx, clamp, buzz as realBuzz } from '../lib/util.js';
@@ -25,6 +25,10 @@ import {
 } from './kit.js';
 
 const noop = () => {};
+
+// Mobil: rammens højde i rem, hvorunder spørgsmålsskærmen strammes (lav) hhv. strammes mest muligt (meget lav)
+const ROOM_SHORT_REM = 35;
+const ROOM_TINY_REM = 29.5;
 
 /** Fyrværkeri-API, der ikke gør noget (samme form som fx/fireworks.js' createSky()). */
 export const NOOP_FX = Object.freeze({
@@ -63,7 +67,7 @@ const LOCKED_LINES = [
   'Låst og forseglet. Kig op på skærmen.',
   'Så er den i kassen. Øjnene op på skærmen!',
   'Ingen fortrydelsesret. Kig op på skærmen.',
-  'Svaret er låst — kig op på skærmen.',
+  'Svaret er låst – kig op på skærmen.',
   'Sendt afsted. Krydser fingre for dig.',
 ];
 const LATE_LINES = [
@@ -116,6 +120,29 @@ export function PhoneAsk({ q, seed, startsAt, endsAt, now, round, joker, lockedV
   const phase = t < startsAt ? 'ready' : t < endsAt ? 'ask' : 'over';
   const total = endsAt - startsAt;
 
+  // Hvor høj er rammen? På en lille telefon med browserens bjælker fremme – eller på værtens
+  // mobil med fjernbetjeningen nederst – er der under 35 rem. Så strammes luft, låseknap og
+  // spørgsmålsfelt (CSS: .k-pa.is-short / .is-tiny), så svarformen får pladsen.
+  const rootRef = useRef(null);
+  const [room, setRoom] = useState('');
+  const isReady = phase === 'ready' && !locked;
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const h = el.clientHeight / rem;
+      // Liggende mobil har sit eget layout i to kolonner
+      const landscape = typeof window.matchMedia === 'function' && window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
+      if (h > 0) setRoom(landscape ? '' : h < ROOM_TINY_REM ? 'tiny' : h < ROOM_SHORT_REM ? 'short' : '');
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isReady]);
+
   // Svaret kom udefra (fx genindlæsning): vis det låst og send ikke igen.
   useEffect(() => {
     if (lockedValue !== undefined && lockedValue !== null && !sent.current) {
@@ -157,7 +184,7 @@ export function PhoneAsk({ q, seed, startsAt, endsAt, now, round, joker, lockedV
   const line = pickSeeded(late ? LATE_LINES : LOCKED_LINES, seed + ':' + q.id + ':lock');
   const longQ = Array.from(q.q).length > 105;
 
-  if (phase === 'ready' && !locked) {
+  if (isReady) {
     const secs = Math.max(1, Math.ceil((startsAt - t) / 1000));
     return html`<div class="k-pa k-pa--ready" style=${catStyle(catObj)}>
       <${ConfettiBits} seed=${q.id} count=${12} zone="corners" class="k-bits--below-top" />
@@ -176,7 +203,7 @@ export function PhoneAsk({ q, seed, startsAt, endsAt, now, round, joker, lockedV
     </div>`;
   }
 
-  return html`<div class=${cx('k-pa', locked && 'is-locked', `k-pa--${q.type}`)} style=${catStyle(catObj)}>
+  return html`<div ref=${rootRef} class=${cx('k-pa', locked && 'is-locked', `k-pa--${q.type}`, room && 'is-short', room === 'tiny' && 'is-tiny')} style=${catStyle(catObj)}>
     <div class="k-pa-head">
       <div class="k-pa-top">
         <${CategoryBadge} cat=${catObj} size="sm" />
@@ -184,7 +211,7 @@ export function PhoneAsk({ q, seed, startsAt, endsAt, now, round, joker, lockedV
         ${joker ? html`<span class="k-pa-joker">Joker ×2</span>` : null}
       </div>
       <${TimeBar} startsAt=${startsAt} endsAt=${endsAt} now=${now} />
-      <${FitText} as="h2" max=${1.7} min=${1.25} class=${cx('k-pa-q', longQ && 'is-long')}>${q.q}<//>
+      <${FitText} as="h2" max=${room === 'tiny' ? 1.4 : 1.7} min=${room ? 1.1 : 1.25} class=${cx('k-pa-q', longQ && 'is-long')}>${q.q}<//>
     </div>
     <div class="k-pa-input">
       <${m.Input} q=${q} seed=${seed} value=${draft} onChange=${onChange} onSubmit=${onSubmit}

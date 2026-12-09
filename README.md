@@ -68,6 +68,7 @@ samme wifi kan være med. Rummene ligger i hukommelsen og forsvinder, når serve
 | Hvad                                 | Koster                         |
 | ------------------------------------ | ------------------------------ |
 | Hver udgivelse til produktion        | 15 kreditter                   |
+| Forhåndsvisning af en pull request   | 0 kreditter                    |
 | En times show med 12 mobiler         | ca. 10–20 kreditter (overslag) |
 | En times show med 30 mobiler         | ca. 25–45 kreditter (overslag) |
 | Solo og forside (kun statiske filer) | næsten ingenting               |

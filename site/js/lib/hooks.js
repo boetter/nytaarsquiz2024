@@ -62,21 +62,24 @@ const rootPx = () => parseFloat(getComputedStyle(document.documentElement).fontS
  * og overflow: hidden. Måler ved ændring af deps, ved ændret størrelse og når skrifterne er hentet.
  *
  * @param {Array} deps                       fx [text]
- * @param {{ max?: number, min?: number }} [opts]  størrelser i rem (standard 3.3 → 1)
+ * @param {{ max?: number, min?: number, tol?: number }} [opts]  størrelser i rem (standard 3.3 → 1);
+ *   tol = tilladt overløb i em (standard 0.25). Sæt den lavt, når boksen er så lav, at selv
+ *   et lille overløb ville klippe bogstavernes underlængder.
  * @returns {import('preact').RefObject<HTMLElement>}
  */
 export function useFitText(deps = [], opts = {}) {
   const ref = useRef(null);
   const max = opts.max || 3.3;
   const min = opts.min || 1;
+  const tolEm = typeof opts.tol === 'number' ? opts.tol : 0.25;
   const fit = useCallback(() => {
     const el = ref.current;
     if (!el) return;
     const px = rootPx();
     // Tolerance: kursiv og store skrifter har blæk, der stikker lidt ud af linjen. Et rigtigt
-    // overløb er altid mindst en hel linje (eller et for langt ord), så en kvart em er sikker.
+    // overløb er som regel mindst en hel linje (eller et for langt ord), så en kvart em er sikker.
     const fits = () => {
-      const tol = Math.max(1, parseFloat(el.style.fontSize) * 0.25);
+      const tol = Math.max(1, parseFloat(el.style.fontSize) * tolEm);
       return el.scrollHeight <= el.clientHeight + tol && el.scrollWidth <= el.clientWidth + tol;
     };
     let lo = min * px;
@@ -91,8 +94,10 @@ export function useFitText(deps = [], opts = {}) {
       if (fits()) lo = mid;
       else hi = mid;
     }
-    el.style.fontSize = Math.floor(lo * 10) / 10 + 'px';
-  }, [max, min]);
+    // En anelse under grænsen: så får en brøkdel af en pixel (afrunding, en overgang, der lige
+    // er ved at falde til ro) ikke teksten til at knække om på en ekstra linje bagefter.
+    el.style.fontSize = Math.max(min * px, Math.floor(lo * 0.985 * 10) / 10) + 'px';
+  }, [max, min, tolEm]);
 
   useLayoutEffect(fit, deps.concat([fit]));
 
@@ -112,7 +117,7 @@ export function useFitText(deps = [], opts = {}) {
       const target = el.parentElement || el;
       ro = new ResizeObserver((list) => {
         const r = list[0] && list[0].contentRect;
-        if (r && Math.abs(r.width - lastW) < 0.5 && Math.abs(r.height - lastH) < 0.5) return;
+        if (r && Math.abs(r.width - lastW) < 0.1 && Math.abs(r.height - lastH) < 0.1) return;
         if (r) {
           lastW = r.width;
           lastH = r.height;

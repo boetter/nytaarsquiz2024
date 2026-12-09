@@ -281,11 +281,12 @@ export function Countdown321({ to, now, from = 3, class: cls }) {
  * @param {Object} p
  * @param {number} [p.max=3.3]  største skrift i rem
  * @param {number} [p.min=1]    mindste skrift i rem
+ * @param {number} [p.tol]      tilladt overløb i em (standard 0.25); lavt tal = intet må klippes
  * @param {string} [p.as='div']
  */
-export function FitText({ max = 3.3, min = 1, as = 'div', class: cls, children, style, ...rest }) {
+export function FitText({ max = 3.3, min = 1, tol, as = 'div', class: cls, children, style, ...rest }) {
   const key = typeof children === 'string' ? children : JSON.stringify(children && children.length);
-  const ref = useFitText([key, max, min], { max, min });
+  const ref = useFitText([key, max, min], { max, min, tol });
   const Tag = as;
   return html`<${Tag} ref=${ref} class=${cx('k-fit', cls)} style=${style} ...${rest}>${children}<//>`;
 }
