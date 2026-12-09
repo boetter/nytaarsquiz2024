@@ -124,8 +124,9 @@ npm run e2e
 ```
 
 Gennemspilninger i en rigtig browser: et helt spil på storskærmen, på mobilen og i solo, forsiden
-og hver svarform for sig. De kræver Playwright med Chromium, som med vilje ikke står i
-`package.json`, så en udgivelse ikke skal hente det. Hent det én gang:
+og hver svarform for sig – og et tjek af, at ingen tekst bliver klippet på små telefoner i noget
+spørgsmål. De kræver Playwright med Chromium, som med vilje ikke står i `package.json`, så en
+udgivelse ikke skal hente det. Hent det én gang:
 
 ```bash
 npm install --no-save playwright
@@ -133,6 +134,13 @@ npm install --no-save playwright
 
 ```bash
 npx playwright install chromium
+```
+
+Har du rettet eller tilføjet spørgsmål, kan du nøjes med tjekket af, at teksterne kan være på en
+lille telefon (ca. tre minutter):
+
+```bash
+node tests/e2e/run.mjs phone-fit
 ```
 
 Vil du se storskærmen med en fuld stue uden at samle ti mobiler, så start et rum på `/tv`, og send
