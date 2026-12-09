@@ -56,14 +56,17 @@
 .m-pairs-text {
   max-height: 100%;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding-bottom: 0.1em;
   overflow-wrap: normal;
   word-break: normal;
   -webkit-hyphens: manual;
   hyphens: manual;
   text-wrap: balance;
 }
-/* Meget lange enkeltord (fx "Socialdemokratiet") må deles, hvor sproget tillader det */
-.m-pairs-tile.is-hyph .m-pairs-text { -webkit-hyphens: auto; hyphens: auto; }
+/* Kan kolonnens fælles skrift ikke rumme et langt ord, deles ordet hellere end at krympe kortet alene */
+.m-pairs-text.is-break { -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere; }
 /* Knuden: hvor serpentinen bindes */
 .m-pairs-knot {
   position: absolute;
@@ -130,6 +133,22 @@
   box-shadow: 0 0 0 0.22rem var(--pc, var(--snow)), var(--pop-3);
 }
 .m-pairs-tile.is-target .m-pairs-knot { transform: scale(1.4); }
+.m-pairs-hint {
+  flex: 0 0 auto;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  color: var(--mist);
+  min-height: 1.1rem;
+}
+.m-pairs-hint.is-done { color: var(--gold); font-weight: 800; }
+/* Løsnet: serpentinen ruller sig ind og falder, brikken rykker */
+.m-pairs-ribbon.is-unsnap path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: m-pairs-unsnap 460ms var(--ease-in) forwards; }
+.m-pairs-ribbon.is-unsnap { animation: m-pairs-drop 460ms var(--ease-in) forwards; }
+@keyframes m-pairs-unsnap { to { stroke-dashoffset: -1; } }
+@keyframes m-pairs-drop { to { transform: translateY(0.9rem); opacity: 0; } }
+.m-pairs-tile.is-loosed { animation: k-shake 380ms var(--ease-out) !important; }
 .m-pairs-ribbon.is-loose .m-pairs-rib-band { stroke-width: 0.42rem; }
 .m-pairs-in.is-locked .m-pairs-tile { cursor: default; animation: none; }
 

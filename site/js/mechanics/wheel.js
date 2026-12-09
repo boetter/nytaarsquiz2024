@@ -293,7 +293,7 @@ function placeAvatars(byMonth, W, H, D, av, side) {
   const cy0 = H / 2;
   const s = av * 1.16;
   const r0 = D / 2 + av * 0.78;
-  const half = (14 * Math.PI) / 180;
+  const half = (13 * Math.PI) / 180;
   const ok = (x, y) => x >= side + av * 0.6 && x <= W - side - av * 0.6 && y >= av * 0.6 && y <= H - av * 0.6;
   const out = {};
   for (const m of MONTH_IDS) {
@@ -308,7 +308,7 @@ function placeAvatars(byMonth, W, H, D, av, side) {
     let lastR = r0;
     while (left > 0 && row < 12) {
       const r = r0 + row * s * 0.9;
-      const cap = Math.max(1, Math.min(5, Math.floor((2 * half * r) / s) + 1));
+      const cap = Math.max(1, Math.min(5, Math.floor((2 * half * r) / s)));
       const take = Math.min(cap, left);
       const pos = [];
       for (let j = 0; j < take; j += 1) {
@@ -373,7 +373,7 @@ function Reveal({ q, entries, ctx }) {
     if (rm || step !== 1) return undefined;
     const N = 12 + q.answer;
     const span = SPIN_MS - 180;
-    const tAt = (i) => span * (1 - Math.pow(1 - i / N, 2.2));
+    const tAt = (i) => span * Math.pow(i / N, 1.9);
     const ids = [];
     for (let i = 1; i <= N; i += 1) {
       const gap = tAt(i) - tAt(i - 1);

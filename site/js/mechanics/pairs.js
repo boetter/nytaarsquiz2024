@@ -12,7 +12,7 @@ import { shuffledIndices } from '../lib/rng.js';
 import { cx, colorVar } from '../lib/util.js';
 import { num } from '../lib/format.js';
 import { useTimeline } from '../lib/hooks.js';
-import { Avatar, FitText } from '../ui/kit.js';
+import { Avatar } from '../ui/kit.js';
 import { PLAYER_COLORS } from '../game/protocol.js';
 
 /** Serpentinernes farver pr. venstre-brik (ikke rød/grøn: de betyder forkert/rigtigt). */
@@ -158,22 +158,88 @@ function Titles({ q }) {
   </div>`;
 }
 
-/** Én papirbrik. side 'L' har knuden til højre, 'R' til venstre. */
-function Tile({ side, pos, text, color, state, maxRem, minRem, children, tilt }) {
-  const longWord = Math.max(...String(text).split(/\s+/).map((w) => w.length)) >= 14;
-  return html`<div class=${cx('m-pairs-tile', `is-${side === 'L' ? 'left' : 'right'}`, longWord && 'is-hyph', state)}
+/** Én papirbrik. side 'L' har knuden til højre, 'R' til venstre. Skriften sættes pr. kolonne (useColumnFit). */
+function Tile({ side, pos, text, color, state, children, tilt }) {
+  return html`<div class=${cx('m-pairs-tile', `is-${side === 'L' ? 'left' : 'right'}`, state)}
       data-side=${side} data-pos=${pos}
       style=${{ '--pc': color ? colorVar(color) : null, '--i': pos, '--tilt': (tilt || 0) + 'deg', gridRow: pos + 1 }}>
-    <${FitText} max=${maxRem} min=${minRem} class="m-pairs-text">${text}<//>
+    <span class="m-pairs-text">${text}</span>
     ${children}
     <span class="m-pairs-knot" aria-hidden="true"></span>
   </div>`;
 }
 
+/**
+ * Fælles skriftstørrelse pr. kolonne: den største, hvor ALLE brikker i kolonnen kan være uden
+ * at dele ord. Kan selv den mindste ikke, må ordene deles (orddeling/ombrydning) i stedet for,
+ * at ét kort krymper alene. Måler igen ved resize og når skrifterne er hentet.
+ */
+function useColumnFit(boardRef, maxRem, minRem, minPx, deps) {
+  const fit = () => {
+    const b = boardRef.current;
+    if (!b || typeof document === 'undefined') return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const hi0 = maxRem * rem;
+    const lo0 = Math.min(hi0, Math.max(minRem * rem, minPx || 0));
+    ['L', 'R'].forEach((side) => {
+      const els = Array.prototype.slice.call(b.querySelectorAll(`[data-side="${side}"] .m-pairs-text`));
+      if (!els.length) return;
+      const set = (px) => els.forEach((e) => { e.style.fontSize = px.toFixed(1) + 'px'; });
+      const fits = () => els.every((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1);
+      els.forEach((e) => e.classList.remove('is-break'));
+      set(hi0);
+      if (fits()) return;
+      set(lo0);
+      if (!fits()) {
+        els.forEach((e) => e.classList.add('is-break'));
+        if (!fits()) set(lo0 * 0.86);
+        return;
+      }
+      let lo = lo0;
+      let hi = hi0;
+      for (let i = 0; i < 8; i += 1) {
+        const mid = (lo + hi) / 2;
+        set(mid);
+        if (fits()) lo = mid;
+        else hi = mid;
+      }
+      set(Math.floor(lo * 10) / 10);
+    });
+  };
+  useLayoutEffect(fit, deps);
+  useEffect(() => {
+    const b = boardRef.current;
+    if (!b) return undefined;
+    let raf = 0;
+    let lw = 0;
+    let lh = 0;
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(fit);
+    };
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        if (Math.abs(b.offsetWidth - lw) < 1 && Math.abs(b.offsetHeight - lh) < 1) return;
+        lw = b.offsetWidth;
+        lh = b.offsetHeight;
+        schedule();
+      });
+      ro.observe(b);
+    } else window.addEventListener('resize', schedule);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (ro) ro.disconnect();
+      else window.removeEventListener('resize', schedule);
+    };
+  }, []);
+}
+
 // ---------------------------------------------------------------------------
 // Mobil
 // ---------------------------------------------------------------------------
-function Input({ q, seed, value, onChange, locked, ctx }) {
+function Input({ q, seed, value, onChange, locked, timeLeft, ctx }) {
   const n = q.left.length;
   const ro = useMemo(() => rightOrder(q, seed), [q.id, seed]);
   const [links, setLinks] = useState(() => cleanLinks(value, n));
@@ -184,6 +250,10 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
   const linksRef = useRef(links);
   linksRef.current = links;
   const geo = useKnots(boardRef, [q.id]);
+  useColumnFit(boardRef, 1.2, 0.9, 15, [q.id]);
+  const [gone, setGone] = useState([]); // serpentiner, der netop er løsnet (animeres væk)
+  const [shake, setShake] = useState(null);
+  const partialSent = useRef(false);
 
   useEffect(() => {
     if (Array.isArray(value)) {
@@ -192,10 +262,22 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
     }
   }, [Array.isArray(value) ? value.join() : '']);
 
+  // "Lås parrene" tændes først, når alle fire er bundet. Løber tiden ud før, sendes det
+  // halve svar alligevel i sidste sekund (så de bundne par stadig giver point).
+  const full = (ls) => ls.every((r) => r !== null);
   const emit = (next) => {
     setLinks(next);
-    onChange(next.some((r) => r !== null) ? next.slice() : null);
+    partialSent.current = false;
+    onChange(full(next) ? next.slice() : null);
   };
+  useEffect(() => {
+    if (locked || partialSent.current || timeLeft === undefined || timeLeft > 1300) return;
+    const ls = linksRef.current;
+    if (!full(ls) && ls.some((r) => r !== null)) {
+      partialSent.current = true;
+      onChange(ls.slice());
+    }
+  }, [timeLeft, locked]);
   // pos i højre kolonne → indeks i q.right og omvendt
   const rightIdx = (pos) => ro[pos];
   const rightPos = (ri) => ro.indexOf(ri);
@@ -214,13 +296,24 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
     emit(next);
     setSel(null);
   };
-  const loosen = (side, pos) => {
+  const loosen = (side, pos, animate) => {
     const next = linksRef.current.slice();
-    if (side === 'L') next[pos] = null;
-    else {
-      const l = leftOfRight(rightIdx(pos), next);
-      if (l !== -1) next[l] = null;
+    const l = side === 'L' ? pos : leftOfRight(rightIdx(pos), next);
+    if (l === -1 || next[l] === null) return;
+    if (animate && geo) {
+      const a = geo.L[l];
+      const b = geo.R[rightPos(next[l])];
+      if (a && b) {
+        const g = { key: 'g' + Date.now(), d: curlPath(a.x, a.y, b.x, b.y, 40, l % 2 ? -1 : 1, 1.55), c: colorVar(PAIR_COLORS[l]) };
+        setGone((x) => x.concat([g]));
+        setTimeout(() => setGone((x) => x.filter((y) => y !== g)), 520);
+      }
+      const sh = { side, pos };
+      setShake(sh);
+      setTimeout(() => setShake((x) => (x === sh ? null : x)), 480);
+      ctx.sfx('whoosh');
     }
+    next[l] = null;
     emit(next);
   };
 
@@ -237,8 +330,8 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
     }
     if (!sel && isLinked(t.side, t.pos, ls)) {
       // løsn serpentinen – brikken bliver valgt, så den kan bindes et andet sted
-      loosen(t.side, t.pos);
-      ctx.buzz(8);
+      loosen(t.side, t.pos, true);
+      ctx.buzz([6, 40, 6]);
       setSel(t);
       return;
     }
@@ -314,11 +407,16 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
 
   const lit = (side, pos) => {
     if (drag && drag.over && drag.over.side === side && drag.over.pos === pos) return 'is-target';
-    if ((sel && sel.side === side && sel.pos === pos) || (drag && drag.side === side && drag.pos === pos)) return 'is-picked';
-    return null;
+    const loosed = shake && shake.side === side && shake.pos === pos && 'is-loosed';
+    if ((sel && sel.side === side && sel.pos === pos) || (drag && drag.side === side && drag.pos === pos)) return cx('is-picked', loosed);
+    return loosed || null;
   };
   const longest = Math.max(...q.left.concat(q.right).map((t) => t.length));
   const any = sel || drag;
+  const missing = links.filter((r) => r === null).length;
+  const hint = missing === n ? 'Tryk på en brik i hver side – eller træk en serpentine'
+    : missing ? `Mangler ${missing} ${missing === 1 ? 'forbindelse' : 'forbindelser'}, før du kan låse`
+      : 'Alle fire er bundet. Lås parrene!';
 
   return html`<div class=${cx('m-pairs-in', locked && 'is-locked', any && 'is-choosing', longest > 22 && 'is-long')}>
     <${Titles} q=${q} />
@@ -326,14 +424,12 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
         onPointerDown=${onPointerDown} onPointerMove=${onPointerMove} onPointerUp=${onPointerEnd} onPointerCancel=${onPointerEnd}>
       ${q.left.map((t, i) => html`<${Tile} key=${'L' + i} side="L" pos=${i} text=${t}
           color=${links[i] !== null || (sel && sel.side === 'L' && sel.pos === i) || (drag && drag.side === 'L' && drag.pos === i) ? PAIR_COLORS[i] : null}
-          state=${cx(links[i] !== null && 'is-linked', lit('L', i), sel && sel.side === 'R' && 'is-goal')}
-          maxRem=${1.2} minRem=${0.72} />`)}
+          state=${cx(links[i] !== null && 'is-linked', lit('L', i), sel && sel.side === 'R' && 'is-goal')} />`)}
       ${ro.map((ri, p) => {
         const l = links.indexOf(ri);
         return html`<${Tile} key=${'R' + p} side="R" pos=${p} text=${q.right[ri]}
           color=${l !== -1 ? PAIR_COLORS[l] : drag && drag.over && drag.over.side === 'R' && drag.over.pos === p && drag.side === 'L' ? PAIR_COLORS[drag.pos] : null}
-          state=${cx(l !== -1 && 'is-linked', lit('R', p), sel && sel.side === 'L' && 'is-goal')}
-          maxRem=${1.2} minRem=${0.72} />`;
+          state=${cx(l !== -1 && 'is-linked', lit('R', p), sel && sel.side === 'L' && 'is-goal')} />`;
       })}
       ${geo ? html`<svg class="m-pairs-svg" width=${geo.w} height=${geo.h} viewBox=${`0 0 ${geo.w} ${geo.h}`} aria-hidden="true">
         ${links.map((ri, i) => {
@@ -348,6 +444,7 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
             <circle class="m-pairs-pin" cx=${b.x} cy=${b.y} r=${geo.rem * 0.48} style=${{ '--rc': c }} />
           </g>`;
         })}
+        ${gone.map((g) => html`<${Ribbon} key=${g.key} d=${g.d} color=${g.c} draw cls="is-unsnap" />`)}
         ${drag ? (() => {
           const a = drag.side === 'L' ? geo.L[drag.pos] : geo.R[drag.pos];
           if (!a) return null;
@@ -355,6 +452,7 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
         })() : null}
       </svg>` : null}
     </div>
+    ${locked ? null : html`<div class=${cx('m-pairs-hint', missing === 0 && 'is-done')} aria-live="polite">${hint}</div>`}
   </div>`;
 }
 
@@ -390,13 +488,12 @@ function Stage({ q, seed }) {
   const ro = useMemo(() => rightOrder(q, seed), [q.id, seed]);
   const boardRef = useRef(null);
   const geo = useKnots(boardRef, [q.id]);
-  const longest = Math.max(...q.left.concat(q.right).map((t) => t.length));
-  const max = longest > 22 ? 2 : 2.5;
+  useColumnFit(boardRef, 2.5, 1.4, 0, [q.id]);
   return html`<div class=${cx('m-pairs-tv', 'is-stage')}>
     <${Titles} q=${q} />
     <div class="m-pairs-board" ref=${boardRef}>
-      ${q.left.map((t, i) => html`<${Tile} key=${'L' + i} side="L" pos=${i} text=${t} color=${PAIR_COLORS[i]} tilt=${TILTS[i]} maxRem=${max} minRem=${1.4} />`)}
-      ${ro.map((ri, p) => html`<${Tile} key=${'R' + p} side="R" pos=${p} text=${q.right[ri]} tilt=${-TILTS[p]} maxRem=${max} minRem=${1.4} />`)}
+      ${q.left.map((t, i) => html`<${Tile} key=${'L' + i} side="L" pos=${i} text=${t} color=${PAIR_COLORS[i]} tilt=${TILTS[i]} />`)}
+      ${ro.map((ri, p) => html`<${Tile} key=${'R' + p} side="R" pos=${p} text=${q.right[ri]} tilt=${-TILTS[p]} />`)}
       ${geo ? html`<svg class="m-pairs-svg" width=${geo.w} height=${geo.h} viewBox=${`0 0 ${geo.w} ${geo.h}`} aria-hidden="true">
         ${q.left.map((_, i) => {
           const a = geo.L[i];
@@ -416,6 +513,7 @@ function Reveal({ q, seed, entries, ctx }) {
   const ro = useMemo(() => rightOrder(q, seed), [q.id, seed]);
   const boardRef = useRef(null);
   const geo = useKnots(boardRef, [q.id]);
+  useColumnFit(boardRef, 2.3, 1.3, 0, [q.id]);
   // Trin: [tråde, guld 0, avatarer 0, guld 1, avatarer 1, …, finale]
   const marks = useMemo(() => {
     const m = [T_THREADS];
@@ -460,8 +558,6 @@ function Reveal({ q, seed, entries, ctx }) {
     else ctx.sfx('pop');
   }, [step]);
 
-  const longest = Math.max(...q.left.concat(q.right).map((t) => t.length));
-  const max = longest > 22 ? 1.9 : 2.3;
   const cap = dense ? 12 : 6;
 
   // Alles tråde: let buede streger i spillernes farver (bundter viser, hvad stuen troede)
@@ -487,11 +583,11 @@ function Reveal({ q, seed, entries, ctx }) {
     <${Titles} q=${q} />
     <div class=${cx('m-pairs-board', step >= 1 && 'is-golden')} ref=${boardRef}>
       ${q.left.map((t, i) => html`<${Tile} key=${'L' + i} side="L" pos=${i} text=${t} tilt=${TILTS[i]}
-        state=${cx(gold(i) ? 'is-hit' : step >= 1 && 'is-wait')} maxRem=${max} minRem=${1.3} />`)}
+        state=${cx(gold(i) ? 'is-hit' : step >= 1 && 'is-wait')} />`)}
       ${ro.map((ri, p) => {
         const who = answered.filter((e) => e.value[ri] === ri);
         return html`<${Tile} key=${'R' + p} side="R" pos=${p} text=${q.right[ri]} tilt=${-TILTS[p]}
-          state=${cx(gold(ri) ? 'is-hit' : step >= 1 && 'is-wait')} maxRem=${max} minRem=${1.3}>
+          state=${cx(gold(ri) ? 'is-hit' : step >= 1 && 'is-wait')}>
           <span class=${cx('m-pairs-tray', shown(ri) && 'is-in')}>
             ${shown(ri) ? html`
               ${who.slice(0, cap).map((e, k) => html`<${Avatar} key=${e.player.pid} emoji=${e.player.avatar} color=${e.player.color}

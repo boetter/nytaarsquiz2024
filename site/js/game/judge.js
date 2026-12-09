@@ -137,7 +137,8 @@ const JUDGES = {
     const r1 = isNum(q.r1) ? q.r1 : MAP_R1;
     return {
       acc: falloff(km, r0, r1),
-      correct: km <= Math.max(MAP_CORRECT_KM, r0),
+      // "Rigtigt" må aldrig give 0 point: grænsen er 40 km (mindst r0), men altid inden for r1.
+      correct: km <= Math.max(MAP_CORRECT_KM, r0) && km < r1,
       label: km < 1 ? 'Lige i plet' : `${num(Math.round(km))} km fra`,
     };
   },
