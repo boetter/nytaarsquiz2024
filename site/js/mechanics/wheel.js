@@ -35,7 +35,7 @@ function monthAt(deg) {
 
 // Urskivens geometri i viewBox-enheder (-100…100)
 const R_FACE = 96;
-const R_LABEL = 72;
+const R_LABEL = 69;
 const R_HUB = 30;
 
 /** Størrelsen på en kvadratisk flade, der passer i beholderen. */
@@ -113,8 +113,8 @@ function Dial({ size, pick = null, facit = null, glow, mine = null, angle, handC
         return html`<line key=${'t' + i} x1=${x0.toFixed(2)} y1=${y0.toFixed(2)} x2=${x1.toFixed(2)} y2=${y1.toFixed(2)} class="m-wheel-tick" />`;
       })}
       ${MONTH_IDS.map((m) => {
-        const [x0, y0] = polar(angleOf(m), R_FACE - 12);
-        const [x1, y1] = polar(angleOf(m), R_FACE - 3);
+        const [x0, y0] = polar(angleOf(m), R_FACE - 9.5);
+        const [x1, y1] = polar(angleOf(m), R_FACE - 2.5);
         return html`<line key=${'M' + m} x1=${x0.toFixed(2)} y1=${y0.toFixed(2)} x2=${x1.toFixed(2)} y2=${y1.toFixed(2)} class=${cx('m-wheel-tick is-major', m === 12 && 'is-midnight')} />`;
       })}
       ${MONTH_IDS.map((m) => {
@@ -283,42 +283,51 @@ const REVEAL_MS = 5600;
 
 const remPx = () => (typeof document !== 'undefined' ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 20 : 20);
 
-/** Pladser til avatarerne ud for hver måned: tættest på skiven først, stablet udad. */
+/**
+ * "Ur-histogram": avatarerne ligger i buer langs randen ud for deres måned –
+ * inderste bue fyldes først (centreret), derefter stables der radialt udad.
+ * Returnerer pr. måned { list: [{e,x,y,more}], count, cx, cy } (cx/cy = tællerens plads).
+ */
 function placeAvatars(byMonth, W, H, D, av, side) {
   const cx0 = W / 2;
   const cy0 = H / 2;
-  const s = av * 1.28;
-  const r0 = D / 2 + av * 0.85;
+  const s = av * 1.16;
+  const r0 = D / 2 + av * 0.78;
+  const half = (14 * Math.PI) / 180;
+  const ok = (x, y) => x >= side + av * 0.6 && x <= W - side - av * 0.6 && y >= av * 0.6 && y <= H - av * 0.6;
   const out = {};
   for (const m of MONTH_IDS) {
     const list = byMonth[m] || [];
     if (!list.length) continue;
-    const a = (angleOf(m) * Math.PI) / 180;
-    const ux = Math.sin(a);
-    const uy = -Math.cos(a);
-    const tx = Math.cos(a);
-    const ty = Math.sin(a);
-    const slots = [];
-    for (let d = 0; d < 14 && slots.length < 60; d += 1) {
-      const r = r0 + d * s * 0.92;
-      const lim = Math.max(0, Math.floor((r * Math.tan((15 * Math.PI) / 180) - av * 0.62) / s));
-      for (let j = -lim; j <= lim; j += 1) {
-        const off = j * s;
-        const x = cx0 + ux * r + tx * off;
-        const y = cy0 + uy * r + ty * off;
-        if (x < side + av * 0.6 || x > W - side - av * 0.6 || y < av * 0.55 || y > H - av * 0.55) continue;
-        slots.push({ x, y, k: d + Math.abs(j) * 0.75 });
-      }
-    }
-    slots.sort((p1, p2) => p1.k - p2.k);
+    const a0 = (angleOf(m) * Math.PI) / 180;
+    const at = (r, da) => [cx0 + Math.sin(a0 + da) * r, cy0 - Math.cos(a0 + da) * r];
     const placed = [];
-    const n = list.length;
-    const cap0 = slots.length;
-    for (let i = 0; i < n && i < cap0; i += 1) {
-      const more = i === cap0 - 1 && n > cap0 ? n - cap0 + 1 : 0;
-      placed.push({ e: list[i], x: slots[i].x, y: slots[i].y, more });
+    let left = list.length;
+    let idx = 0;
+    let row = 0;
+    let lastR = r0;
+    while (left > 0 && row < 12) {
+      const r = r0 + row * s * 0.9;
+      const cap = Math.max(1, Math.min(5, Math.floor((2 * half * r) / s) + 1));
+      const take = Math.min(cap, left);
+      const pos = [];
+      for (let j = 0; j < take; j += 1) {
+        const da = ((j - (take - 1) / 2) * s) / r;
+        pos.push(at(r, da));
+      }
+      if (!pos.every(([x, y]) => ok(x, y))) break;
+      pos.forEach(([x, y]) => { placed.push({ e: list[idx], x, y, more: 0 }); idx += 1; });
+      left -= take;
+      lastR = r;
+      row += 1;
     }
-    out[m] = placed;
+    if (left > 0 && placed.length) placed[placed.length - 1].more = left + 1;
+    if (left > 0 && !placed.length) {
+      const [x, y] = at(r0, 0);
+      placed.push({ e: list[0], x, y, more: list.length });
+    }
+    const [tx, ty] = at(lastR + s * 0.95, 0);
+    out[m] = { list: placed, count: list.length, cx: tx, cy: ty, countOk: ok(tx, ty) };
   }
   return out;
 }
@@ -358,6 +367,24 @@ function Reveal({ q, entries, ctx }) {
   const avRem = { md: 2.6, sm: 2.1, xs: 1.6 }[avName];
   const av = avRem * (box.w ? remPx() : 20);
 
+  // Viseren tikker sig frem måned for måned (en runde + frem til facit), langsommere og langsommere.
+  const [tickA, setTickA] = useState({ a: 0, ms: 300 });
+  useEffect(() => {
+    if (rm || step !== 1) return undefined;
+    const N = 12 + q.answer;
+    const span = SPIN_MS - 180;
+    const tAt = (i) => span * (1 - Math.pow(1 - i / N, 2.2));
+    const ids = [];
+    for (let i = 1; i <= N; i += 1) {
+      const gap = tAt(i) - tAt(i - 1);
+      ids.push(setTimeout(() => {
+        setTickA({ a: i * 30, ms: Math.round(Math.min(420, Math.max(70, gap * 0.85))) });
+        ctx.sfx('tick');
+      }, tAt(i - 1)));
+    }
+    return () => ids.forEach(clearTimeout);
+  }, [step]);
+
   const placed = useMemo(() => {
     if (!box.w) return {};
     const byMonth = {};
@@ -369,7 +396,6 @@ function Reveal({ q, entries, ctx }) {
 
   useEffect(() => {
     if (step === 0 && n) ctx.sfx('pop');
-    if (step === 1) ctx.sfx('drum');
     if (step === 2) {
       ctx.sfx('bong');
       const el = faceRef.current;
@@ -392,12 +418,12 @@ function Reveal({ q, entries, ctx }) {
 
   return html`<div class=${cx('m-wheel-board', 'is-reveal', rm && 'is-rm', landed && 'is-landed', step >= 3 && 'is-verdict')} ref=${boxRef}>
     ${D > 0 ? html`<${Dial} size=${D} facit=${landed ? q.answer : null} glow=${landed} faceRef=${faceRef}
-        angle=${spinning || rm ? finalAngle : 0}
-        handClass=${cx(spinning && !rm && 'is-spin', landed && 'is-gold')}
-        handStyle=${spinning && !rm ? { transform: '' } : null}
+        angle=${rm ? finalAngle : landed ? 360 + finalAngle : tickA.a}
+        handClass=${cx(spinning && !rm && 'is-stepping', landed && 'is-gold')}
+        handStyle=${spinning && !rm ? { transitionDuration: tickA.ms + 'ms' } : null}
         center=${landed ? html`<${HubText} month=${q.answer} sub=${sub} />` : html`<${HubText} q />`} />` : null}
     <div class="m-wheel-avas">
-      ${MONTH_IDS.map((m) => (placed[m] || []).map((p) => {
+      ${MONTH_IDS.map((m) => ((placed[m] && placed[m].list) || []).map((p) => {
         const i = k++;
         const d = monthDistance(m, q.answer);
         return html`<span key=${p.e.player.pid} class=${cx('m-wheel-ava', step >= 0 && 'is-in', step >= 3 && (d === 0 ? 'is-hit' : d === 1 ? 'is-near' : d >= 3 ? 'is-off' : ''))}
@@ -406,6 +432,10 @@ function Reveal({ q, entries, ctx }) {
           ${p.more ? html`<span class="m-wheel-more">+${p.more}</span>` : null}
         </span>`;
       }))}
+      ${n >= 6 ? MONTH_IDS.map((m) => (placed[m] && placed[m].count >= 2 && placed[m].countOk
+        ? html`<span key=${'c' + m} class=${cx('m-wheel-count', step >= 0 && 'is-in', step >= 3 && m === q.answer && 'is-hit')}
+            style=${{ left: placed[m].cx + 'px', top: placed[m].cy + 'px' }}>${placed[m].count}</span>`
+        : null)) : null}
     </div>
     <${SideList} title="Præcis!" kind="hit" list=${hits} show=${step >= 3} empty="Ingen ramte præcis. Der er altid næste år." />
     <${SideList} title="Én måned fra" kind="near" list=${near} show=${step >= 3} empty=${null} />

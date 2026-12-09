@@ -227,6 +227,30 @@
   100% { transform: rotate(calc(720deg + var(--a))); }
 }
 .m-wheel-hand.is-spin { animation: m-wheel-spin 2200ms both; }
+.m-wheel-hand.is-stepping { transition: transform 200ms cubic-bezier(0.3, 1.55, 0.55, 1); }
+.m-wheel-count {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 2rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.14rem solid var(--paper-ink);
+  box-shadow: 0 0.14rem 0 var(--shadow-ink);
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 1.15;
+  text-align: center;
+  opacity: 0;
+}
+.m-wheel-count.is-in { animation: m-wheel-count-in 480ms var(--ease-spring) 900ms both; }
+@keyframes m-wheel-count-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  60% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.m-wheel-count.is-hit { background: var(--gold); box-shadow: 0 0 0 0.16rem var(--gold), var(--glow-gold); }
 .m-wheel-hand.is-gold .m-wheel-hand-body { fill: var(--gold); }
 .m-wheel-board.is-landed .m-wheel-handwrap { filter: drop-shadow(0 calc(var(--d, 10rem) * 0.012) 0 var(--shadow-ink)) drop-shadow(0 0 0.8rem var(--gold-glow)); }
 .m-wheel-board.is-landed .m-wheel-dial { animation: m-wheel-thump 520ms var(--ease-spring) both; }

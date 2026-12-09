@@ -28,7 +28,7 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.4rem 0.3rem 0.42rem 0.75rem;
+  padding: 0.4rem 0.25rem 0.42rem 0.55rem;
   background: var(--gold-deep);
   color: var(--paper-ink);
   border: var(--stroke) solid var(--paper-ink);
@@ -105,11 +105,8 @@
   65% { transform: skewY(4deg) scaleX(0.96); }
 }
 .m-order-flag.is-gold .m-order-flag-cloth {
-  background:
-    linear-gradient(90deg, transparent 30%, var(--paper) 30%, var(--paper) 44%, transparent 44%),
-    linear-gradient(180deg, transparent 41%, var(--paper) 41%, var(--paper) 59%, transparent 59%),
-    var(--gold);
-  box-shadow: var(--glow-gold);
+  /* Dannebrog forbliver Dannebrog: guldet er lyset omkring flaget */
+  box-shadow: 0 0 0 0.12rem var(--gold), var(--glow-gold);
 }
 
 /* Etiketterne for enderne (q.top / q.bottom) */
@@ -189,12 +186,12 @@
   flex: 0 0 auto;
   align-self: stretch;
   display: flex;
-  gap: 0.2rem;
-  margin: -0.15rem 0;
+  gap: 0.12rem;
+  margin: -0.15rem -0.05rem -0.15rem 0;
 }
 .m-order-btn {
   position: relative;
-  width: max(48px, 2.8rem);
+  width: 44px;
   height: 100%;
   min-height: 1.9rem;
   display: inline-flex;
@@ -224,7 +221,7 @@
   .m-order-in .m-order-head { height: 1.7rem; }
   .m-order-in .m-order-flag { height: 1.8rem; }
   .m-order-in .m-order-stack { --gap: 0.2rem; }
-  .m-order-in .m-order-ring { padding-top: 0.22rem; padding-bottom: 0.34rem; padding-left: 0.55rem; }
+  .m-order-in .m-order-ring { padding-top: 0.22rem; padding-bottom: 0.34rem; padding-left: 0.45rem; }
   .m-order-in .m-order-text { padding-top: 0; }
 }
 

@@ -39,7 +39,7 @@ export function demoParams(P) {
  */
 export function createDemoRuntime(P) {
   const d = demoParams(P);
-  const sim = createSim({
+  const make = () => createSim({
     players: d.players,
     seed: d.seed,
     mode: 'fest',
@@ -53,16 +53,28 @@ export function createDemoRuntime(P) {
     categories: CATEGORIES,
     bankId: BANK_ID,
   });
+  const target = { phase: d.phase };
+  if (d.type && (d.phase === 'ask' || d.phase === 'reveal')) target.type = d.type;
+  if (d.final !== undefined && (d.phase === 'ask' || d.phase === 'reveal' || d.phase === 'wager')) target.final = d.final;
+  if (d.offset !== undefined && Number.isFinite(d.offset)) target.offset = d.offset;
+  let sim = make();
   let error = null;
-  try {
-    const target = { phase: d.phase };
-    if (d.type && (d.phase === 'ask' || d.phase === 'reveal')) target.type = d.type;
-    if (d.final !== undefined && (d.phase === 'ask' || d.phase === 'reveal' || d.phase === 'wager')) target.final = d.final;
-    if (d.offset !== undefined && Number.isFinite(d.offset)) target.offset = d.offset;
-    sim.advanceTo(target);
-  } catch (e) {
-    error = (e && e.message) || String(e);
+  // Slutter fasen (eller trinnet) før offset — fx fordi alle botterne allerede har stemt —
+  // så spol til det seneste tidspunkt, fasen faktisk varer (samme seed = samme spil).
+  for (let tries = 0; ; tries += 1) {
+    try {
+      sim.advanceTo(target);
+      error = null;
+      break;
+    } catch (e) {
+      error = (e && e.message) || String(e);
+      const ended = /sluttede/.test(error);
+      if (!ended || tries >= 12 || !(target.offset > 200)) break;
+      target.offset = Math.floor(target.offset * 0.8);
+      sim = make();
+    }
   }
+  d.reached = target.offset;
   sim.engine.drain(); // alt, der skete under spolingen, er fortid
   const urls = urlsFor('DEMO', 'demo');
   const rt = createBase({ kind: 'demo', engine: sim.engine, now: sim.now, code: 'DEMO', hostKey: 'demo', online: true, ...urls });
