@@ -122,7 +122,17 @@ Enhedstest af spilmotor, pointregler, bedømmelse af svar, serverlogik og netlag
 npm run e2e
 ```
 
-Gennemspilninger i en rigtig browser (kræver Playwright med Chromium).
+Gennemspilninger i en rigtig browser: et helt spil på storskærmen, på mobilen og i solo, forsiden
+og hver svarform for sig. De kræver Playwright med Chromium, som med vilje ikke står i
+`package.json`, så en udgivelse ikke skal hente det. Hent det én gang:
+
+```bash
+npm install --no-save playwright
+```
+
+```bash
+npx playwright install chromium
+```
 
 Vil du se storskærmen med en fuld stue uden at samle ti mobiler, så start et rum på `/tv`, og send
 bot-spillere ind med rumkoden:

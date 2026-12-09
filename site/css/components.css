@@ -151,7 +151,7 @@
   letter-spacing: 0;
 }
 .k-catbadge-name { overflow: hidden; text-overflow: ellipsis; }
-.k-catbadge--sm { font-size: 0.72rem; }
+.k-catbadge--sm { font-size: 0.8rem; }
 .k-catbadge--lg { font-size: 1.25rem; }
 
 /* ---------- Svarforms-billet -------------------------------------------- */
@@ -727,7 +727,7 @@
   border-radius: var(--r-md);
   box-shadow: var(--pop-1);
 }
-.k-pm-row-label { flex: 0 0 4.6rem; font-weight: 800; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--paper-mute); }
+.k-pm-row-label { flex: 0 0 5.1rem; font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--paper-mute); }
 .k-pm-row-val { font-weight: 800; font-size: 1.05rem; line-height: 1.2; min-width: 0; overflow-wrap: break-word; }
 .k-pm-row.is-ok { border-left: 0.6rem solid var(--ok); }
 .k-pm-row.is-bad { border-left: 0.6rem solid var(--bad); }

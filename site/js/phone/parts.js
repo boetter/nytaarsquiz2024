@@ -108,7 +108,7 @@ export function HostBar({ state, onControl, compact }) {
     body = html`<div class="ph-host-len" role="radiogroup" aria-label="Spillets længde">
         ${LENGTH_IDS.map((id) => html`<button key=${id} type="button" role="radio" aria-checked=${len === id}
             class=${cx('ph-host-tab', len === id && 'is-on')} onClick=${() => send('length', id, 'len-' + id)}>
-          <b>${LENGTHS[id].label}</b><small>${LENGTHS[id].blurb.replace(/^hele året – /, '')}</small>
+          <b>${LENGTHS[id].label}</b><small>${LENGTHS[id].blurb.replace(/^hele året – /, '').replace(/^ca\. /, '')}</small>
         </button>`)}
       </div>
       <${Button} variant="gold" size="md" block icon="🎬" class=${btnCls('start')} onClick=${() => send('start')}>

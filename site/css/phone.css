@@ -61,7 +61,7 @@
 .ph-title { font-size: 1.95rem; }
 .ph-kicker {
   font-weight: 800;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--gold);
@@ -150,7 +150,7 @@
   font-size: 1.3rem;
   line-height: 1;
 }
-.ph-card-score small { font-weight: 700; font-size: 0.7rem; color: var(--paper-mute); text-transform: uppercase; letter-spacing: 0.08em; }
+.ph-card-score small { font-weight: 700; font-size: 0.8rem; color: var(--paper-mute); text-transform: uppercase; letter-spacing: 0.08em; }
 .ph-card-rank {
   flex: 0 0 auto;
   display: inline-flex;
@@ -164,7 +164,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.ph-card-rank small { font-weight: 700; font-size: 0.78em; color: var(--mist); }
+.ph-card-rank small { font-weight: 700; font-size: 0.94em; color: var(--mist); }
 
 /* ---------- Banner ved udfald -------------------------------------------- */
 /* Et smalt bånd i flowet over bordkortet: har sin egen højde og dækker aldrig navn/point/placering. */
@@ -258,7 +258,7 @@
 }
 .ph-host-label {
   position: absolute;
-  top: -0.65rem;
+  top: -0.75rem;
   left: 0.9rem;
   padding: 0.05rem 0.5rem;
   background: var(--gold);
@@ -266,8 +266,8 @@
   border: 0.12rem solid var(--paper-ink);
   border-radius: var(--r-pill);
   font-weight: 800;
-  font-size: 0.66rem;
-  letter-spacing: 0.14em;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .ph-host-row { display: flex; gap: 0.5rem; align-items: stretch; }
@@ -324,7 +324,7 @@
   line-height: 1.1;
 }
 .ph-host-tab b { font-weight: 800; font-size: 0.88rem; }
-.ph-host-tab small { font-weight: 600; font-size: 0.66rem; white-space: nowrap; }
+.ph-host-tab small { font-weight: 600; font-size: 0.8rem; white-space: nowrap; }
 .ph-host-tab.is-on { background: var(--paper); color: var(--paper-ink); border-color: var(--paper-ink); box-shadow: var(--pop-1); }
 .ph-host-pick { display: flex; gap: 0.35rem; }
 .ph-host-pick button {
@@ -393,12 +393,12 @@
 .ph-field--grow { flex: 1 1 auto; min-height: 0; }
 .ph-label {
   font-weight: 800;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--gold);
 }
-.ph-label small { margin-left: 0.4em; font-weight: 600; letter-spacing: 0.02em; text-transform: none; color: var(--fog); font-size: 0.95em; }
+.ph-label small { margin-left: 0.4em; font-weight: 600; letter-spacing: 0.02em; text-transform: none; color: var(--fog); font-size: 1em; }
 .ph-code { position: relative; display: flex; gap: 0.55rem; }
 .ph-code-box {
   flex: 1 1 0;
@@ -1208,7 +1208,7 @@
   box-shadow: var(--pop-1);
 }
 .ph-mini-block b { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-weight: 900; font-size: 1.5rem; line-height: 1; }
-.ph-mini-block small { font-weight: 700; font-size: 0.7rem; color: var(--paper-mute); font-variant-numeric: tabular-nums; }
+.ph-mini-block small { font-weight: 700; font-size: 0.8rem; color: var(--paper-mute); font-variant-numeric: tabular-nums; }
 .ph-mini-col.is-1 .ph-mini-block { height: 5.4rem; background: var(--gold); }
 .ph-mini-col.is-2 .ph-mini-block { height: 4.3rem; background: var(--paper); }
 .ph-mini-col.is-3 .ph-mini-block { height: 3.5rem; background: var(--paper-2); }

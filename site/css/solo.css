@@ -35,7 +35,7 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
   border: var(--stroke) solid var(--paper-ink);
   border-radius: var(--r-pill);
   font-weight: 800;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   transform: rotate(-4deg);
@@ -64,7 +64,7 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
 }
 .so-len b { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-weight: 900; font-size: 1.25rem; line-height: 1.05; }
 .so-len span { font-weight: 700; font-size: 0.82rem; color: var(--mist); }
-.so-len small { font-weight: 600; font-size: 0.75rem; color: var(--fog); }
+.so-len small { font-weight: 600; font-size: 0.8rem; color: var(--fog); }
 .so-len.is-on { background: var(--paper); color: var(--paper-ink); border: var(--stroke) solid var(--paper-ink); box-shadow: 0 0 0 0.18rem var(--gold), var(--pop-1); transform: rotate(-0.8deg); }
 .so-len.is-on span, .so-len.is-on small { color: var(--paper-mute); }
 .so-go { margin-top: auto; display: flex; flex-direction: column; gap: 0.6rem; }
