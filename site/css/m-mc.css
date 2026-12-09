@@ -266,18 +266,19 @@
   animation: m-mc-win 900ms var(--ease-out) both;
 }
 .m-mc-strip--tv.is-dim {
-  /* papir i skygge: fast, uigennemsigtig farve (blæk-skygge lagt oven på papir-2) */
-  background-color: var(--paper-2);
-  background-image: linear-gradient(var(--shadow-ink), var(--shadow-ink));
-  color: var(--paper-2);
-  border-color: var(--paper-ink);
-  box-shadow: var(--pop-1);
+  /* Lyset slukkes på de forkerte svar: nattens egne farver i stedet for gråbrunt papir. */
+  background: var(--ink-3);
+  color: var(--mist);
+  border-color: var(--ink-4);
+  box-shadow: none;
   transform: rotate(var(--tilt, 0deg)) scale(0.97);
 }
-.m-mc-strip--tv.is-dim .m-mc-letter { background: transparent; color: var(--paper-2); border-color: var(--paper-2); }
-.m-mc-strip--tv.is-dim .k-avatar { filter: saturate(0.55); }
-.m-mc-stamp { position: absolute; right: 6rem; top: -2.4rem; font-size: 2.6rem; background: var(--paper); border-radius: 0.3em; }
-.m-mc-board--quote .m-mc-stamp, .m-mc-board--emoji .m-mc-stamp { font-size: 1.5rem; top: -1.4rem; }
+.m-mc-strip--tv.is-dim .m-mc-letter { background: transparent; color: var(--mist); border-color: var(--ink-4); }
+.m-mc-strip--tv.is-dim .m-mc-bar { box-shadow: none; opacity: 0.85; }
+.m-mc-strip--tv.is-dim .k-avatar { filter: saturate(0.7); }
+/* Stemplet sidder i kortets eget hjørne (ikke hen over nabokortet). */
+.m-mc-stamp { position: absolute; right: 1.1rem; top: 0.7rem; font-size: 1.9rem; background: var(--paper); border-radius: 0.3em; }
+.m-mc-board--quote .m-mc-stamp, .m-mc-board--emoji .m-mc-stamp { font-size: 1.3rem; top: -1.1rem; right: 4.5rem; }
 
 .m-mc-missing {
   flex: 0 0 auto;
@@ -295,4 +296,5 @@
 .m-mc-missing > span { margin-right: 0.5rem; }
 .m-mc-missing .k-avatar { opacity: 0.6; filter: grayscale(0.6); }
 .m-mc-missing.is-in { opacity: 1; }
-.m-mc-board--quote .m-mc-missing { position: absolute; right: 0; bottom: -2.6rem; }
+/* Citat-varianten har ingen fri linje under kortene: "Intet svar" står som fodnote på citatkortet. */
+.m-mc-board--quote .m-mc-missing { position: absolute; left: 1.6rem; right: auto; bottom: 0.9rem; color: var(--paper-mute); }

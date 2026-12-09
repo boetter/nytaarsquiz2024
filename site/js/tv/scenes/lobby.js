@@ -107,7 +107,7 @@ export function LobbyScene({ st, tv }) {
       </div>
       <div class="tv-start">
         <${Button} variant="gold" size="lg" icon=${n ? '🎆' : '🎙️'} class="tv-start-btn" onClick=${() => tv.command('start')}>
-          ${n ? 'Start showet' : 'Start uden mobiler'}
+          Start showet
         <//>
         <span class="tv-start-hint"><kbd>Mellemrum</kbd></span>
       </div>

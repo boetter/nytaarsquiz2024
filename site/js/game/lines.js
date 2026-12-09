@@ -368,7 +368,7 @@ export const LINES = {
   },
   podium: {
     main: [
-      'Årets quizmester: {navn}. Godt nytår!',
+      'Årets quizmester 2026 hedder {navn}.',
       '{navn} vandt. Resten vandt en hyggelig aften.',
       'Tillykke, {navn}! Kronen er din – til næste år.',
       '{navn} tager sejren. Skål!',

@@ -58,7 +58,9 @@ export function ScoresScene({ st, view, tv }) {
     pids.forEach((pid, i) => {
       posAfter[pid] = i;
     });
-    return { before, rankBefore: b.rank, posBefore, posAfter, roundPts, leaderBefore: b.order[0] };
+    // Før første runde står alle lige på 0: så er "nr. 1" til alle (og medaljefarver) bare støj.
+    const flat = pids.every((pid) => !before[pid]);
+    return { before, rankBefore: b.rank, posBefore, posAfter, roundPts, leaderBefore: b.order[0], flat };
   }, [st.step, players]);
 
   const swapped = el >= SWAP_AT;
@@ -88,10 +90,11 @@ export function ScoresScene({ st, view, tv }) {
       ${players.map((p) => {
         const pos = swapped ? data.posAfter[p.pid] : data.posBefore[p.pid];
         const at = L.pos(pos);
-        const rank = swapped ? p.rank : data.rankBefore[p.pid];
+        const even = data.flat && !swapped;
+        const rank = swapped ? p.rank : even ? '–' : data.rankBefore[p.pid];
         const mv = r.no > 1 ? data.rankBefore[p.pid] - p.rank : 0;
         const lead = swapped && pos === 0 && p.score > 0;
-        return html`<div key=${p.pid} class=${cx('tv-strip', `tv-strip--${L.size}`, pos < 3 && `is-p${pos + 1}`, lead && 'is-lead', swapped && 'is-swapped')}
+        return html`<div key=${p.pid} class=${cx('tv-strip', `tv-strip--${L.size}`, pos < 3 && !even && `is-p${pos + 1}`, lead && 'is-lead', swapped && 'is-swapped')}
           style=${{ '--pc': colorVar(p.color), transform: `translate(${at.x * 46}rem, ${at.y}rem)`, height: at.h + 'rem', '--i': data.posBefore[p.pid] }}>
           <span class="tv-strip-rank">${rank}</span>
           <${Avatar} emoji=${p.avatar} color=${p.color} size=${L.size === 'lg' ? 'md' : L.size === 'md' ? 'sm' : 'xs'} class="tv-strip-av" />

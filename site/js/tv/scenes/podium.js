@@ -50,6 +50,12 @@ export function PodiumScene({ st, view, tv }) {
   const open1 = step >= 3;
   const done = step >= 4;
   const winner = pod[0];
+  // Slutstillingen i siden må ikke røbe podiet: de tre øverste rækker står som "?" til deres skammel åbner.
+  const podAt = {};
+  pod.forEach((p, i) => {
+    podAt[p.pid] = i;
+  });
+  const opened = [open1, open2, open3];
 
   // Fyrværkeri: ved montering midt i scenen (genindlæsning/demo) sættes himlen straks rigtigt — uden lyd.
   useEffect(() => {
@@ -103,7 +109,6 @@ export function PodiumScene({ st, view, tv }) {
         ${done
           ? html`<div class="tv-podium-ny" key="ny">
               <span class="tv-newyear-text">Godt nytår!</span>
-              <span class="tv-podium-sub">Årets quizmester 2026: <b>${winner.name}</b></span>
             </div>`
           : open1
             ? html`<div class="tv-podium-champ" key="champ">
@@ -126,14 +131,21 @@ export function PodiumScene({ st, view, tv }) {
       </div>
     </div>
     ${n > 3
-      ? html`<aside class=${cx('tv-final-list', n > 16 && 'is-dense')}>
+      ? html`<aside class=${cx('tv-final-list', n > 16 && 'is-dense', n > 24 && 'is-tight')}>
           <span class="tv-final-list-title">Slutstillingen</span>
-          ${st.players.map((p, i) => html`<div key=${p.pid} class=${cx('tv-fl-row', i < 3 && 'is-top')} style=${{ '--i': i }}>
-            <span class="tv-fl-rank">${p.rank}</span>
-            <${Avatar} emoji=${p.avatar} color=${p.color} size="xs" />
-            <span class="tv-fl-name">${p.name}</span>
-            <span class="tv-fl-score">${num(p.score)}</span>
-          </div>`)}
+          ${st.players.map((p, i) => {
+            const at = podAt[p.pid];
+            const top = at !== undefined;
+            const hidden = top && !opened[at];
+            return html`<div key=${p.pid} class=${cx('tv-fl-row', top && 'is-top', hidden ? 'is-hidden' : top && 'is-shown')} style=${{ '--i': i }}>
+              <span class="tv-fl-rank">${p.rank}</span>
+              ${hidden
+                ? html`<span class="tv-fl-q" aria-hidden="true">?</span>`
+                : html`<${Avatar} emoji=${p.avatar} color=${p.color} size="xs" />`}
+              <span class="tv-fl-name">${hidden ? '· · ·' : p.name}</span>
+              <span class="tv-fl-score">${hidden ? '' : num(p.score)}</span>
+            </div>`;
+          })}
         </aside>`
       : null}
   </div>`;

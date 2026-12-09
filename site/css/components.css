@@ -792,15 +792,20 @@
 
 /* Splash før uret starter */
 .k-tv--splash { justify-content: flex-start; }
+/* Navnet får hele bredden til højre for skiven; nedtællingen står under det, ved siden af verbet,
+   så selv "Champagneproppen" aldrig løber ind under tallet. */
 .k-splash {
   position: relative;
   z-index: 1;
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 16rem;
+  grid-template-columns: auto minmax(0, 1fr) 14rem;
+  grid-template-rows: auto auto;
+  grid-template-areas: "disc name name" "disc text count";
   align-items: center;
-  gap: 3rem;
-  padding: 0 4rem;
+  align-content: center;
+  gap: 1rem 3rem;
+  padding: 0 3rem 0 4rem;
 }
 .k-splash-disc {
   display: flex; align-items: center; justify-content: center;
@@ -815,21 +820,26 @@
   animation: k-pop-in 620ms var(--ease-spring) both;
   --pop-rot: -24deg;
 }
-.k-splash-text { display: flex; flex-direction: column; gap: 1rem; animation: k-rise-in var(--d-slow) var(--ease-out) 120ms both; }
+.k-splash-disc { grid-area: disc; }
+.k-splash-text { grid-area: text; align-self: start; min-width: 0; display: flex; flex-direction: column; gap: 1rem; animation: k-rise-in var(--d-slow) var(--ease-out) 180ms both; }
 .k-splash-name {
+  grid-area: name; align-self: end;
+  min-width: 0;
   font-family: var(--font-display);
   font-variation-settings: var(--display-vars);
   font-style: italic;
   font-weight: 900;
   font-size: 7rem;
-  line-height: 0.95;
+  line-height: 1;
   letter-spacing: -0.02em;
+  white-space: nowrap;
   color: var(--snow);
+  animation: k-rise-in var(--d-slow) var(--ease-out) 120ms both;
 }
 .k-splash-verb { font-weight: 700; font-size: var(--t-xl); color: var(--mist); }
 .k-splash-serp { width: 26rem; margin-top: 0.8rem; }
 .k-splash-serp .k-serp { height: 2.4rem; }
-.k-splash-321 { height: 12rem; }
+.k-splash-321 { grid-area: count; align-self: start; height: 10rem; }
 
 /* Afsløring */
 .k-tv--reveal { gap: 1rem; }

@@ -155,7 +155,8 @@ function FinalBoard({ st, view, results, el, start, tv, line }) {
     } else if (r.pts < 0) tv.sfx('buzz', { volume: 0.45 });
     else tv.sfx('pop');
   });
-  const cols = n <= 10 ? 1 : n <= 20 ? 2 : 3;
+  // Tavlen har 25 rem i højden (minus afslutningslinjen): højst 6 store eller 8 små rækker pr. kolonne.
+  const cols = n <= 6 ? 1 : n <= 12 ? 2 : n <= 24 ? 3 : 4;
   const rows = Math.ceil(n / cols);
   const wagers = (view && view.wagers) || {};
   return html`<div class=${cx('tv-finalboard', `tv-finalboard--c${cols}`)} style=${{ '--rows': rows }}>
@@ -168,7 +169,7 @@ function FinalBoard({ st, view, results, el, start, tv, line }) {
         const bet = typeof wagers[pid] === 'number' ? wagers[pid] : Math.abs(r.pts);
         return html`<div key=${pid} class=${cx('tv-frow', open && (r.pts > 0 ? 'is-won' : r.pts < 0 ? 'is-lost' : 'is-even'), open && 'is-open')} style=${{ '--pc': colorVar(p.color) }}>
           <span class="tv-frow-rank">${data.rank[pid]}</span>
-          <${Avatar} emoji=${p.avatar} color=${p.color} size=${rows > 8 ? 'xs' : 'sm'} />
+          <${Avatar} emoji=${p.avatar} color=${p.color} size=${cols > 2 ? 'xs' : 'sm'} />
           <span class="tv-frow-name">${p.name}</span>
           <span class="tv-frow-bet">${open ? (bet ? `satsede ${num(bet)}` : 'satsede intet') : ''}</span>
           <span class="tv-frow-res">${open ? (r.pts === 0 ? '±0' : signed(r.pts)) : '?'}</span>

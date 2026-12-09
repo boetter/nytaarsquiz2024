@@ -315,8 +315,8 @@ export function TvAsk({ q, seed, startsAt, endsAt, now, round, players = [], ans
       </div>
       <div class="k-splash">
         <div class="k-splash-disc"><span aria-hidden="true">${m.icon}</span></div>
+        <${FitText} as="h2" max=${7} min=${4.2} class="k-splash-name">${m.name}<//>
         <div class="k-splash-text">
-          <h2 class="k-splash-name">${m.name}</h2>
           <p class="k-splash-verb">${m.verb}</p>
           <div class="k-splash-serp"><${Serpentine} seed=${q.id} color=${catObj ? catObj.color : 'gold'} /></div>
         </div>

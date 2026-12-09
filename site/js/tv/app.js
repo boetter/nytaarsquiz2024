@@ -179,7 +179,12 @@ export function App({ rt, back, front, error }) {
             case 'fx':
               if (!p || FX_PHASES.indexOf(s.phase) === -1) break;
               if (e.kind === 'rocket') back.rocket({ x: 0.08 + Math.random() * 0.84, color: hexOf(p.color), label: p.name, size: 0.75 });
-              else if (e.e) front.emoji({ x: 0.06 + Math.random() * 0.88, emoji: e.e, size: 1.3 });
+              else if (e.e) {
+                // Under afsløringen skal facit og fakta kunne læses: reaktionerne stiger op langs kanterne.
+                const side = s.phase === 'reveal';
+                const x = side ? (Math.random() < 0.5 ? 0.02 : 0.935) + Math.random() * 0.045 : 0.06 + Math.random() * 0.88;
+                front.emoji({ x, emoji: e.e, size: side ? 1 : 1.3 });
+              }
               break;
             case 'answer':
               tv.sfx('lock', { volume: 0.35, pitch: 0.9 + Math.random() * 0.3 });
@@ -345,7 +350,7 @@ export function App({ rt, back, front, error }) {
       <${SceneSwitch} k=${sceneKey(st)}>${scene}<//>
 
       ${status !== 'ok' && status !== 'gone' ? html`<div class="tv-status" role="status"><span class="tv-status-dot"></span>Forbindelsen driller …</div>` : null}
-      ${!unlocked && !muted && st.phase !== 'lobby' ? html`<div class="tv-soundhint">🔈 Klik et sted for lyd</div>` : null}
+      ${!unlocked && !muted && st.phase !== 'lobby' && (status === 'ok' || status === 'gone') ? html`<div class="tv-soundhint">🔈 Klik et sted for lyd</div>` : null}
       ${rt.kind === 'demo' ? html`<div class="tv-demotag">Demo</div>` : null}
       ${showWait ? html`<div class="tv-waithint">Tryk <kbd>Mellemrum</kbd> for at gå videre</div>` : null}
       ${error ? html`<div class="tv-demoerr">Demo: ${error}</div>` : null}
