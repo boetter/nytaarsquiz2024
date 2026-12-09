@@ -1,0 +1,574 @@
+/* ==========================================================================
+   m-map.css — "Danmarkskortet": papir-ø på nattehimlen, nål med lup (mobil),
+   radar (TV) og nålene, der falder (afsløringen).
+   ========================================================================== */
+
+/* ---------- Kortet (fælles) --------------------------------------------- */
+.m-map-box {
+  --m-ink-w: 1.5px;          /* blækstreg om landet (skærm-px, skalerer ikke med kortet) */
+  position: relative;
+  flex: 0 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-map-svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.m-map-sea { fill: none; }
+.m-map-grid line { stroke: var(--ink-3); stroke-width: 1px; stroke-dasharray: 2 5; }
+.m-map-nb { fill: var(--ink-3); stroke: var(--ink-4); stroke-width: 1px; stroke-linejoin: round; }
+.m-map-inset { fill: var(--ink-1); stroke: var(--fog); stroke-width: 1.2px; stroke-dasharray: 5 4; }
+.m-map-shadow { fill: var(--ink-0); stroke: var(--ink-0); stroke-width: var(--m-ink-w); stroke-linejoin: round; }
+.m-map-land { fill: var(--paper); stroke: var(--paper-ink); stroke-width: var(--m-ink-w); stroke-linejoin: round; }
+.m-map-ch { fill: var(--ink-1); stroke: var(--paper-ink); stroke-width: var(--m-ink-w); stroke-linejoin: round; }
+
+/* Målestok — over Nordsøen i øverste venstre hjørne */
+.m-map-scale {
+  position: absolute;
+  z-index: 2;
+  left: 3.5%;
+  bottom: 2.2%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  pointer-events: none;
+}
+.m-map-scale-bar {
+  display: block;
+  height: 0.4rem;
+  border: 0.12rem solid var(--mist);
+  border-top: 0;
+  opacity: 0.85;
+}
+.m-map-scale-label {
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--mist);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Nålen (knappenål) — spidsen sidder i (0,0) ------------------ */
+.m-map-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.m-map-pin.is-static { will-change: auto; }
+.m-map-pin-body { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.m-map-pin-shadow {
+  position: absolute;
+  left: -0.42rem;
+  top: -0.14rem;
+  width: 0.84rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--shadow-ink);
+}
+.m-map-pin-needle {
+  position: absolute;
+  left: -0.08rem;
+  bottom: 0;
+  width: 0.16rem;
+  height: 1.55rem;
+  border-radius: 0 0 0.1rem 0.1rem;
+  background: var(--paper-ink);
+  transform: rotate(14deg);
+  transform-origin: 50% 100%;
+}
+.m-map-pin-head {
+  position: absolute;
+  left: 0.36rem;
+  top: -2.25rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-left: -0.65rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 32%, var(--paper) 0 13%, transparent 15%), var(--c-red);
+  border: 0.15rem solid var(--paper-ink);
+  box-shadow: 0 0.16rem 0 var(--shadow-ink);
+}
+.m-map-pin-body.is-drop .m-map-pin-needle,
+.m-map-pin-body.is-drop .m-map-pin-head { animation: m-map-drop 460ms var(--ease-spring) both; }
+.m-map-pin-body.is-drop .m-map-pin-shadow { animation: m-map-shadow 460ms var(--ease-out) both; }
+@keyframes m-map-drop {
+  0% { transform: translate(0, -1.6rem) rotate(14deg); }
+  55% { transform: translate(0, 0.14rem) rotate(14deg); }
+  100% { transform: rotate(14deg); }
+}
+.m-map-pin-body.is-drop .m-map-pin-head { animation-name: m-map-drop-head; }
+@keyframes m-map-drop-head {
+  0% { transform: translateY(-1.6rem) scale(1.12); }
+  55% { transform: translateY(0.14rem) scale(0.96, 1.04); }
+  100% { transform: none; }
+}
+@keyframes m-map-shadow {
+  0% { transform: scale(0.3); opacity: 0.2; }
+  55% { transform: scale(1.15); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+/* løftet, mens den trækkes */
+.m-map-in.is-dragging .m-map-pin-needle,
+.m-map-in.is-dragging .m-map-pin-head { animation: none; transform: translateY(-0.55rem) rotate(14deg); }
+.m-map-in.is-dragging .m-map-pin-head { transform: translateY(-0.55rem) scale(1.08); }
+.m-map-in.is-dragging .m-map-pin-shadow { animation: none; transform: scale(0.75); opacity: 0.6; }
+
+/* ---------- Mobil: Input ----------------------------------------------- */
+.m-map-in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.m-map-box--live { cursor: crosshair; touch-action: none; outline: none; }
+.m-map-box--live:focus-visible { box-shadow: 0 0 0 0.18rem var(--gold); border-radius: var(--r-md); }
+.m-map-in.is-locked .m-map-box { cursor: default; }
+.m-map-in.is-locked .m-map-pin-head { background: radial-gradient(circle at 34% 32%, var(--paper) 0 13%, transparent 15%), var(--gold); }
+
+.m-map-hint {
+  position: absolute;
+  z-index: 3;
+  left: 2.5%;
+  top: 1.5%;
+  max-width: 44%;
+  padding: 0.3rem 0.6rem 0.35rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-sm);
+  box-shadow: var(--pop-1);
+  font-weight: 700;
+  font-size: 0.85rem;
+  line-height: 1.15;
+  transform: rotate(-1.2deg);
+  pointer-events: none;
+  transition: opacity var(--d-med), transform var(--d-med) var(--ease-spring);
+  animation: k-pop-in var(--d-slow) var(--ease-spring) both;
+}
+.m-map-in.has-pin .m-map-hint { background: var(--paper-2); }
+.m-map-in.is-dragging .m-map-hint,
+.m-map-in.is-locked .m-map-hint { opacity: 0; transform: rotate(-1.2deg) scale(0.9); }
+
+/* Luppen: forstørret udsnit med sigtekorn over fingeren */
+.m-map-loupe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  width: clamp(7.2rem, 36vw, 10rem);
+  height: clamp(7.2rem, 36vw, 10rem);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--ink-1);
+  border: 0.2rem solid var(--paper-ink);
+  box-shadow: 0 0 0 0.22rem var(--paper), 0 0.5rem 0 0.22rem var(--shadow-ink);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms var(--ease-out), visibility 0s linear 120ms;
+  will-change: transform;
+  /* Safari: hold det runde klip, selv om indholdet flyttes med transform */
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+}
+.m-map-loupe.is-on { opacity: 1; visibility: visible; transition: opacity 90ms var(--ease-out); }
+.m-map-lens { position: absolute; left: 0; top: 0; will-change: transform; }
+.m-map-svg--lens { --m-ink-w: 2px; }
+.m-map-cross { position: absolute; inset: 0; pointer-events: none; }
+.m-map-cross::before, .m-map-cross::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: var(--c-red);
+  box-shadow: 0 0 0 0.06rem var(--paper);
+}
+.m-map-cross::before { width: 1.9rem; height: 0.14rem; margin: -0.07rem 0 0 -0.95rem;
+  -webkit-mask-image: linear-gradient(90deg, #000 38%, transparent 38%, transparent 62%, #000 62%);
+          mask-image: linear-gradient(90deg, #000 38%, transparent 38%, transparent 62%, #000 62%); }
+.m-map-cross::after { width: 0.14rem; height: 1.9rem; margin: -0.95rem 0 0 -0.07rem;
+  -webkit-mask-image: linear-gradient(180deg, #000 38%, transparent 38%, transparent 62%, #000 62%);
+          mask-image: linear-gradient(180deg, #000 38%, transparent 38%, transparent 62%, #000 62%); }
+
+/* ---------- TV: brættet ---------------------------------------------- */
+.m-map-tv {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2.4rem;
+}
+.m-map-tv-mapwrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.m-map-box--tv { --m-ink-w: 0.13rem; }
+.m-map-box--tv .m-map-scale-label { font-size: 1.15rem; }
+.m-map-box--tv .m-map-scale-bar { height: 0.55rem; border-width: 0.16rem; }
+.m-map-tv .m-map-svg { animation: k-pop-in var(--d-slow) var(--ease-spring) both; }
+
+/* Stage: kortet i midten, regel-kort til højre */
+.m-map-tv--stage .m-map-side { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 21rem; }
+.m-map-side { display: flex; flex-direction: column; gap: 1.2rem; justify-content: center; min-width: 0; }
+.m-map-ask {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1.2rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.2rem solid var(--paper-ink);
+  border-radius: var(--r-lg);
+  box-shadow: var(--pop-3);
+  transform: rotate(-1.2deg);
+  animation: k-pop-in var(--d-slow) var(--ease-spring) 200ms both;
+}
+.m-map-ask-icon { font-size: 2.6rem; line-height: 1; }
+.m-map-ask-text { font-weight: 800; font-size: 1.8rem; line-height: 1.05; }
+.m-map-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.2rem 0.4rem;
+  animation: k-rise-in var(--d-slow) var(--ease-out) 380ms both;
+}
+.m-map-rule-row { display: flex; align-items: baseline; gap: 0.7rem; color: var(--mist); font-weight: 700; font-size: 1.4rem; }
+.m-map-rule-row b {
+  min-width: 6.2rem;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 1.9rem;
+  color: var(--snow);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Radar: fejer roligt over havet (under papiret) */
+.m-map-radar { position: absolute; z-index: 0; width: 0; height: 0; pointer-events: none; }
+.m-map-radar-sweep, .m-map-radar-ring {
+  position: absolute;
+  left: -17rem;
+  top: -17rem;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 50%;
+}
+.m-map-radar-sweep {
+  background: conic-gradient(from 0deg, transparent 0 72%, var(--mist) 100%);
+  opacity: 0.16;
+  animation: m-map-sweep 7s linear infinite;
+}
+.m-map-radar-ring {
+  border: 0.14rem solid var(--mist);
+  opacity: 0;
+  animation: m-map-ring 4.2s var(--ease-out) infinite;
+}
+.m-map-radar-ring.is-2 { animation-delay: 2.1s; }
+@keyframes m-map-sweep { to { transform: rotate(360deg); } }
+@keyframes m-map-ring {
+  0% { transform: scale(0.08); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+/* ---------- TV: afsløringen ------------------------------------------ */
+.m-map-tv--reveal .m-map-side { flex: 0 0 38rem; padding-right: 0.5rem; }
+.m-map-ov { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.m-map-r0 {
+  fill: var(--gold-glow);
+  stroke: var(--gold);
+  stroke-width: 2px;
+  stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: m-map-r0 700ms var(--ease-spring) both;
+}
+@keyframes m-map-r0 { from { transform: scale(0.1); opacity: 0; } to { transform: none; opacity: 1; } }
+.m-map-line {
+  stroke-width: 0.26rem;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 100 100;
+  animation: m-map-draw 650ms var(--ease-out) both;
+}
+.m-map-line.is-best { stroke: var(--gold); }
+.m-map-line.is-worst { stroke: var(--mist); stroke-width: 0.18rem; animation-delay: 220ms; }
+@keyframes m-map-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+/* Spillernes nåle */
+.m-map-tpin {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.m-map-tpin.is-in { animation: m-map-tdrop 520ms var(--ease-spring) both; }
+@keyframes m-map-tdrop {
+  0% { opacity: 0; transform: translateY(-4rem); }
+  30% { opacity: 1; }
+  70% { transform: translateY(0.2rem); }
+  100% { opacity: 1; transform: none; }
+}
+.m-map-tpin-needle {
+  position: absolute;
+  left: -0.09rem;
+  bottom: 0;
+  width: 0.18rem;
+  height: 1.7rem;
+  border-radius: 0 0 0.1rem 0.1rem;
+  background: var(--paper-ink);
+  box-shadow: 0.08rem 0 0 var(--paper);
+}
+.m-map-tpin-head.k-avatar {
+  position: absolute;
+  left: calc(var(--sz) / -2);
+  bottom: 1.45rem;
+  box-shadow: 0 0.18rem 0 var(--shadow-ink);
+}
+.m-map-tpin.is-small .m-map-tpin-needle { height: 1.05rem; width: 0.14rem; left: -0.07rem; }
+.m-map-tpin-dot {
+  position: absolute;
+  left: -0.5rem;
+  bottom: 0.85rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--pc);
+  border: 0.14rem solid var(--paper-ink);
+  box-shadow: 0 0.12rem 0 var(--shadow-ink);
+}
+.m-map-tpin { transition: opacity var(--d-slow); }
+.m-map-tpin.is-in.is-dim { opacity: 0.55; animation: none; }
+.m-map-tpin.is-marked { z-index: 50 !important; }
+
+/* Facit: guld, der pulserer */
+.m-map-facit { position: absolute; z-index: 60; width: 0; height: 0; pointer-events: none; }
+.m-map-facit-dot {
+  position: absolute;
+  left: -0.75rem;
+  top: -0.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 0.2rem solid var(--paper-ink);
+  box-shadow: var(--glow-gold);
+  animation: k-pop-in 520ms var(--ease-spring) both;
+}
+.m-map-facit-pulse {
+  position: absolute;
+  left: -2.2rem;
+  top: -2.2rem;
+  width: 4.4rem;
+  height: 4.4rem;
+  border-radius: 50%;
+  border: 0.22rem solid var(--gold);
+  box-shadow: var(--glow-gold);
+  animation: m-map-pulse 1.4s var(--ease-out) infinite;
+}
+@keyframes m-map-pulse {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.m-map-facit-label {
+  position: absolute;
+  left: 1.3rem;
+  bottom: 0.7rem;
+  max-width: 19rem;
+  width: max-content;
+  padding: 0.25rem 0.8rem 0.35rem;
+  background: var(--gold);
+  color: var(--paper-ink);
+  border: 0.18rem solid var(--paper-ink);
+  border-radius: var(--r-sm);
+  box-shadow: var(--pop-2);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 800;
+  font-size: 1.9rem;
+  line-height: 1.05;
+  transform: rotate(-2deg);
+  transform-origin: 0 100%;
+  animation: k-pop-in 520ms var(--ease-spring) 120ms both;
+}
+.m-map-facit-label.is-l { left: auto; right: 1.3rem; transform: rotate(2deg); transform-origin: 100% 100%; }
+.m-map-facit.is-mini .m-map-facit-dot { left: -0.45rem; top: -0.45rem; width: 0.9rem; height: 0.9rem; border-width: 0.14rem; animation: none; }
+
+/* Mærkater ved nærmeste/fjerneste nål */
+.m-map-tag {
+  position: absolute;
+  z-index: 55;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.m-map-tag-text {
+  position: absolute;
+  left: 0;
+  top: 0.45rem;
+  width: max-content;
+  max-width: 24rem;
+  padding: 0.2rem 0.65rem 0.28rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.16rem solid var(--paper-ink);
+  border-radius: var(--r-sm);
+  box-shadow: var(--pop-1);
+  font-weight: 800;
+  font-size: 1.35rem;
+  line-height: 1.1;
+  transform: translateX(-50%);
+  animation: k-pop-in 420ms var(--ease-spring) 380ms both;
+}
+.m-map-tag--best .m-map-tag-text { background: var(--gold-2); }
+.m-map-tag--worst .m-map-tag-text { animation-delay: 560ms; }
+.m-map-tag.is-r .m-map-tag-text { transform: translateX(calc(-100% + 1.2rem)); }
+.m-map-tag.is-l .m-map-tag-text { transform: translateX(-1.2rem); }
+.m-map-tag.is-up .m-map-tag-text { top: auto; bottom: 4.2rem; }
+
+/* Byerne til orientering (først efter facit) */
+.m-map-city { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; animation: k-pop-in 380ms var(--ease-spring) both; }
+.m-map-city-dot {
+  position: absolute;
+  left: -0.26rem;
+  top: -0.26rem;
+  width: 0.52rem;
+  height: 0.52rem;
+  border-radius: 50%;
+  background: var(--paper-ink);
+}
+.m-map-city-name {
+  position: absolute;
+  left: 0.55rem;
+  top: -0.78rem;
+  width: max-content;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--paper-mute);
+  line-height: 1.3;
+}
+.m-map-city.is-l .m-map-city-name { left: auto; right: 0.55rem; }
+
+/* Sidepanelet */
+.m-map-answer, .m-map-rank, .m-map-full, .m-map-missing {
+  opacity: 0;
+  transform: translateY(0.8rem) scale(0.96);
+  transition: opacity var(--d-med), transform var(--d-slow) var(--ease-spring);
+}
+.m-map-answer.is-in, .m-map-rank.is-in, .m-map-full.is-in, .m-map-missing.is-in { opacity: 1; transform: none; }
+.m-map-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1.4rem 1.1rem;
+  background: var(--gold);
+  color: var(--paper-ink);
+  border: 0.2rem solid var(--paper-ink);
+  border-radius: var(--r-lg);
+  box-shadow: var(--glow-gold), var(--pop-3);
+}
+.m-map-answer.is-in { transform: rotate(-1deg); }
+.m-map-answer-kicker { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.m-map-answer-place {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 3.2rem;
+  line-height: 1;
+  overflow-wrap: break-word;
+}
+.m-map-answer-rule { font-weight: 700; font-size: 1.3rem; }
+.m-map-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.7rem 1.1rem 0.8rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.18rem solid var(--paper-ink);
+  border-radius: var(--r-md);
+  box-shadow: var(--pop-2);
+}
+.m-map-rank.is-worst { background: var(--paper-2); transition-delay: 0ms, 160ms; }
+.m-map-rank-label { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--paper-mute); }
+.m-map-rank-who { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.m-map-rank-name { flex: 1 1 auto; min-width: 0; font-weight: 800; font-size: 1.9rem; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-map-rank-km {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 2.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.m-map-full { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; color: var(--snow); }
+.m-map-full-label { font-weight: 800; font-size: 1.5rem; line-height: 1.15; }
+.m-map-full-avas { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.m-map-more { font-weight: 800; font-size: 1.2rem; color: var(--mist); align-self: center; margin-left: 0.3rem; }
+.m-map-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; color: var(--fog); font-weight: 700; font-size: 1.2rem; }
+.m-map-missing > span:first-child { margin-right: 0.4rem; }
+.m-map-missing .k-avatar { opacity: 0.6; filter: grayscale(0.6); }
+
+/* ---------- Mobil: Mine --------------------------------------------- */
+.m-map-mine {
+  display: flex;
+  align-items: stretch;
+  gap: 0.9rem;
+  height: 12.5rem;
+}
+.m-map-mine-wrap { flex: 0 0 46%; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.m-map-box--mine { --m-ink-w: 1px; }
+.m-map-box--mine .m-map-pin-head { width: 1rem; height: 1rem; margin-left: -0.5rem; top: -1.75rem; left: 0.3rem; }
+.m-map-box--mine .m-map-pin-needle { height: 1.2rem; }
+.m-map-box--mine .m-map-line.is-mine { stroke: var(--c-red); stroke-width: 2px; stroke-dasharray: 4 3; animation: none; }
+.m-map-mine-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; }
+.m-map-mine-label { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mist); margin-top: 0.35rem; }
+.m-map-mine-place {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 800;
+  font-size: 1.45rem;
+  line-height: 1.05;
+  color: var(--gold);
+  overflow-wrap: break-word;
+}
+.m-map-mine-km {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--snow);
+  font-variant-numeric: tabular-nums;
+}
+.m-map-mine-km.is-none { font-size: 1.4rem; color: var(--fog); }
+.m-map-mine-note { font-weight: 600; font-size: 0.8rem; color: var(--mist); line-height: 1.2; margin-top: 0.2rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-map-radar-sweep, .m-map-radar-ring, .m-map-facit-pulse { animation: none; }
+  .m-map-radar-ring { opacity: 0; }
+  .m-map-tpin.is-in { animation: none; opacity: 1; }
+  .m-map-line, .m-map-r0 { animation: none; }
+}

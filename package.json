@@ -1,15 +1,28 @@
 {
-  "name": "nytarsquiz2024",
-  "version": "1.0.0",
-  "description": "An interactive quiz application focused on Danish cultural traditions and events from the year 2024. Test your knowledge about significant events, cultural moments, and Danish trivia from the past year.",
-  "main": "index.js",
+  "name": "nytaarsquiz2026",
+  "version": "2026.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Nytårsquiz 2026 – storskærm + mobiler, 100+ spørgsmål om året der gik i Danmark",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node tools/dev-server.mjs",
+    "build": "node tools/validate-questions.mjs",
+    "validate": "node tools/validate-questions.mjs",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "e2e": "node tests/e2e/run.mjs",
+    "vendor": "node tools/build-vendor.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
-    "tone": "^15.0.4"
-  }
+    "@netlify/blobs": "^11.1.12"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "htm": "^3.1.1",
+    "preact": "^10.29.8",
+    "uqr": "^0.1.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
 }

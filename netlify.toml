@@ -1,0 +1,39 @@
+# Nytårsquiz 2026 — Netlify (gratisplanen: statisk site + én Function + Blobs)
+
+[build]
+  publish = "site"
+  command = "npm run build"          # validerer spørgsmålsbanken; ingen frontend-build
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Pæne adresser (status 200 = omskrivning, adressen i browseren bliver stående)
+[[redirects]]
+  from = "/tv"
+  to = "/tv.html"
+  status = 200
+
+[[redirects]]
+  from = "/spil"
+  to = "/spil.html"
+  status = 200
+
+[[redirects]]
+  from = "/solo"
+  to = "/solo.html"
+  status = 200
+
+# Sikkerhed for alle sider. Bemærk: INGEN Permissions-Policy — svarformen
+# "Champagneproppen" bruger DeviceMotion (accelerometer/gyroskop).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+
+# Skrifter ændrer sig aldrig under et filnavn → lang cache.
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

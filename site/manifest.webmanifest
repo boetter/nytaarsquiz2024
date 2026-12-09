@@ -1,0 +1,23 @@
+{
+  "name": "Nytårsquiz 2026",
+  "short_name": "Nytårsquiz",
+  "description": "Året, der gik – som et show på storskærmen, med mobilerne som controllere. Eller spil alene.",
+  "lang": "da",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B1026",
+  "theme_color": "#0B1026",
+  "icons": [
+    { "src": "/img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Vær med", "url": "/spil", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Storskærmen", "url": "/tv", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Spil alene", "url": "/solo", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

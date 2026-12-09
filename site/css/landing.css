@@ -1,0 +1,670 @@
+/* ==========================================================================
+   landing.css — forsiden (index.html) og 404-siden.
+   Plakaten for showet: glødende titel på nattehimlen + tre papirkort på bordet.
+   Præfiks: .ln-   (Ingen nesting, ingen container queries, ingen color-mix — iOS 15.4.)
+   ========================================================================== */
+
+/* Roden: 15px på mobil, op til 20px på en bærbar/storskærm (også begrænset af højden,
+   så de tre kort kan nå op over folden på 1366×768). */
+html.is-landing {
+  font-size: clamp(15px, calc(min(1.15vw, 2vh) + 5px), 20px);
+  scroll-behavior: smooth;
+}
+@media (min-width: 600px) and (min-height: 700px) {
+  html.is-landing { font-size: clamp(16px, calc(min(1.15vw, 2vh) + 5px), 20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.is-landing { scroll-behavior: auto; }
+}
+
+/* Himlen må aldrig stjæle læsbarheden: lidt dæmpet. */
+.ln-sky { opacity: 0.85; }
+
+.ln-page {
+  position: relative;
+  z-index: 1;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.4rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  overflow-x: hidden;
+}
+@media (min-width: 760px) {
+  .ln-page { padding-left: max(2rem, env(safe-area-inset-left)); padding-right: max(2rem, env(safe-area-inset-right)); padding-top: 1.2rem; }
+}
+
+/* ---------- Plakaten ------------------------------------------------------- */
+.ln-hero {
+  position: relative;
+  text-align: center;
+  padding: 0.2rem 0 0;
+}
+.ln-bits { position: absolute; inset: -0.5rem 0 -1rem; pointer-events: none; z-index: 0; }
+.ln-bits .k-bit--curl path { stroke: var(--bc); }
+
+.ln-title {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 0.2em;
+  margin: 0.2rem 0 0;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(3.6rem, min(10vw, 15.5vh), 8.4rem);
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+}
+.ln-title-word {
+  color: var(--snow);
+  text-shadow: 0 0.05em 0 var(--ink-0);
+}
+.ln-title-year {
+  display: inline-block;
+  font-size: 1.14em;
+  color: var(--gold);
+  -webkit-text-stroke: 0.035em var(--paper-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--paper-ink), 0 0 0.45em rgba(255, 197, 61, 0.32);
+  transform: rotate(-4deg);
+  animation: ln-year-in 700ms var(--ease-spring) 120ms backwards;
+}
+@keyframes ln-year-in {
+  0% { opacity: 0; transform: scale(0.5) rotate(-18deg); }
+  60% { opacity: 1; transform: scale(1.06) rotate(-2deg); }
+  100% { transform: rotate(-4deg); }
+}
+
+.ln-sub {
+  position: relative;
+  z-index: 1;
+  max-width: 36em;
+  margin: 0.9rem auto 0;
+  font-weight: 700;
+  font-size: clamp(1.05rem, 1.5vw, 1.4rem);
+  line-height: 1.3;
+  color: var(--mist);
+  text-shadow: 0 0.08em 0 var(--ink-0), 0 0 0.6em var(--ink-1);
+  text-wrap: balance;
+}
+.ln-sub-dash { color: var(--gold); }
+
+/* Uret mod midnat: lille pille med urskive */
+.ln-midnight {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.5rem;
+  padding: 0.3rem 1rem 0.3rem 0.35rem;
+  background: var(--ink-2);
+  border: 0.12rem solid var(--ink-4);
+  border-radius: var(--r-pill);
+  color: var(--snow);
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ln-midnight[hidden] { display: none; }
+.ln-midnight[data-mode='eve'], .ln-midnight[data-mode='newyear'] {
+  border-color: var(--gold);
+  color: var(--gold-2);
+  box-shadow: var(--glow-gold);
+}
+.ln-dial { width: 1.95rem; height: 1.95rem; flex: 0 0 auto; }
+.ln-dial-face { fill: var(--paper); stroke: var(--paper-ink); stroke-width: 6; }
+.ln-dial-tick { stroke: var(--paper-ink); stroke-width: 5; stroke-linecap: round; }
+.ln-dial-h, .ln-dial-m { stroke: var(--paper-ink); stroke-linecap: round; }
+.ln-dial-h { stroke-width: 8; }
+.ln-dial-m { stroke-width: 5.5; }
+.ln-dial-pin { fill: var(--gold); stroke: var(--paper-ink); stroke-width: 2.5; }
+@media (min-width: 761px) {
+  .ln-hero { padding-top: 0.3rem; }
+  .ln-title { margin-top: 0.5rem; }
+}
+
+/* ---------- De tre papirkort ------------------------------------------------ */
+.ln-choices {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 1.7rem;
+  margin-top: clamp(1.3rem, 4.2vh, 2.8rem);
+}
+
+.ln-card {
+  --tilt: 0deg;
+  --tape: var(--c-cyan);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 1.3rem 1.5rem 1.5rem;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(rgba(26, 22, 51, 0.06) 0.06rem, transparent 0.08rem),
+    radial-gradient(rgba(26, 22, 51, 0.04) 0.05rem, transparent 0.07rem);
+  background-size: 0.55rem 0.55rem, 0.85rem 0.85rem;
+  background-position: 0 0, 0.3rem 0.4rem;
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-lg);
+  box-shadow: var(--pop-3);
+  transform: rotate(var(--tilt));
+  transition: transform var(--d-med) var(--ease-spring), box-shadow var(--d-med) var(--ease-out);
+  animation: ln-card-in var(--d-slow) var(--ease-spring) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger) + 160ms);
+}
+.ln-card--tv { --tilt: -1.3deg; --tape: var(--c-cyan); --i: 0; }
+.ln-card--join { --tilt: 0.7deg; --tape: var(--c-pink); --i: 1; }
+.ln-card--solo { --tilt: -0.6deg; --tape: var(--c-green); --i: 2; }
+@keyframes ln-card-in {
+  0% { opacity: 0; transform: translateY(1.6rem) rotate(calc(var(--tilt) - 5deg)) scale(0.88); }
+  65% { opacity: 1; transform: translateY(-0.2rem) rotate(var(--tilt)) scale(1.02); }
+  100% { opacity: 1; transform: rotate(var(--tilt)); }
+}
+
+/* Tape, der holder kortet fast på himlen */
+.ln-tape {
+  position: absolute;
+  top: -0.85rem;
+  left: 50%;
+  width: 5.4rem;
+  height: 1.55rem;
+  margin-left: -2.7rem;
+  background: var(--tape);
+  opacity: 0.88;
+  border-radius: 0.12rem;
+  transform: rotate(-3deg);
+  box-shadow: 0 0.12rem 0 rgba(3, 5, 18, 0.25);
+}
+.ln-card--join .ln-tape { transform: rotate(2.5deg); }
+
+.ln-ill { width: 8.2rem; height: auto; margin: 0 0 0.15rem -0.3rem; overflow: visible; }
+.ln-kicker {
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-mute);
+}
+.ln-card-title {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(1.8rem, 2.5vw, 2.45rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.ln-card-text { font-weight: 600; font-size: 1.02rem; line-height: 1.32; max-width: 22em; }
+
+/* Hele kortet er linket ("stretched link"), men kun titlen er selve <a>. */
+.ln-card-link { color: inherit; text-decoration: none; }
+.ln-card-link::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--stroke) * -1);
+  border-radius: var(--r-lg);
+  z-index: 2;
+}
+.ln-card-link:focus-visible { outline: none; }
+.ln-card-link:focus-visible::after { outline: 0.25rem solid var(--gold); outline-offset: 0.35rem; }
+.ln-card:focus-within { --tilt: 0deg; }
+
+.ln-card-meta {
+  margin-top: auto;
+  padding-top: 0.55rem;
+  border-top: 0.12rem dashed rgba(26, 22, 51, 0.28);
+  font-weight: 700;
+  font-size: 0.88rem;
+  line-height: 1.3;
+  color: var(--paper-mute);
+  align-self: stretch;
+}
+.ln-card-cta {
+  --bb: var(--paper-ink);
+  --bt: var(--paper);
+  --be: #000;
+  margin-top: 0.9rem;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 1.1rem;
+  min-height: 3.2rem;
+}
+.ln-arrow { display: inline-block; transition: transform var(--d-med) var(--ease-spring); }
+
+@media (hover: hover) {
+  .ln-card--tv:hover, .ln-card--solo:hover {
+    transform: rotate(0deg) translateY(-0.3rem);
+    box-shadow: 0 1rem 0 var(--shadow-ink);
+  }
+  .ln-card--tv:hover .ln-arrow, .ln-card--solo:hover .ln-arrow { transform: translateX(0.3rem); }
+}
+.ln-card--tv:active, .ln-card--solo:active {
+  transform: rotate(0deg) translateY(0.35rem);
+  box-shadow: var(--pop-1);
+}
+
+/* ---------- "Vær med": kodefeltet ----------------------------------------- */
+.ln-join { display: flex; flex-direction: column; gap: 0.65rem; width: 100%; margin-top: auto; }
+.ln-join-lead { margin-bottom: 0.15rem; }
+.ln-join-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 0.8rem; }
+.ln-code { position: relative; flex: 0 0 auto; }
+
+/* Uden JavaScript: et almindeligt (pænt) tekstfelt */
+.ln-code-input {
+  display: block;
+  width: 8.6rem;
+  height: 3.9rem;
+  padding: 0 0.8rem;
+  background: #fff;
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0.2rem 0 rgba(26, 22, 51, 0.08);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: max(16px, 1.7rem);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ln-code-input::placeholder { color: var(--paper-mute); opacity: 0.7; letter-spacing: 0.1em; }
+.ln-tiles { display: none; }
+
+/* Med JavaScript: fire bogstavbrikker; selve feltet ligger usynligt ovenpå (tager imod tryk og tastatur) */
+.ln-code.is-tiles .ln-tiles { display: flex; gap: 0.45rem; }
+.ln-code.is-tiles .ln-code-input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0.011;           /* usynligt, men stadig et rigtigt felt (iOS fokuserer ikke opacity 0 pålideligt) */
+  color: transparent;
+  caret-color: transparent;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  letter-spacing: 0;
+  cursor: text;
+}
+.ln-code.is-tiles .ln-code-input:focus-visible { outline: none; }
+.ln-code-input::selection { background: transparent; }
+.ln-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.85rem;
+  height: 3.7rem;
+  background: var(--paper-2);
+  color: var(--paper-ink);
+  border: var(--stroke) dashed var(--paper-mute);
+  border-radius: var(--r-sm);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 2.1rem;
+  line-height: 1;
+  transition: background var(--d-fast), border-color var(--d-fast), transform var(--d-med) var(--ease-spring);
+}
+.ln-tile.is-filled {
+  background: #fff;
+  border-style: solid;
+  border-color: var(--paper-ink);
+  box-shadow: 0 0.2rem 0 var(--paper-ink);
+  animation: k-pop-in var(--d-med) var(--ease-spring) both;
+}
+.ln-tile.is-filled:nth-child(odd) { transform: rotate(-2deg); }
+.ln-tile.is-filled:nth-child(even) { transform: rotate(1.5deg); }
+.ln-tile.is-active { background: #fff; border-style: solid; border-color: var(--paper-ink); }
+.ln-tile.is-active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.55rem;
+  width: 1.1rem;
+  height: 0.22rem;
+  margin-left: -0.55rem;
+  border-radius: 0.1rem;
+  background: var(--paper-ink);
+  animation: ln-caret 1s steps(2, jump-none) infinite;
+}
+@keyframes ln-caret { 0% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ln-tile.is-active::after { animation: none; }
+}
+.ln-code.is-tiles:focus-within .ln-tiles { outline: 0.22rem solid var(--gold); outline-offset: 0.3rem; border-radius: var(--r-sm); }
+.ln-code.is-full .ln-tile { background: var(--gold); }
+.ln-code.is-shake .ln-tiles { animation: k-shake 360ms var(--ease-out); }
+.ln-join-go { flex: 1 1 auto; min-width: 0; }
+.ln-join-hint { min-height: 1.3em; font-weight: 600; font-size: 0.92rem; color: var(--paper-mute); }
+.ln-join-hint.is-warn { color: #B0102E; font-weight: 700; }
+
+/* ---------- Sådan virker det ---------------------------------------------- */
+.ln-h2 {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 800;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.02;
+  text-align: center;
+  color: var(--snow);
+  text-wrap: balance;
+}
+.ln-lead {
+  max-width: 34em;
+  margin: 0.55rem auto 0;
+  text-align: center;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--mist);
+  text-wrap: balance;
+}
+.ln-how { position: relative; z-index: 1; margin-top: clamp(3.4rem, 9vh, 5.5rem); }
+.ln-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin-top: 2rem;
+  counter-reset: none;
+}
+.ln-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.45rem;
+}
+.ln-step-ill { width: 11rem; height: auto; overflow: visible; margin-bottom: 0.4rem; }
+.ln-step-no {
+  position: absolute;
+  top: 0.2rem;
+  left: 50%;
+  margin-left: -7.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  background: var(--gold);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: 50%;
+  box-shadow: var(--pop-1);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 1.45rem;
+  line-height: 1;
+  transform: rotate(-8deg);
+}
+.ln-step-title { font-weight: 800; font-size: 1.28rem; line-height: 1.15; color: var(--snow); max-width: 15em; text-wrap: balance; }
+.ln-step-text { font-weight: 600; font-size: 1rem; line-height: 1.35; color: var(--mist); max-width: 19em; }
+
+/* ---------- Svarformer og kategorier -------------------------------------- */
+.ln-mechs, .ln-cats { position: relative; z-index: 1; margin-top: clamp(3.2rem, 8vh, 5rem); }
+.ln-mech-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.3rem 1.6rem;
+  max-width: 64rem;
+  margin: 1.8rem auto 0;
+}
+.ln-mech {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+  animation: k-rise-in var(--d-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+/* Billetten har maske (hak i enderne), så skyggen lægges på en indpakning */
+.ln-tk { display: inline-block; max-width: 100%; filter: drop-shadow(0 0.2rem 0 var(--shadow-ink)); }
+.ln-ticket { font-size: 1rem; max-width: 100%; }
+.ln-ticket .k-ticket-icon { font-size: 1.3em; }
+.ln-mech:nth-child(3n+1) .ln-tk { transform: rotate(-1.2deg); }
+.ln-mech:nth-child(3n+3) .ln-tk { transform: rotate(1deg); }
+.ln-mech-verb { padding-left: 0.3rem; font-weight: 600; font-size: 0.98rem; line-height: 1.3; color: var(--mist); }
+
+.ln-cat-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.4rem 1.4rem;
+  max-width: 72rem;
+  margin: 1.8rem auto 0;
+}
+.ln-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+  animation: k-rise-in var(--d-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+.ln-cat .k-catbadge { font-size: 0.95rem; }
+.ln-cat-tag { padding-left: 0.3rem; font-weight: 600; font-size: 0.95rem; line-height: 1.3; color: var(--mist); }
+
+/* ---------- Bunden --------------------------------------------------------- */
+.ln-foot {
+  position: relative;
+  z-index: 1;
+  margin-top: clamp(3.4rem, 9vh, 5.5rem);
+  padding-bottom: 0.6rem;
+  text-align: center;
+  color: var(--mist);
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.ln-serp { display: block; width: min(20rem, 70%); height: 1.8rem; margin: 0 auto 1.2rem; overflow: visible; }
+.ln-serp path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ln-serp-ink { stroke: var(--shadow-ink); stroke-width: 7; transform: translateY(3px); }
+.ln-serp-band { stroke: var(--gold); stroke-width: 5; }
+.ln-foot-facts { max-width: 34em; margin: 0 auto; text-wrap: balance; }
+.ln-foot-links { margin-top: 0.6rem; }
+.ln-foot a { color: var(--gold); font-weight: 800; text-underline-offset: 0.2em; text-decoration-thickness: 0.1em; }
+.ln-foot a:hover { color: var(--gold-2); }
+
+/* ---------- Illustrationer (inline SVG) ------------------------------------ */
+.ln-ill .st, .ln-step-ill .st { stroke: var(--paper-ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.ln-ill .st-thin { stroke: var(--paper-ink); stroke-width: 1.6; stroke-linejoin: round; }
+.ln-ill .nofill, .ln-step-ill .nofill { fill: none; }
+.ln-ill .shadow, .ln-step-ill .shadow { fill: var(--shadow-ink); }
+.ln-ill .ink, .ln-step-ill .ink { fill: var(--paper-ink); }
+.ln-step-ill .ink { fill: var(--ink-0); }
+.ln-ill .paper, .ln-step-ill .paper { fill: var(--paper); }
+.ln-ill .paper2, .ln-step-ill .paper2 { fill: var(--paper-2); }
+.ln-ill .gold, .ln-step-ill .gold { fill: var(--gold); }
+.ln-ill .cyan { fill: var(--c-cyan); }
+.ln-ill .green { fill: var(--c-green); }
+.ln-ill .pink { fill: var(--c-pink); }
+.ln-ill .red { fill: var(--c-red); }
+.ln-ill .ray-gold { stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; }
+.ln-ill .ray-pink { stroke: var(--c-pink); stroke-width: 2.2; stroke-linecap: round; }
+.ln-ill .st-gold, .ln-step-ill .st-gold { stroke: var(--gold); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.ln-ill .st-paper, .ln-step-ill .st-paper { stroke: var(--paper); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ln-step-ill .st-paper2 { stroke: var(--paper-2); stroke-width: 3; stroke-linecap: round; }
+.ln-ill .st-pink, .ln-step-ill .st-pink { stroke: var(--c-pink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ln-step-ill .st-cyan { stroke: var(--c-cyan); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+/* På natten får papiret en blækkant, der kan ses: skyggen bliver lidt lysere end himlen */
+.ln-step-ill .shadow { fill: var(--ink-0); }
+
+/* ==========================================================================
+   Tablet (to-tre kolonner bliver for smalle)
+   ========================================================================== */
+@media (max-width: 1020px) and (min-width: 761px) {
+  .ln-choices { gap: 1.2rem; }
+  .ln-card { padding: 1.2rem 1.15rem 1.3rem; }
+  .ln-ill { width: 6.8rem; }
+  .ln-tile { width: 2.45rem; height: 3.3rem; font-size: 1.8rem; }
+  .ln-code.is-tiles .ln-tiles { gap: 0.35rem; }
+  .ln-join-go { flex-basis: 100%; }
+  .ln-mech-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ln-cat-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ==========================================================================
+   Mobil: én kolonne, "Vær med" først, de to andre som kompakte kort
+   ========================================================================== */
+@media (max-width: 760px) {
+  .ln-hero { padding-top: 0; }
+  .ln-title { flex-direction: column; align-items: center; font-size: clamp(3.4rem, 15.5vw, 5.4rem); margin-top: 0.7rem; }
+  .ln-title-year { font-size: 1.5em; margin-top: -0.08em; line-height: 0.95; }
+  .ln-sub { margin-top: 0.7rem; font-size: 1.02rem; max-width: 22em; }
+
+  .ln-choices { grid-template-columns: minmax(0, 1fr); gap: 1.15rem; margin-top: 1.4rem; }
+  .ln-card--join { order: -1; --tilt: -0.6deg; }
+  .ln-card--tv { --tilt: 0.8deg; }
+  .ln-card--solo { --tilt: -0.8deg; }
+  .ln-card { padding: 1rem 1.1rem 1.1rem; gap: 0.35rem; }
+  .ln-card-title { font-size: 1.95rem; }
+
+  .ln-card--join .ln-ill { position: absolute; right: 0.4rem; top: 0.2rem; width: 6.4rem; margin: 0; }
+  .ln-card--join .ln-card-title, .ln-card--join .ln-kicker { padding-right: 6.5rem; }
+  .ln-code { flex: 1 1 100%; }
+  .ln-code.is-tiles .ln-tiles { gap: 0.5rem; }
+  .ln-tile { flex: 1 1 0; width: auto; height: 3.6rem; font-size: 2.2rem; }
+  .ln-code-input { width: 100%; }
+  .ln-join-go { flex: 1 1 100%; }
+
+  /* Storskærmen og Spil alene: vandrette kort med lille tegning til venstre */
+  .ln-card--tv, .ln-card--solo {
+    display: grid;
+    grid-template-columns: 5.6rem minmax(0, 1fr);
+    grid-template-areas: 'ill kicker' 'ill title' 'ill text';
+    column-gap: 0.9rem;
+    row-gap: 0.2rem;
+    align-items: center;
+    padding: 0.85rem 1.1rem 0.95rem 0.8rem;
+  }
+  .ln-card--tv .ln-ill, .ln-card--solo .ln-ill { grid-area: ill; width: 100%; margin: 0; }
+  .ln-card--tv .ln-kicker, .ln-card--solo .ln-kicker { grid-area: kicker; }
+  .ln-card--tv .ln-card-title, .ln-card--solo .ln-card-title { grid-area: title; font-size: 1.6rem; }
+  .ln-card--tv .ln-card-text, .ln-card--solo .ln-card-text { grid-area: text; font-size: 0.95rem; line-height: 1.28; }
+  .ln-card--tv .ln-card-title::after, .ln-card--solo .ln-card-title::after { content: ' →'; font-style: normal; font-family: var(--font-text); font-weight: 800; font-size: 0.8em; }
+  .ln-card--tv .ln-card-cta, .ln-card--solo .ln-card-cta, .ln-card-meta { display: none; }
+  .ln-tape { width: 4.2rem; height: 1.3rem; margin-left: -2.1rem; top: -0.7rem; }
+
+  .ln-steps { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; margin-top: 1.4rem; }
+  .ln-step {
+    display: grid;
+    grid-template-columns: 7.2rem minmax(0, 1fr);
+    grid-template-areas: 'ill title' 'ill text';
+    column-gap: 1rem;
+    row-gap: 0.3rem;
+    align-items: start;
+    text-align: left;
+  }
+  .ln-step-ill { grid-area: ill; width: 100%; margin: 0.3rem 0 0; }
+  .ln-step-title { grid-area: title; font-size: 1.15rem; align-self: end; }
+  .ln-step-text { grid-area: text; font-size: 0.95rem; }
+  .ln-step-no { left: -0.2rem; top: -0.4rem; margin-left: 0; width: 2.2rem; height: 2.2rem; font-size: 1.2rem; }
+
+  .ln-mech-list { grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1.3rem; }
+  .ln-cat-list { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; margin-top: 1.3rem; }
+  .ln-cat .k-catbadge { font-size: 0.85rem; }
+  .ln-ticket { font-size: 0.92rem; }
+}
+
+/* Små telefoner (360×640) */
+@media (max-width: 380px) {
+  .ln-title { font-size: 3.3rem; }
+  .ln-card--join .ln-ill { width: 5.4rem; }
+  .ln-card--join .ln-card-title, .ln-card--join .ln-kicker { padding-right: 5.4rem; }
+}
+
+/* Lave, brede skærme (bærbar med browserbjælker): stram plakaten op, så alle tre kort når over folden */
+@media (min-width: 761px) and (max-height: 900px) {
+  .ln-ill { width: 5.4rem; margin-bottom: 0; }
+  .ln-card { padding-top: 1rem; padding-bottom: 1.2rem; gap: 0.3rem; }
+  .ln-tile { height: 3.2rem; font-size: 1.85rem; }
+  .ln-join-go.k-btn--lg { min-height: 3.3rem; font-size: 1.2rem; }
+  .ln-join { gap: 0.5rem; }
+  .ln-card-cta { min-height: 2.9rem; }
+}
+
+/* ==========================================================================
+   404-siden
+   ========================================================================== */
+.nf-page {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  padding: 2rem max(1rem, env(safe-area-inset-right)) 2rem max(1rem, env(safe-area-inset-left));
+  text-align: center;
+  overflow-x: hidden;
+}
+.nf-burst { position: absolute; width: 9rem; height: 9rem; pointer-events: none; }
+.nf-burst path { fill: none; stroke-linecap: round; stroke-width: 2.4; }
+.nf-burst--a { left: 8%; top: 8%; }
+.nf-burst--b { right: 6%; top: 20%; width: 6rem; height: 6rem; }
+.nf-burst--c { left: 14%; bottom: 10%; width: 5rem; height: 5rem; }
+.nf-card {
+  position: relative;
+  max-width: 30rem;
+  padding: 2.2rem 2rem 2rem;
+  background-color: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-lg);
+  box-shadow: var(--pop-3);
+  transform: rotate(-1.5deg);
+  animation: ln-card-in var(--d-slow) var(--ease-spring) backwards;
+  --tilt: -1.5deg;
+  --tape: var(--c-pink);
+}
+.nf-code {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 6.5rem;
+  line-height: 0.9;
+  color: var(--gold);
+  -webkit-text-stroke: 0.04em var(--paper-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--paper-ink);
+}
+.nf-title {
+  margin-top: 0.8rem;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 2.2rem;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.nf-text { margin: 0.8rem auto 1.5rem; max-width: 22em; font-weight: 600; font-size: 1.05rem; line-height: 1.35; }
+.nf-card .k-btn { text-decoration: none; }
+.nf-ray-gold { stroke: var(--gold); }
+.nf-ray-pink { stroke: var(--c-pink); }
+.nf-ray-cyan { stroke: var(--c-cyan); }
+.nf-ray-green { stroke: var(--c-green); }
+.nf-head { display: flex; align-items: center; justify-content: center; gap: 1rem; }
+.nf-clock { width: 4.6rem; height: 4.6rem; transform: rotate(-8deg); }
+.nf-clock .ln-dial-face { stroke-width: 5; }

@@ -1,0 +1,372 @@
+/* ==========================================================================
+   m-letters.css — "Bogstavbomben": spredte bogstavbrikker (papir) og felterne
+   til ordet. Brættet regner selv positioner ud i px (js/mechanics/letters.js);
+   CSS'en tegner papiret, felterne, eksplosionen og bevægelserne.
+   ========================================================================== */
+
+.m-letters-in, .m-letters-tv { position: relative; width: 100%; height: 100%; }
+.m-letters-board {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.m-letters-layer, .m-letters-slots { position: absolute; inset: 0; pointer-events: none; }
+.m-letters-layer { z-index: 2; }
+
+/* ---------- Brikken ------------------------------------------------------ */
+.m-letters-brick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 50%;
+  transition: transform 380ms var(--ease-spring), opacity var(--d-fast);
+  will-change: transform;
+}
+.m-letters-brick:disabled { cursor: default; }
+.m-letters-brick.is-packed { opacity: 0; transition: none; }
+.m-letters-brick:focus-visible { outline: none; }
+.m-letters-brick:focus-visible .m-letters-face { box-shadow: 0 0 0 0.12em var(--gold), inset 0 -0.16em 0 var(--bc), 0 0.09em 0 var(--shadow-ink); }
+
+.m-letters-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: max(2px, 0.055em) solid var(--paper-ink);
+  border-radius: 0.22em;
+  /* konfettifarvet "tykkelse" nederst + hård skygge (risotryk) */
+  box-shadow: inset 0 -0.16em 0 var(--bc), 0 0.09em 0 var(--shadow-ink);
+  overflow: hidden;
+  transition: transform var(--d-fast) var(--ease-out), background var(--d-med), box-shadow var(--d-med), color var(--d-med);
+}
+.m-letters-face::before {
+  /* lille konfettistrimmel i hjørnet: hver brik sin farve */
+  content: '';
+  position: absolute;
+  left: 0.12em;
+  top: 0.12em;
+  width: 0.2em;
+  height: 0.2em;
+  border-radius: 50%;
+  background: var(--bc);
+}
+.m-letters-ch {
+  position: relative;
+  margin-top: -0.08em;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  line-height: 1;
+}
+.m-letters-brick:active:not(:disabled) .m-letters-face { transform: translateY(0.05em) scale(0.94); box-shadow: inset 0 -0.1em 0 var(--bc), 0 0.03em 0 var(--shadow-ink); }
+
+/* ---------- Felterne ------------------------------------------------------ */
+.m-letters-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: max(2px, calc(var(--s) * 0.045)) dashed var(--ink-4);
+  border-radius: calc(var(--s) * 0.22);
+  background: var(--ink-2);
+  transition: transform 480ms var(--ease-out), width 480ms var(--ease-out), height 480ms var(--ease-out), border-color var(--d-med), background var(--d-med);
+}
+.m-letters-slot.is-next { border-color: var(--gold); background: var(--ink-3); animation: m-letters-next 1.1s var(--ease-out) infinite; }
+.m-letters-slot.is-filled { border-color: transparent; background: var(--ink-0); }
+@keyframes m-letters-next {
+  0%, 100% { box-shadow: 0 0 0 0 var(--gold-glow); }
+  50% { box-shadow: 0 0 0 0.3rem var(--gold-glow); }
+}
+.m-letters-dash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: max(3px, calc(var(--s) * 0.1));
+  border-radius: var(--r-pill);
+  background: var(--mist);
+  transition: transform 480ms var(--ease-out);
+}
+
+/* ---------- Linjen over felterne: hint + antal + "Ryd" -------------------- */
+.m-letters-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 1;
+  transition: transform 480ms var(--ease-out), opacity var(--d-med);
+}
+.m-letters-barrow { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 48px; }
+.m-letters-hint { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.m-letters-hint-tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0.2em 0.65em;
+  background: var(--cat);
+  color: var(--cat-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-sm);
+  box-shadow: var(--pop-1);
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1.15;
+  transform: rotate(-1.5deg);
+  overflow-wrap: break-word;
+}
+.m-letters-count {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--mist);
+  white-space: nowrap;
+}
+.m-letters-count.is-msg { color: var(--bad); font-weight: 800; white-space: normal; animation: k-pop-in var(--d-med) var(--ease-spring) both; }
+.m-letters-clear {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 0.95rem 0 0.75rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 -0.2em 0 var(--paper-2), var(--pop-2);
+  font-weight: 800;
+  font-size: 1rem;
+  touch-action: manipulation;
+  transition: transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast), opacity var(--d-med);
+}
+.m-letters-clear-icon { font-size: 1.25em; line-height: 1; }
+.m-letters-clear:active:not(:disabled) { transform: translateY(0.25rem); box-shadow: inset 0 -0.1em 0 var(--paper-2), 0 0.08rem 0 var(--shadow-ink); }
+.m-letters-clear:disabled { background: var(--ink-3); color: var(--fog); border-color: var(--ink-4); box-shadow: none; }
+
+/* ---------- Forkert ord: ryst og rødt blink ------------------------------- */
+@keyframes m-letters-shake-a {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-0.12em) rotate(-4deg); background: var(--bad); }
+  35% { transform: translateX(0.12em) rotate(4deg); background: var(--bad); }
+  55% { transform: translateX(-0.08em) rotate(-2deg); }
+  75% { transform: translateX(0.05em); }
+}
+@keyframes m-letters-shake-b {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-0.12em) rotate(-4deg); background: var(--bad); }
+  35% { transform: translateX(0.12em) rotate(4deg); background: var(--bad); }
+  55% { transform: translateX(-0.08em) rotate(-2deg); }
+  75% { transform: translateX(0.05em); }
+}
+.m-letters-board.is-shake-a .is-placed .m-letters-face { animation: m-letters-shake-a 460ms var(--ease-out) both; }
+.m-letters-board.is-shake-b .is-placed .m-letters-face { animation: m-letters-shake-b 460ms var(--ease-out) both; }
+
+/* ---------- Rigtigt ord: guldglimt (LYS) --------------------------------- */
+@keyframes m-letters-win {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.16) rotate(-3deg); }
+  100% { transform: scale(1); }
+}
+@keyframes m-letters-glint {
+  0% { transform: translateX(-160%) skewX(-20deg); }
+  100% { transform: translateX(260%) skewX(-20deg); }
+}
+.m-letters-board.is-gold .is-placed .m-letters-face {
+  background: var(--gold);
+  box-shadow: inset 0 -0.16em 0 var(--gold-deep), 0 0 0.5em var(--gold-glow), 0 0.09em 0 var(--shadow-ink);
+  animation: m-letters-win 520ms var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.m-letters-board.is-gold .is-placed .m-letters-face::before { background: var(--gold-2); }
+.m-letters-board.is-gold .is-placed .m-letters-face::after {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  width: 35%;
+  background: var(--gold-2);
+  opacity: 0.85;
+  transform: translateX(-160%) skewX(-20deg);
+  animation: m-letters-glint 700ms var(--ease-out) both;
+  animation-delay: calc(240ms + var(--i, 0) * 45ms);
+}
+.m-letters-board.is-gold .m-letters-bar { opacity: 0.55; }
+
+/* ---------- Eksplosionen ved start ----------------------------------------- */
+.m-letters-boom {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.m-letters-boom-star {
+  position: absolute;
+  left: calc(var(--bz) * -0.5);
+  top: calc(var(--bz) * -0.5);
+  width: var(--bz);
+  height: var(--bz);
+  overflow: visible;
+  animation: m-letters-flash 520ms var(--ease-out) both;
+}
+.m-letters-boom-star polygon { fill: var(--c-orange); stroke: var(--paper-ink); stroke-width: 1.4; stroke-linejoin: round; }
+.m-letters-boom-star polygon.is-inner { fill: var(--gold-2); stroke: none; }
+@keyframes m-letters-flash {
+  0% { transform: scale(0.1) rotate(-20deg); opacity: 1; }
+  45% { transform: scale(0.85) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1.05) rotate(8deg); opacity: 0; }
+}
+.m-letters-debris {
+  position: absolute;
+  left: -0.3rem;
+  top: -0.18rem;
+  width: 0.6rem;
+  height: 0.36rem;
+  background: var(--c);
+  border: 0.08rem solid var(--paper-ink);
+  border-radius: 0.08rem;
+  opacity: 0;
+  animation: m-letters-debris 820ms var(--ease-out) 60ms both;
+}
+@keyframes m-letters-debris {
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) rotate(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--bz) * var(--d))) rotate(540deg); }
+}
+
+/* ---------- TV ------------------------------------------------------------ */
+.m-letters-board.is-tv .m-letters-face { border-width: max(3px, 0.05em); }
+.m-letters-barrow.is-tv { justify-content: center; min-height: 0; }
+.m-letters-barrow.is-tv .m-letters-hint-tag { font-size: 1.8rem; padding: 0.15em 0.7em; border-width: 0.2rem; box-shadow: var(--pop-2); }
+.m-letters-barrow.is-tv .m-letters-count { font-size: 1.6rem; }
+@keyframes m-letters-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-0.06em) rotate(2.5deg); }
+}
+.m-letters-board.is-bob .m-letters-brick:not(.is-placed) .m-letters-face { animation: m-letters-bob 3.2s ease-in-out infinite; }
+
+.m-letters-board.is-final .m-letters-bar { opacity: 0; }
+.m-letters-tv.is-reveal .m-letters-brick { transition-duration: 520ms; }
+
+/* Podiet over de hurtigste */
+.m-letters-podwrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  pointer-events: none;
+}
+.m-letters-podium {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  max-width: 100%;
+  opacity: 0;
+  transform: translateY(1.2rem);
+  transition: opacity var(--d-slow) var(--ease-out), transform var(--d-slow) var(--ease-spring);
+}
+.m-letters-podium.is-in { opacity: 1; transform: none; }
+.m-letters-pod-row { display: flex; align-items: center; justify-content: center; gap: 1.2rem; max-width: 100%; }
+.m-letters-pod-label {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 2.3rem;
+  color: var(--gold);
+}
+.m-letters-pod-label.is-none { color: var(--mist); font-size: 2.2rem; }
+.m-letters-pod-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 0.9rem; max-width: 74rem; }
+.m-letters-pod-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 1rem 0.3rem 0.35rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.18rem solid var(--paper-ink);
+  border-radius: var(--r-pill);
+  box-shadow: var(--pop-2);
+  font-weight: 800;
+  font-size: 1.55rem;
+  white-space: nowrap;
+}
+.m-letters-podium.is-in .m-letters-pod-p, .m-letters-podium.is-in .m-letters-pod-more {
+  animation: k-pop-in var(--d-slow) var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+.m-letters-pod-p.is-first { background: var(--gold); font-size: 1.85rem; box-shadow: var(--glow-gold), var(--pop-2); transform: rotate(-1.5deg); }
+.m-letters-pod-t { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--paper-mute); }
+.m-letters-pod-p.is-first .m-letters-pod-t { color: var(--paper-ink); }
+.m-letters-podium.is-many .m-letters-pod-p { font-size: 1.35rem; }
+.m-letters-podium.is-many .m-letters-pod-p.is-first { font-size: 1.55rem; }
+.m-letters-pod-more { font-weight: 800; font-size: 1.5rem; color: var(--mist); }
+.m-letters-pod-rest {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  color: var(--fog);
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+.m-letters-pod-rest > span:first-child { margin-right: 0.4rem; }
+.m-letters-pod-rest .k-avatar { filter: grayscale(0.5); opacity: 0.75; }
+
+/* ---------- Mobil: Mine ---------------------------------------------------- */
+.m-letters-mineview { display: flex; flex-direction: column; gap: 0.7rem; }
+.m-letters-mine-row { display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
+.m-letters-mine-label { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mist); }
+.m-letters-mine-note { font-weight: 800; font-size: 1.05rem; color: var(--gold); }
+.m-letters-mine-none { font-style: italic; color: var(--fog); font-weight: 700; }
+.m-letters-mini { display: flex; flex-wrap: wrap; gap: 0.22rem; max-width: 100%; }
+.m-letters-mini-b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.95rem;
+  height: 2.1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: 0.35rem;
+  box-shadow: var(--pop-1);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.m-letters-mini-b.is-empty { background: var(--ink-2); border: 0.12rem dashed var(--ink-4); box-shadow: none; }
+.m-letters-mini-b.is-bad { box-shadow: inset 0 -0.22rem 0 var(--bad), var(--pop-1); }
+.m-letters-mini-b.is-ok { box-shadow: inset 0 -0.22rem 0 var(--ok), var(--pop-1); }
+.m-letters-mini.is-gold .m-letters-mini-b { background: var(--gold); box-shadow: inset 0 -0.2rem 0 var(--gold-deep), var(--pop-1); }
+.m-letters-mini-gap { width: 0.7rem; }
+.m-letters-mini-dash { align-self: center; font-weight: 900; color: var(--mist); }
+
+/* ---------- Mindre bevægelse ------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .m-letters-brick, .m-letters-slot, .m-letters-bar { transition-duration: 1ms !important; }
+  .m-letters-face, .m-letters-face::after, .m-letters-slot.is-next { animation: none !important; }
+  .m-letters-boom { display: none; }
+}

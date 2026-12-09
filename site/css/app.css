@@ -1,0 +1,13 @@
+/* app.css — samler hele designsystemet. Hver side linker app.css + sin egen flade-css. */
+@import url('tokens.css');
+@import url('base.css');
+@import url('components.css');
+@import url('m-mc.css');
+@import url('m-pop.css');
+@import url('m-swipe.css');
+@import url('m-slider.css');
+@import url('m-order.css');
+@import url('m-map.css');
+@import url('m-wheel.css');
+@import url('m-pairs.css');
+@import url('m-letters.css');

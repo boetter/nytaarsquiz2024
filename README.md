@@ -1,54 +1,167 @@
-# Danish New Year's Quiz 2024 🎉
+# Nytårsquiz 2026 🎆
 
-An interactive quiz application focused on Danish cultural traditions and events from the year 2024. Test your knowledge about significant events, cultural moments, and Danish trivia from the past year.
+Et nytårsshow i browseren om året, der gik i Danmark. Storskærmen er scenen, gæsternes mobiler er
+controllere – ingen app, intet login, bare en QR-kode.
 
-## Features
+- **126 faktatjekkede spørgsmål** om 2026 i **8 kategorier** – med kilde og en sjov uddybning efter hvert svar
+- **9 måder at svare på:** ryst champagneflasken, swipe sandt/skrøne, fyr en raket af mod et tal,
+  stabl kransekagen, sæt nålen i Danmarkskortet, drej årshjulet, forbind serpentinerne, saml
+  bogstavbomben – og den klassiske med fire svar
+- **Dyst i kategorier:** stuen stemmer om næste kategori, alle har én joker, og det hele afgøres i
+  Midnatsfinalen, hvor man satser sine point
+- **Tre måder at spille på:** show med mobiler (op til 30 spillere), oplæser-tilstand helt uden
+  mobiler, og solo på én skærm
+- **Kører gratis på Netlify:** statiske filer, én lille funktion og Netlify Blobs. Ingen database,
+  ingen websockets, ingen betalingsfunktioner
 
-- 🎯 Comprehensive quiz about Danish events and culture from 2024
-- 💾 Progress saving (continue where you left off)
-- 🎊 Celebration effects for correct answers
-- 📱 Responsive design for all devices
-- 🌐 Fully client-side (no server required)
-- 🎨 Beautiful UI with New Year's theme
+## Sådan spiller I
 
-## Tech Stack
+1. Åbn forsiden på tv'et eller en bærbar koblet til tv'et, og vælg **Start showet** (`/tv`).
+2. Gæsterne scanner QR-koden med mobilen – eller går ind på forsiden og taster rumkoden på fire bogstaver.
+3. Vælg længde, og tryk **Start**. Showet kører af sig selv; værten kan altid trykke videre.
 
-- Vanilla JavaScript
-- HTML5 & CSS3
-- Bootstrap 5.3
-- Local Storage for progress saving
-- Confetti effects for celebrations
+| Længde   | Runder × spørgsmål | Varer ca. |
+| -------- | ------------------ | --------- |
+| Kvik     | 3 × 4 + finale     | 15 min.   |
+| Klassisk | 4 × 5 + finale     | 30 min.   |
+| Stor     | 6 × 5 + finale     | 45 min.   |
+| Maraton  | 8 × 6 + finale     | 75 min.   |
 
-## Getting Started
+**Taster på storskærmen:** mellemrum/Enter/→ = videre · `A` = auto til/fra · `M` = lyd til/fra ·
+`F` = fuld skærm · `1` `2` `3` = vælg kategori (uden spillere). Værten kan også styre showet fra sin
+egen mobil via fjernbetjenings-linket på storskærmen.
 
-1. Clone the repository
+**Uden mobiler:** Start showet uden spillere, så bliver storskærmen en klassisk oplæser-quiz –
+svarmulighederne vises på skærmen, og facit afsløres, når tiden er gået.
+
+**Alene:** `/solo` er hele quizzen på én skærm med personlig rekord.
+
+Spillet husker, hvilke spørgsmål I har haft, så næste omgang byder på nye. Genindlæser nogen siden
+eller slukker skærmen, kommer de ind igen med samme navn og point.
+
+## Kør den lokalt
+
+Kræver Node 20 eller nyere.
+
 ```bash
-git clone [repository-url]
+npm install
 ```
 
-2. Open `index.html` in your browser or serve using a local server
 ```bash
-python -m http.server 8000
+npm run dev
 ```
 
-3. Start the quiz and test your knowledge!
+Åbn `http://localhost:8888`. Serveren skriver også adressen på dit lokale netværk, så mobiler på
+samme wifi kan være med. Rummene ligger i hukommelsen og forsvinder, når serveren stoppes.
 
-## Project Structure
+## Læg den på Netlify (gratisplanen)
+
+1. Opret et nyt projekt på Netlify, og vælg dette repository.
+2. Netlify læser `netlify.toml`: byggekommando `npm run build` (validerer spørgsmålene), mappen
+   `site/` udgives, og funktionen i `netlify/functions/` kommer med. Der skal ikke sættes
+   miljøvariabler eller slås tilvalg til – Netlify Blobs virker af sig selv.
+3. Udgiv. Storskærmen er `/tv`, mobilerne `/spil`, solo `/solo`.
+
+**Forbrug på gratisplanen** (Netlifys kreditmodel, læst i deres dokumentation december 2026:
+300 kreditter om måneden, og projektet sættes på pause, hvis de slipper op):
+
+| Hvad                               | Koster                         |
+| ---------------------------------- | ------------------------------ |
+| Hver udgivelse til produktion      | 15 kreditter                   |
+| En times show med 12 mobiler       | ca. 15–20 kreditter (overslag) |
+| Solo og forside (kun statiske filer) | næsten ingenting             |
+
+Overslaget dækker funktionstid (10 kreditter pr. GB-time), forespørgsler (2 pr. 10.000) og
+trafik (20 pr. GB). Mobilerne spørger kun serveren, når noget kan have ændret sig, og skærme, der
+er slukket, spørger slet ikke. Det er udgivelserne, der koster: saml rettelser, og udgiv dem på én
+gang i stedet for mange små – så rækker en måned til nytårsaften mange gange.
+
+Vil du prøve funktionen lokalt præcis som på Netlify: `npx netlify dev`.
+
+## Ret eller tilføj spørgsmål
+
+Spørgsmålene ligger i `site/data/questions/<kategori>.js` – én fil pr. kategori. Formatet for alle
+ni svarformer står øverst i `site/js/game/schema.js`. Et eksempel:
+
+```js
+{
+  id: 'politik-02', cat: 'politik', type: 'mc', diff: 2,
+  q: 'Hvem blev valgets stemmesluger med 50.819 personlige stemmer?',
+  options: ['Mette Frederiksen', 'Morten Messerschmidt', 'Alex Vanopslagh', 'Lars Løkke Rasmussen'],
+  answer: 1,
+  fact: 'I 2022 fik han 6.722. …',
+  src: 'https://www.dr.dk/…',
+  when: '2026-03-24',
+},
+```
+
+Tjek banken, når du har rettet:
+
+```bash
+npm run validate
+```
+
+Valideringen kører også ved hver udgivelse, så en fejl i et spørgsmål stopper udgivelsen i stedet
+for at ødelægge aftenen. Kategorierne står i `site/data/categories.js`.
+
+## Test
+
+```bash
+npm test
+```
+
+Enhedstest af spilmotor, pointregler, bedømmelse af svar, serverlogik og netlag.
+
+```bash
+npm run e2e
+```
+
+Gennemspilninger i en rigtig browser (kræver Playwright med Chromium).
+
+Vil du se storskærmen med en fuld stue uden at samle ti mobiler, så start et rum på `/tv`, og send
+bot-spillere ind med rumkoden:
+
+```bash
+node tools/bot-players.mjs --base http://localhost:8888 --code KODE --n 8 --fx
+```
+
+Hver scene kan også åbnes direkte uden server-rum, fx `tv.html?demo=reveal&players=8` eller
+`spil.html?demo=wager`. `dev.html` viser hver svarform for sig.
+
+## Sådan er den bygget
 
 ```
-├── index.html           # Main HTML file
-├── js/
-│   ├── questions.js     # Quiz questions database
-│   ├── quiz.js         # Quiz logic
-│   └── confetti.js     # Celebration effects
-└── bg.png              # Background image
+site/                 det, der udgives (ingen frontend-build)
+  index.html          forsiden
+  tv.html             storskærmen – kører spilmotoren og er showets vært
+  spil.html           mobilen – controller
+  solo.html           solo – samme motor, lokalt
+  data/               kategorier og spørgsmål
+  js/game/            spilmotor, pointregler, bedømmelse, protokol
+  js/mechanics/       de ni svarformer (mobil-input, scene og afsløring)
+  js/tv/ js/phone/ js/solo/ js/landing/   de fire flader
+  js/ui/ js/fx/ js/net/ js/lib/           UI-kit, fyrværkeri og lyd, netlag, hjælpere
+  css/ fonts/ img/    designsystemet "Midnat & konfetti"
+  2024/               den gamle quiz fra 2024
+netlify/functions/    api.mjs – tynd adapter fra Netlify Blobs til serverlogikken
+server/               room-logic.mjs – rum, spillere og tilstand (ren logik, testet)
+tools/                udviklingsserver, validering, botter
+tests/                enhedstest og gennemspilninger
 ```
 
-## License
+Storskærmen ejer spillet: den kører motoren og udgiver den offentlige tilstand til serveren, som
+kun er et opslagsværk. Mobilerne henter tilstanden og sender deres svar. Hvert spørgsmål
+annonceres fire sekunder før uret starter, og urene synkroniseres mod serveren, så alle starter
+samtidig uden websockets. Ingen cookies, ingen sporing, ingen persondata ud over det navn, man
+selv skriver.
 
-MIT License - Feel free to use and modify for your own projects!
+Preact og htm ligger samlet i `site/js/vendor/` (genskabes med `npm run vendor`). Skrifterne
+Fraunces og Bricolage Grotesque er lagt med i `site/fonts/` under SIL Open Font License.
 
-## Credits
+## Quizzen fra 2024
 
-- Background image: New Year's celebration theme
-- Questions curated from major Danish events in 2024
+Den gamle quiz ligger uændret på `/2024/`.
+
+## Licens
+
+MIT
