@@ -13,7 +13,7 @@ export default [
   {
     id: 'kultur-02', cat: 'kultur', type: 'map', diff: 2,
     q: 'Hvor blev Dansk Melodi Grand Prix holdt den 14.\u00a0februar?',
-    lat: 57.442, lon: 10.518, place: 'Arena Nord, Frederikshavn',
+    lat: 57.442, lon: 10.518, place: 'Arena Nord, Frederikshavn', r0: 10, r1: 50,
     fact: 'Søren Torpegaard Lund vandt med “Før vi går hjem” i Arena Nord med Sara Bro og Alex Høgh Andersen som værter. I 2027 rykker showet videre til Kolding.',
     src: 'https://www.dr.dk/presse/presse-indhold/invitation-til-pressemoede-dansk-melodi-grand-prix-2026',
     when: '2026-02-14',
@@ -38,16 +38,16 @@ export default [
   },
   {
     id: 'kultur-05', cat: 'kultur', type: 'mc', diff: 3, final: true,
-    q: 'Ifølge Filminstituttet vandt en dansk dokumentarfilm i marts en Oscar for første gang. Hvilken film vandt bedste dokumentarfilm?',
-    options: ['Mr. Nobody Against Putin', 'The Perfect Neighbor', 'Pigen med nålen', 'Det andet offer'], answer: 0,
-    fact: 'Filmen om en russisk skolelærer, der i hemmelighed filmer krigspropagandaen på sin skole, er produceret af Helle Faber for det danske selskab Made in Copenhagen. Netflix’ “The Perfect Neighbor” var blandt de nominerede.',
+    q: 'For første gang vandt en danskproduceret dokumentarfilm en Oscar i marts. Hvilken film?',
+    options: ['Mr. Nobody Against Putin', 'The Perfect Neighbor', 'The Alabama Solution', 'Cutting Through Rocks'], answer: 0,
+    fact: 'Første gang nogensinde, ifølge Filminstituttet. Filmen om en russisk skolelærer, der i hemmelighed filmer krigspropagandaen på sin skole, er produceret af Helle Faber for det danske selskab Made in Copenhagen.',
     src: 'https://dfi.dk/en/node/104712',
     when: '2026-03-15',
   },
   {
     id: 'kultur-06', cat: 'kultur', type: 'mc', diff: 3,
     q: 'Gnags meddelte efter 60 år, at de stopper. Hvad hedder bandets 25. studiealbum fra september?',
-    options: ['Knark', 'Farvel og tak', 'Skjern 1966', 'Sidste dans'], answer: 0,
+    options: ['Knark', 'Krudt', 'Skrammel', 'Tak for kaffe'], answer: 0,
     fact: 'Bandet blev dannet i Skjern i 1966. Afskedsturnéen i april 2027 slutter i Odense den 30.\u00a0april.',
     src: 'https://music.apple.com/dk/album/knark/6802195315',
     when: '2026-09-04',
@@ -61,11 +61,11 @@ export default [
     when: '2026-01-31',
   },
   {
-    id: 'kultur-08', cat: 'kultur', type: 'swipe', diff: 1,
+    id: 'kultur-08', cat: 'kultur', type: 'swipe', diff: 2,
     q: 'Sandt eller skrøne om årets realityvindere?',
     cards: [
-      { t: '16-årige Hugo A vandt X Factor med Thomas Blachman som mentor', a: false, why: 'Mentoren var Benjamin Hav i sin første sæson. Blachmans solist Hevi tabte finalen med 47 mod 53 procent.' },
-      { t: 'Vinderen af Den store bagedyst skrev “Fucking talentløs” på en af sine kager', a: true, why: 'Henrik Svend gjorde det i afsnit 7 – som et opgør med Janteloven.' },
+      { t: '16-årige Hugo A vandt X Factor med Thomas Blachman som mentor', a: false, why: 'Hugo A vandt med en debuterende dommer som mentor. Blachmans solist Hevi tabte finalen med 47 mod 53 procent.' },
+      { t: 'Vinderen af Den store bagedyst skrev “F***ing talentløs” på en af sine kager', a: true, why: 'Henrik Svend gjorde det i afsnit 7 – som et opgør med Janteloven.' },
       { t: 'Robinson-vinderen var den første, der faldt ned af planken i den første finaleduel', a: true, why: 'Thomas Pap Goltermann fra Fredericia vandt alligevel – og 500.000\u00a0kr.' },
       { t: 'Bagedystens vinder er uddannet konditor', a: false, why: 'Han er møbelsnedker. Før programmet havde han mest bagt pizzasnegle og pølsehorn til børnene.' },
     ],
@@ -96,7 +96,7 @@ export default [
   },
   {
     id: 'kultur-11', cat: 'kultur', type: 'slider', diff: 3,
-    q: 'På hitlisten for uge 48 tog “Last Christmas” førstepladsen tilbage. Hvor mange uger havde den nu ligget på listen?',
+    q: 'I uge 48 tog “Last Christmas” førstepladsen på hitlisten tilbage. Hvor mange uger havde den da ligget på listen?',
     min: 0, max: 200, step: 1, answer: 118, tol: 50, exact: 3, unit: 'uger',
     fact: 'I uge 47 havde Ukendt Kunstner og Murro skubbet Wham! ned på andenpladsen med “København”. I uge 48 lå Mariah Carey lige i hælene med 117 uger.',
     src: 'https://hitlisten.nu/default.asp?w=48&y=2026&list=t40',

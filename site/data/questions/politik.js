@@ -38,7 +38,7 @@ export default [
   {
     id: 'politik-05', cat: 'politik', type: 'mc', diff: 2, final: true,
     q: 'Borgernes Parti kom ind med fire MF’ere. Hvor mange af dem var tilbage i partiet efter 3.\u00a0maj?',
-    options: ['Én – formanden selv', 'To', 'Tre', 'Alle fire'], answer: 0,
+    options: ['Kun én', 'To', 'Tre', 'Alle fire'], answer: 0,
     fact: 'Én blev ekskluderet fire dage efter valget, og ifølge Berlingske var gruppen “blevet halveret” på kun 11 dage. 3.\u00a0maj meldte den tredje sig ud, så Lars Boje Mathiesen står alene.',
     src: 'https://www.dr.dk/nyheder/indland/nadja-natalie-isaksen-melder-sig-ud-af-borgernes-parti',
     when: '2026-05-03',
@@ -59,7 +59,7 @@ export default [
   },
   {
     id: 'politik-07', cat: 'politik', type: 'swipe', diff: 1,
-    q: 'Sandt eller skrøne om Firkløverregeringen?',
+    q: 'Sandt eller skrøne om den nye regering?',
     cards: [
       { t: 'Da regeringen trådte til, var der flere kvinder end mænd blandt ministrene', a: true, why: '11 kvinder og 10 mænd – første gang i Danmark.' },
       { t: 'Regeringen blev udnævnt med 25 ministre', a: false, why: 'Der var 21 – fire færre end i den forrige regering.' },
@@ -89,7 +89,7 @@ export default [
   },
   {
     id: 'politik-10', cat: 'politik', type: 'slider', diff: 1,
-    q: 'Rekordlang regeringsdannelse: Hvor mange dage gik der fra valget, til de fire partier var enige om en regering?',
+    q: 'Rekordlang regeringsdannelse: Hvor mange dage gik der fra valget til aftalen om en ny regering?',
     min: 0, max: 100, step: 1, answer: 69, tol: 30, exact: 2, unit: 'dage',
     fact: 'Aftalen kom 1.\u00a0juni. Den gamle rekord var 42 dage fra 2022. Mette Frederiksen var kongelig undersøger to gange – med Troels Lund Poulsen ind imellem.',
     src: 'https://www.kristeligt-dagblad.dk/danmark/mette-frederiksen-danmark-har-faaet-en-ny-regering',
@@ -116,7 +116,7 @@ export default [
     top: 'Først', bottom: 'Sidst',
     items: [
       { t: 'Folketingsvalget', note: '24.\u00a0marts' },
-      { t: 'Firkløverregeringen udnævnes', note: '3.\u00a0juni' },
+      { t: 'Den nye regering udnævnes', note: '3.\u00a0juni' },
       { t: 'Henrik Frandsen (M) bliver formand for Folketinget', note: '6.\u00a0oktober' },
       { t: 'Skatteaftale med DF om billigere benzin og diesel', note: '12.\u00a0november' },
       { t: 'Finanslovsaftale med Enhedslisten og Alternativet', note: '29.\u00a0november' },
@@ -154,7 +154,7 @@ export default [
   {
     id: 'politik-16', cat: 'politik', type: 'map', diff: 3,
     q: 'Region Hovedstaden og Region Sjælland bliver til Region Østdanmark. Hvor ligger det nye regionshus?',
-    lat: 55.438, lon: 11.559, place: 'Sorø',
+    lat: 55.438, lon: 11.559, place: 'Sorø', r0: 8, r1: 40,
     fact: 'Region Østdanmark bliver til virkelighed ved årsskiftet 1.\u00a0januar 2027 med hovedsæde i Regionshuset i Sorø. Hele 2026 har været et forberedelsesår.',
     src: 'https://lex.dk/Region_%C3%98stdanmark',
     when: '2026-01',

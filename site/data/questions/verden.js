@@ -11,7 +11,7 @@ export default [
     when: '2026-01-21',
   },
   {
-    id: 'verden-02', cat: 'verden', type: 'mc', diff: 1,
+    id: 'verden-02', cat: 'verden', type: 'mc', diff: 2,
     q: 'Trump i Davos: “What I’m asking for is a piece of ice, cold and …” Hvordan sluttede sætningen?',
     options: ['… very expensive', '… badly run', '… poorly located', '… totally beautiful'], answer: 2,
     fact: 'I samme tale udelukkede han militær magt: “I don’t have to use force. I don’t want to use force. I won’t use force.”',
@@ -28,7 +28,7 @@ export default [
     when: '2026-02-22',
   },
   {
-    id: 'verden-04', cat: 'verden', type: 'mc', diff: 2,
+    id: 'verden-04', cat: 'verden', type: 'mc', diff: 2, final: true,
     q: 'Jens-Frederik Nielsen 13.\u00a0januar: “Vi vælger NATO. Vi vælger Kongeriget Danmark. Vi vælger …” Hvad?',
     options: ['Norden', 'EU', 'Grønland', 'Freden'], answer: 1,
     fact: 'Lige før sagde han: “…hvis vi skal vælge mellem USA og Danmark her og nu – så vælger vi Danmark.”',
@@ -44,7 +44,7 @@ export default [
     when: '2026-01-18',
   },
   {
-    id: 'verden-06', cat: 'verden', type: 'mc', diff: 3, final: true,
+    id: 'verden-06', cat: 'verden', type: 'mc', diff: 3,
     q: 'Færøerne fik ny lagmand i april. Hvor gammel var Beinir Johannesen, da hans parti vandt lagtingsvalget?',
     options: ['39 år', '49 år', '59 år', '29 år'], answer: 3,
     fact: 'Han afløste Aksel V. Johannesen – samme efternavn, andet parti. Lagtingsvalget 26.\u00a0marts lå to dage efter folketingsvalget.',
@@ -70,7 +70,7 @@ export default [
     cards: [
       { t: 'Aftalen blev underskrevet i FN-bygningen i New York', a: true, why: 'Trump, Mette Frederiksen og Jens-Frederik Nielsen skrev under 22.\u00a0september.' },
       { t: 'Aftalen udløber efter 25 år', a: false, why: 'Teksten siger: “This Agreement does not have an end date.”' },
-      { t: 'Kina kan få en base i Grønland, hvis Grønland selv siger ja', a: false, why: 'Stater uden for NATO må ikke have militære installationer i Grønland – medmindre alle tre parter siger ja.' },
+      { t: 'Grønland kan på egen hånd give Kina lov til en militærbase', a: false, why: 'Stater uden for NATO må ikke have militære installationer i Grønland – medmindre alle tre parter siger ja.' },
       { t: 'Bliver Grønland selvstændigt, skal det nye land blive i NATO', a: true, why: 'Og overtage Danmarks rettigheder og pligter efter aftalen.' },
       { t: 'Aftalen nævner Trumps missilskjold “Golden Dome”', a: true, why: 'Det står i aftalens indledning (præamblen).' },
     ],

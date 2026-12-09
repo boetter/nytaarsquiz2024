@@ -123,8 +123,12 @@ const JUDGES = {
     let inPlace = 0;
     for (let k = 0; k < n; k += 1) if (value[k] === k) inPlace += 1;
     const correct = good === pairs;
+    // Rigtige par mod forkerte: 1 for den rigtige rækkefølge, 0 for tilfældig eller værre.
+    // Men det, tavlen roser ("2 af 4 på plads"), skal altid give point: hver ring på
+    // sin plads er mindst en halv andel værd.
+    const byPairs = Math.max(0, (2 * good) / pairs - 1);
     return {
-      acc: Math.max(0, (2 * good) / pairs - 1),
+      acc: Math.max(byPairs, (0.5 * inPlace) / n),
       correct,
       label: correct ? 'Helt rigtig' : `${inPlace} af ${n} på plads`,
     };

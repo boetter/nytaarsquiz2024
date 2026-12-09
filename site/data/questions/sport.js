@@ -37,7 +37,7 @@ export default [
   {
     id: 'sport-04', cat: 'sport', type: 'map', diff: 2,
     q: 'AGF sikrede sit første mesterskab i 40 år med en 2-0-sejr på udebane. Hvor blev titlen vundet?',
-    lat: 55.6489, lon: 12.4186, place: 'Brøndby Stadion',
+    lat: 55.6489, lon: 12.4186, place: 'Brøndby Stadion', r0: 6, r1: 40,
     fact: 'Henrik Dalsgaard scorede allerede i kampens første minutter, og omkring 2.000 AGF-fans fejrede guldet på udebaneafsnittet i Brøndby. Sidste AGF-mesterskab var i 1986.',
     src: 'https://www.agf.dk/nyheder/2026/maj/sadan-vandt-vi-dm-i-brondby',
     when: '2026-05-10',
@@ -59,7 +59,7 @@ export default [
   {
     id: 'sport-06', cat: 'sport', type: 'slider', diff: 2,
     q: 'Viktor Hald Thorup tog OL-sølv i massestart på skøjter – kun slået af en hollænder. Hvor gammel var vinderen?',
-    min: 18, max: 50, step: 1, answer: 40, tol: 10, unit: 'år',
+    min: 18, max: 50, step: 1, answer: 40, tol: 10, exact: 1, unit: 'år',
     fact: 'Jorrit Bergsma blev den ældste OL-mester i hurtigløb på skøjter nogensinde. Thorups sølv var Danmarks første vinter-OL-medalje i 28 år – den forrige var curlingkvindernes sølv i 1998.',
     src: 'https://isu-skating.com/speed-skating/news/fantastic-at-40-bergsma-becomes-speed-skatings-oldest-olympic-champion/',
     when: '2026-02-21',
@@ -75,7 +75,7 @@ export default [
   {
     id: 'sport-08', cat: 'sport', type: 'mc', diff: 3, final: true,
     q: 'AGF vandt guld og FC Midtjylland sølv i Superligaen. Hvem tog bronzen?',
-    options: ['FC Nordsjælland', 'FC København', 'Brøndby IF', 'Randers FC'], answer: 0,
+    options: ['FC Nordsjælland', 'FC København', 'Brøndby IF', 'Silkeborg IF'], answer: 0,
     fact: 'FCN sikrede bronzen med 4-1 over Sønderjyske i sidste runde, mens FC København måtte se langt efter medaljerne. I bunden rykkede FC Fredericia og Vejle Boldklub ud.',
     src: 'https://fcn.dk/nyheder/2026/maj/reaktion-efter-sejren-over-sonderjyske',
     when: '2026-05',
@@ -83,7 +83,7 @@ export default [
   {
     id: 'sport-09', cat: 'sport', type: 'map', diff: 2,
     q: 'Verdens bedste badmintonnationer mødtes til Thomas & Uber Cup i Danmark i foråret. I hvilken by?',
-    lat: 55.8717, lon: 9.8559, place: 'Forum Horsens',
+    lat: 55.8717, lon: 9.8559, place: 'Forum Horsens', r0: 10, r1: 50,
     fact: 'Slutrunden blev spillet i Forum Horsens, og Kina vandt Thomas Cup-finalen 3-1 over Frankrig. Første gang, Danmark var vært, var i Aarhus i 2021.',
     src: 'https://www.sporteventdenmark.com/dk/2026/04/30/danmark-er-klar-til-kvartfinalerne-ved-bwf-thomas-uber-cup-i-forum-horsens/',
     when: '2026-04',

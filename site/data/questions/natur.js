@@ -21,7 +21,7 @@ export default [
   {
     id: 'natur-03', cat: 'natur', type: 'map', diff: 2,
     q: 'Pukkelhvalen Timmy fik en pramtur fra Wismar til Nordsøen – men blev fundet død i Kattegat. Ved hvilken ø?',
-    lat: 56.7, lon: 11.567, place: 'Anholt',
+    lat: 56.7, lon: 11.567, place: 'Anholt', r0: 12, r1: 60,
     fact: 'Miljøstyrelsen kunne bekræfte, at det var Timmy, fordi GPS-senderen fra redningsaktionen stadig sad på kadaveret.',
     src: 'https://euronews.com/2026/05/16/whale-timmy-is-dead-gps-tracker-confirms-identity',
     when: '2026-05-16',
@@ -29,7 +29,7 @@ export default [
   {
     id: 'natur-04', cat: 'natur', type: 'map', diff: 3,
     q: 'Påskedag gav blæsevejret Dave vindstød på 37,4\u00a0m/s – orkanstyrke. Hvor blev de målt?',
-    lat: 57.592, lon: 9.963, place: 'Hirtshals',
+    lat: 57.592, lon: 9.963, place: 'Hirtshals', r0: 10, r1: 60,
     fact: 'Samme sted blæste det også med 27,7\u00a0m/s i middelvind. Påsken var i det hele taget kold med døgnmiddeltemperaturer under 8 grader.',
     src: 'https://www.dmi.dk/fileadmin/user_upload/Afrapportering/Maanedssammendrag/Sammendrag_2026_april.pdf',
     when: '2026-04-05',
@@ -37,8 +37,8 @@ export default [
   {
     id: 'natur-05', cat: 'natur', type: 'mc', diff: 1,
     q: 'Danmarks største vikingesølvskat, 18,5\u00a0kg, blev fundet i en have i Rebild. Hvad lavede husejeren?',
-    options: ['Gik med metaldetektor', 'Lagde nye kloakrør', 'Gravede ud til en terrasse', 'Plantede et æbletræ'], answer: 2,
-    fact: '“Det er som at finde et pengeskab fra vikingetiden,” sagde arkæolog Torben Sarauw, Nordjyske Museer. Skatten er næsten tre gange så stor som den hidtil største, Terslevskatten.',
+    options: ['Gik med metaldetektor', 'Lagde nye kloakrør', 'Anlagde en terrasse', 'Plantede et æbletræ'], answer: 2,
+    fact: 'Spaden ramte sølvet, da der skulle graves ud til en terrasse. “Det er som at finde et pengeskab fra vikingetiden,” sagde arkæolog Torben Sarauw, Nordjyske Museer. Skatten er næsten tre gange så stor som den hidtil største, Terslevskatten.',
     src: 'https://nyheder.tv2.dk/samfund/2026-08-31-kaempe-skat-fundet-i-dansk-have',
     when: '2026-08-31',
   },
@@ -53,9 +53,9 @@ export default [
   },
   {
     id: 'natur-07', cat: 'natur', type: 'mc', diff: 3, final: true,
-    q: 'Nobelprisen i fysik gik til manden bag IceCube ved Sydpolen, som Niels Bohr Institutet er med i. Hvad fanger IceCube?',
+    q: 'Nobelprisen i fysik gik til manden bag IceCube ved Sydpolen. Hvad fanger IceCube?',
     options: ['Gravitationsbølger', 'Kosmisk baggrundsstråling', 'Exoplaneter', 'Neutrinoer'], answer: 3,
-    fact: 'Prisen gik til amerikaneren Francis Halzen. København har været med siden 2013 og var med til at udvikle alarmsystemet, der varsler astronomer, når en “spøgelsespartikel” rammer isen.',
+    fact: 'Prisen gik til amerikaneren Francis Halzen. Niels Bohr Institutet har været med siden 2013 og var med til at udvikle alarmsystemet, der varsler astronomer, når en “spøgelsespartikel” rammer isen.',
     src: 'https://videnskab.dk/?p=366655',
     when: '2026-10-06',
   },
@@ -138,7 +138,7 @@ export default [
     leftTitle: 'Sted', rightTitle: 'Naturnyhed',
     left: ['Gribskov', 'Bornholm', 'Årøsund', 'Klosterhede'],
     right: ['Ny hvepseart for Danmark', 'Edderkop aldrig set i DK før', 'En hvidhval på besøg', 'Ulvekuld på mindst otte'],
-    fact: 'Hvepsen fik det danske navn “smykket dværgsnyltehveps”. Museets ekspert mener, at den nok har været her hele tiden.',
+    fact: 'Hvepsen fra Gribskov fik det danske navn “smykket dværgsnyltehveps”. Museets ekspert mener, at den nok har været her hele tiden.',
     src: 'https://via.ritzau.dk/pressemeddelelse/15224805/ny-hvepseart-fundet-i-danmark?publisherId=13560986&lang=da',
   },
   {

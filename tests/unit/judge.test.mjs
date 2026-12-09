@@ -100,7 +100,7 @@ describe('judge: slider — 1 inden for exact, lineært til 0 ved tol, rigtigt v
   });
 });
 
-describe('judge: order — max(0, 2·(rigtige par / alle par) − 1)', () => {
+describe('judge: order — max(2·(rigtige par / alle par) − 1, ½·(på plads / antal))', () => {
   const q = first('order');
   const n = q.items.length;
   const pairs = (n * (n - 1)) / 2;
@@ -109,13 +109,24 @@ describe('judge: order — max(0, 2·(rigtige par / alle par) − 1)', () => {
     assert.equal(j.acc, 1);
     assert.equal(j.correct, true);
   });
-  test('omvendt → 0; ét nabo-bytte → 1 − 2/par', () => {
-    assert.equal(judge(q, q.items.map((_, i) => n - 1 - i)).acc, 0);
+  test('omvendt → kun den midterste (ved ulige antal) tæller; ét nabo-bytte → 1 − 2/par', () => {
+    near(judge(q, q.items.map((_, i) => n - 1 - i)).acc, n % 2 ? 0.5 / n : 0);
     const v = q.items.map((_, i) => i);
     [v[0], v[1]] = [v[1], v[0]];
     const j = judge(q, v);
-    near(j.acc, Math.max(0, (2 * (pairs - 1)) / pairs - 1));
+    near(j.acc, Math.max((2 * (pairs - 1)) / pairs - 1, (0.5 * (n - 2)) / n));
     assert.equal(j.correct, false);
+  });
+  test('"2 af 4 på plads" giver altid point, også når parrene går lige op', () => {
+    const q4 = { type: 'order', items: [{ t: 'a' }, { t: 'b' }, { t: 'c' }, { t: 'd' }] };
+    const j = judge(q4, [0, 3, 2, 1]);
+    assert.equal(j.label, '2 af 4 på plads');
+    near(j.acc, 0.25);
+    assert.equal(j.correct, false);
+    // Ingen på plads og flest par forkert: stadig 0.
+    assert.equal(judge(q4, [3, 2, 1, 0]).acc, 0);
+    assert.equal(judge(q4, [1, 0, 3, 2]).label, '0 af 4 på plads');
+    near(judge(q4, [1, 0, 3, 2]).acc, 1 / 3);
   });
   test('ugyldige permutationer → intet svar', () => {
     assert.deepEqual(judge(q, [0, 0, 1, 2, 3].slice(0, n)), NO_ANSWER);

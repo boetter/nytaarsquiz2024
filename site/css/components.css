@@ -750,6 +750,16 @@
   color: var(--gold);
 }
 .k-pm-fact-text { flex: 1 1 auto; min-height: 0; color: var(--snow); font-weight: 500; line-height: 1.32; }
+/* Lave skærme (360 × 640): dommen strammes, så svaret og «Vidste du?» kommer højere op. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .k-pm { gap: 0.5rem; }
+  .k-pm-verdict { gap: 0.3rem; padding-top: 0.15rem; }
+  .k-pm .k-stamp--xl { font-size: min(2.35rem, 10.5vw); margin: 0.15rem 0 0.2rem; }
+  .k-pm .k-stamp--xl.is-long { font-size: min(1.9rem, 8vw); }
+  .k-pm-line { font-size: 0.95rem; }
+  .k-pm .k-points-num { font-size: 2.6rem; }
+  .k-pm-fact { padding-top: 0.55rem; }
+}
 
 /* ---------- TV ----------------------------------------------------------- */
 .k-tv {
