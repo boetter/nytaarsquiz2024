@@ -58,7 +58,7 @@ function SceneSwitch({ k, children }) {
   const out = pend || leaving;
   return html`<div class="tv-scenes">
     ${out && out.k !== k ? html`<div key=${'s:' + out.k} class="tv-scene is-leaving" aria-hidden="true">${out.node}</div>` : null}
-    <div key=${'s:' + k} class="tv-scene is-current">${children}</div>
+    <div key=${'s:' + k} class="tv-scene is-current" data-scene=${k}>${children}</div>
   </div>`;
 }
 
@@ -104,7 +104,8 @@ export function App({ rt, back, front, error }) {
       front,
       reducedMotion: rm,
       command: (c, a) => rt.command(c, a),
-      ctx: makeCtx({ surface: 'tv', sfx: (n) => sfx(n), fx: front, reducedMotion: rm }),
+      // Svarformernes konfetti/brag går i den bageste himmel: aldrig oven på tekst, man læser.
+      ctx: makeCtx({ surface: 'tv', sfx: (n) => sfx(n), fx: back, reducedMotion: rm }),
     };
     return t;
   }, []);

@@ -71,7 +71,7 @@ export function PodiumScene({ st, view, tv }) {
       setTimeout(() => tv.sfx('horn'), 700);
       tv.back.show(3);
       tv.front.rain({ colors: RAIN, ms: 6000 });
-      tv.front.confetti({ x: 0.4, y: 0.35, count: 160, power: 1.2 });
+      tv.front.confetti({ x: 0.5, y: 0.12, count: 160, power: 1.2 });
       if (winner) tv.back.burst({ x: 0.4, y: 0.25, color: [hexOf(winner.color), '#FFC53D'], size: 1.8, shape: 'double' });
     } else if (s === 4 && !k) {
       tv.sfx('fanfare');

@@ -526,7 +526,11 @@ function Reveal({ q, seed, entries, ctx }) {
   const best = n ? Math.min(...dists) : 0;
   const worst = n ? Math.max(...dists) : 0;
   const closest = lanes.filter((l) => Math.abs(l.d - best) < 1e-9);
-  const farthest = n >= 2 && worst - best > 1e-9 ? lanes.filter((l) => Math.abs(l.d - worst) < 1e-9) : [];
+  // "Længst væk" er drilsk, ikke ond: kun med mindst 3 bud, kun når den længste
+  // er markant længere væk end den bedste, og aldrig hvis alle er tæt på.
+  const span = Math.abs(q.max - q.min) || 1;
+  const teaseFar = n >= 3 && worst > exact + 1e-9 && worst - best >= span * 0.08 && worst >= best * 2;
+  const farthest = teaseFar ? lanes.filter((l) => Math.abs(l.d - worst) < 1e-9) : [];
   const hits = lanes.filter((l) => l.d <= exact + 1e-9);
   const showNums = n <= 12;
 

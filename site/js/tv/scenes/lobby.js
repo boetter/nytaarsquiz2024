@@ -90,20 +90,20 @@ export function LobbyScene({ st, tv }) {
           return html`<button type="button" key=${id} role="radio" aria-checked=${len === id ? 'true' : 'false'}
             class=${cx('tv-len', len === id && 'is-on')} onClick=${() => tv.command('length', id)}>
             <span class="tv-len-name">${L.label}</span>
-            <span class="tv-len-blurb">${L.blurb}</span>
+            <span class="tv-len-blurb">${shortBlurb(L.blurb)}</span>
           </button>`;
         })}
       </div>
       <button type="button" class="tv-catsbtn" onClick=${() => tv.open({ kind: 'cats' })}>
-        <span class="tv-catsbtn-emojis" aria-hidden="true">${CATEGORIES.filter((c) => cats.indexOf(c.id) !== -1).slice(0, 4).map((c) => c.emoji).join('')}</span>
+        <span class="tv-catsbtn-emojis" aria-hidden="true">${CATEGORIES.filter((c) => cats.indexOf(c.id) !== -1).slice(0, 3).map((c) => c.emoji).join('')}</span>
         <span>Kategorier · ${cats.length}/${CATEGORIES.length}</span>
       </button>
       <div class="tv-lobby-small">
-        <button type="button" class=${cx('tv-ghost', !tv.unlocked && !tv.muted && 'is-hint')} onClick=${() => tv.toggleMute()} title="Lyd (M)">
-          <span class="tv-ghost-icon" aria-hidden="true">${tv.muted ? '🔇' : '🔈'}</span>${tv.muted ? 'Lyd fra' : tv.unlocked ? null : 'Klik for lyd'}
+        <button type="button" class=${cx('tv-ghost', !tv.unlocked && !tv.muted && 'is-hint')} onClick=${() => tv.toggleMute()} title="Lyd (M)" aria-label=${tv.muted ? 'Lyd fra – tænd lyden' : 'Lyd'}>
+          <span class="tv-ghost-icon" aria-hidden="true">${tv.muted ? '🔇' : '🔈'}</span>${!tv.unlocked && !tv.muted ? html`<span>Klik for lyd</span>` : null}
         </button>
-        <button type="button" class="tv-ghost" onClick=${() => tv.fullscreen()} title="Fuld skærm (F)"><span class="tv-ghost-icon" aria-hidden="true">⛶</span>Fuld skærm</button>
-        ${rt.online ? html`<button type="button" class="tv-ghost" onClick=${() => tv.open({ kind: 'remote' })}><span class="tv-ghost-icon" aria-hidden="true">📱</span>Fjernbetjening</button>` : null}
+        <button type="button" class="tv-ghost" onClick=${() => tv.fullscreen()} title="Fuld skærm (F)" aria-label="Fuld skærm"><span class="tv-ghost-icon" aria-hidden="true">⛶</span></button>
+        ${rt.online ? html`<button type="button" class="tv-ghost" onClick=${() => tv.open({ kind: 'remote' })} title="Fjernbetjening til din mobil" aria-label="Fjernbetjening"><span class="tv-ghost-icon" aria-hidden="true">📱</span></button>` : null}
       </div>
       <div class="tv-start">
         <${Button} variant="gold" size="lg" icon=${n ? '🎆' : '🎙️'} class="tv-start-btn" onClick=${() => tv.command('start')}>
@@ -113,6 +113,12 @@ export function LobbyScene({ st, tv }) {
       </div>
     </div>
   </div>`;
+}
+
+/** "hele året – ca. 75 min." → "ca. 75 min." (plads i bundrækken). */
+function shortBlurb(b) {
+  const m = /ca\.\s*\d+\s*min\.?/.exec(b || '');
+  return m ? m[0] : b;
 }
 
 /** Dialogindhold: vælg kategorier (mindst 3). */

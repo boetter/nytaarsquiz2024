@@ -28,7 +28,7 @@ export function WagerScene({ st, view, tv }) {
       </div>
       <div class="tv-wager-text">
         <span class="tv-kicker tv-kicker--gold">Klokken er næsten tolv</span>
-        <h1 class="tv-wager-title">Midnats&shy;finalen</h1>
+        <h1 class="tv-wager-title">Midnatsfinalen</h1>
         <div class="tv-wager-cat">
           <span class="tv-wager-cat-label">Finalespørgsmålet handler om</span>
           <${CategoryBadge} cat=${cat} size="lg" />

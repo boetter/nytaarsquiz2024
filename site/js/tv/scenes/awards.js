@@ -32,7 +32,8 @@ export function AwardsScene({ st, view, tv }) {
     if (k === 1) {
       tv.sfx('ding');
       if (winner) tv.back.burst({ x: 0.5, y: 0.3, color: [hexOf(winner.color), '#FFC53D'], size: 1.2, shape: 'ring' });
-      tv.front.confetti({ x: 0.5, y: 0.45, count: 70, power: 0.8 });
+      tv.front.confetti({ x: 0.12, y: 0.22, count: 40, power: 0.8 });
+      tv.front.confetti({ x: 0.88, y: 0.22, count: 40, power: 0.8 });
     }
   });
   const line = useMemo(() => toast('awards', { state: st, view, seed: st.seed }), [st.seed]);

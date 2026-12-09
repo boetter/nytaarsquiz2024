@@ -1,8 +1,9 @@
 // E2E for "Serpentinerne" (pairs): forbinder ALLE pairs-spørgsmål i harnessen med rigtige
 // touch-hændelser (CDP Input.dispatchTouchEvent → Pointer Events): tryk-tryk, træk fra venstre,
-// træk fra højre, flyt en serpentine og løsn en forbindelse. Låser, fanger [onLock]-loggen og
-// tjekker value-formatet mod judge.js. Tjekker også musetræk, delvist svar, at serpentinerne
-// følger knuderne efter resize, og at alle visninger er uden konsolfejl.
+// træk fra højre, flyt en serpentine og løsn en forbindelse. "Lås parrene" må først tændes, når
+// alle fire er bundet. Låser, fanger [onLock]-loggen og tjekker value-formatet mod judge.js.
+// Tjekker også musetræk, at et halvt svar sendes af sig selv, når tiden løber ud, at
+// serpentinerne følger knuderne efter resize, og at alle visninger er uden konsolfejl.
 //
 // Kør:  node tools/dev-server.mjs --port 8112 --quiet &   og så   node tests/e2e/mech-pairs.mjs
 // (BASE_URL=… for en anden server; SHOTS=/sti for at gemme et skærmbillede midt i et træk)
@@ -78,7 +79,8 @@ async function touchDrag(cdp, page, from, to, { steps = 16, shot = '' } = {}) {
 
 /** Forbindelserne, som DOM'en viser dem: venstre pos → højre pos (via farvestriber). */
 async function ribbonCount(page) {
-  return page.$$eval('.m-pairs-in .m-pairs-svg .m-pairs-ribbon', (els) => els.length);
+  // (spøgelset af en netop løsnet serpentine, .is-unsnap, tæller ikke)
+  return page.$$eval('.m-pairs-in .m-pairs-svg .m-pairs-ribbon:not(.is-unsnap)', (els) => els.length);
 }
 
 /** Ligger serpentinernes nåle oven på knuderne? (efter resize) */
@@ -132,11 +134,24 @@ async function solveOne(browser, id) {
   // … så flyttes serpentinen: L2 → R(2) (træk fra højre mod venstre)
   await touchDrag(cdp, page, await center(page, 'R', posOf(2)), await center(page, 'L', 2));
   // 4) løsn L0 med et tryk, og bind den igen
-  await touchTap(cdp, page, await center(page, 'L', 0));
+  {
+    const p0 = await center(page, 'L', 0);
+    const pt = [{ x: p0.x, y: p0.y, id: 1, radiusX: 5, radiusY: 5, force: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt });
+    await page.waitForTimeout(40);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(110);
+    if (SHOTS && id === ids[0]) await page.screenshot({ path: `${SHOTS}/pairs-phone-loosen.png` });
+    await page.waitForTimeout(60);
+  }
   const afterLoosen = await ribbonCount(page);
+  const ghost = await page.$$eval('.m-pairs-in .m-pairs-ribbon.is-unsnap', (els) => els.length);
+  if (ghost < 1) fail(`${id}: ingen løsne-animation (spøgelsesserpentine) efter tryk på bundet brik`);
   await touchTap(cdp, page, await center(page, 'R', posOf(0)));
+  if (!(await lockBtn.isDisabled())) fail(`${id}: låseknappen er tændt med kun tre forbindelser`);
   // 5) L3 → R(3) ved at trække fra højre
   await touchDrag(cdp, page, await center(page, 'R', posOf(3)), await center(page, 'L', 3));
+  if (await lockBtn.isDisabled()) fail(`${id}: låseknappen er slukket, selv om alle fire er bundet`);
 
   const n = await ribbonCount(page);
   if (afterLoosen !== 2) fail(`${id}: efter løsning forventede 2 serpentiner, fandt ${afterLoosen}`);
@@ -165,7 +180,8 @@ async function solveOne(browser, id) {
   await ctx.close();
 }
 
-/** Mus (solo på computer) + delvist svar kan låses; ingen forbindelser = ingen kladde. */
+/** Mus (solo på computer); ét par er ikke nok til at låse, men det halve svar sendes af sig
+ *  selv, når tiden løber ud. */
 async function mouseAndPartial(browser) {
   const id = ids[0];
   const q = findQuestion('pairs', id);
@@ -173,9 +189,11 @@ async function mouseAndPartial(browser) {
   const page = await ctx.newPage();
   const bag = { errors: [], locks: [] };
   watch(page, bag);
-  await page.goto(`${BASE}/dev.html?view=phone&m=pairs&q=${id}&t=4&freeze=1`);
+  // ure kører (ingen freeze): der er ca. 6 s tilbage
+  const T = q.secs || 35; // Serpentinernes svartid (som askMs)
+  await page.goto(`${BASE}/dev.html?view=phone&m=pairs&q=${id}&t=${T - 6.5}`);
   await page.waitForSelector('.m-pairs-in [data-side="R"]');
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(500);
   const map = await rightMap(page, q);
   const lockBtn = page.locator('.k-pa-foot button');
   // musetræk L2 → R(1) (forkert par)
@@ -186,23 +204,29 @@ async function mouseAndPartial(browser) {
   await page.mouse.move(b.x, b.y, { steps: 12 });
   await page.mouse.up();
   await page.waitForTimeout(300);
-  // løsn den igen med et klik → ingen forbindelser → låseknappen slukkes
+  const one = await ribbonCount(page);
+  // løsn den igen med et klik, og fravælg
   await page.mouse.click(b.x, b.y);
   await page.waitForTimeout(150);
-  await page.mouse.click(b.x, b.y); // fravælg
-  await page.waitForTimeout(150);
-  if (!(await lockBtn.isDisabled())) fail('mus: låseknappen er tændt uden forbindelser');
-  // klik-klik: L0 → R(0), og lås kun det ene par
-  await page.mouse.click((await center(page, 'L', 0)).x, (await center(page, 'L', 0)).y);
+  await page.mouse.click(b.x, b.y);
+  await page.waitForTimeout(600);
+  const none = await ribbonCount(page);
+  // klik-klik: L0 → R(0) — ét par tænder ikke låseknappen
+  const l0 = await center(page, 'L', 0);
+  await page.mouse.click(l0.x, l0.y);
   const r0 = await center(page, 'R', map.indexOf(0));
   await page.mouse.click(r0.x, r0.y);
   await page.waitForTimeout(200);
-  await lockBtn.click();
-  await page.waitForTimeout(200);
+  const hint = await page.$eval('.m-pairs-hint', (el) => el.textContent).catch(() => '');
+  if (one !== 1 || none !== 0) fail(`mus: forventede 1 og så 0 serpentiner, fik ${one} og ${none}`);
+  if (!(await lockBtn.isDisabled())) fail('mus: låseknappen er tændt med kun ét par');
+  if (!/3/.test(hint)) fail(`mus: hinten siger ikke, at der mangler 3 ("${hint}")`);
+  // vent til tiden er gået: det halve svar skal låses af sig selv
+  await page.waitForTimeout(6500);
   const lock = bag.locks[bag.locks.length - 1];
   const value = lock ? JSON.parse(lock.split(' ')[1]) : null;
-  if (!value || JSON.stringify(value) !== '[0,null,null,null]') fail(`mus/delvist: forventede [0,null,null,null], fik ${lock}`);
-  else ok(`mus: træk, løsn og klik-klik virker; delvist svar ${JSON.stringify(value)} → ${judge(q, value).label}`);
+  if (!value || JSON.stringify(value) !== '[0,null,null,null]') fail(`mus/delvist: forventede [0,null,null,null] ved tidsudløb, fik ${lock}`);
+  else ok(`mus: træk, løsn og klik-klik virker; lås slukket ved 1 par ("${hint}"); ved tidsudløb sendes ${JSON.stringify(value)} → ${judge(q, value).label}`);
   if (bag.errors.length) fail('konsolfejl: ' + bag.errors.join(' | '));
   await ctx.close();
 }

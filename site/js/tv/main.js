@@ -42,10 +42,25 @@ const PHASE_NAME = {
   reveal: 'ved en afsløring', scores: 'ved stillingen', wager: 'ved Midnatsfinalen', awards: 'ved priserne', podium: 'ved podiet',
 };
 
+// Samme fane genindlæst (F5, nedbrud) midt i et spil → fortsæt med det samme, uden kort.
+const LIVE_KEY = 'nq26.tv.live';
+function reloaded(saved) {
+  try {
+    return !!saved && sessionStorage.getItem(LIVE_KEY) === saved.code && Date.now() - saved.at < 15 * 60 * 1000;
+  } catch (e) {
+    return false;
+  }
+}
+
 function Boot() {
   const [mode, setMode] = useState({ k: 'checking' });
 
   const startLive = (code, hostKey, snap, local) => {
+    try {
+      sessionStorage.setItem(LIVE_KEY, code);
+    } catch (e) {
+      /* privat tilstand */
+    }
     const rt = createLiveRuntime({ code, hostKey, snap, local });
     mount(rt);
   };
@@ -62,23 +77,24 @@ function Boot() {
   const check = () => {
     setMode({ k: 'checking' });
     const saved = readSaved();
+    const offer = (sv) => (reloaded(sv) ? startLive(sv.code, sv.hostKey, sv.snap, !!sv.local) : setMode({ k: 'resume', saved: sv }));
     api.ping().then(
       () => {
         if (saved && !saved.local) {
           api.inbox(saved.code, saved.hostKey, {}).then(
-            () => setMode({ k: 'resume', saved }),
+            () => offer(saved),
             (err) => {
               if (err && (err.status === 403 || err.status === 404)) {
                 clearSaved();
                 newRoom();
-              } else setMode({ k: 'resume', saved });
+              } else offer(saved);
             },
           );
-        } else if (saved && saved.local) setMode({ k: 'resume', saved });
+        } else if (saved && saved.local) offer(saved);
         else newRoom();
       },
       () => {
-        if (saved && saved.local) setMode({ k: 'resume', saved });
+        if (saved && saved.local) offer(saved);
         else setMode({ k: 'offline' });
       },
     );

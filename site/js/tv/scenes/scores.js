@@ -89,7 +89,7 @@ export function ScoresScene({ st, view, tv }) {
         const pos = swapped ? data.posAfter[p.pid] : data.posBefore[p.pid];
         const at = L.pos(pos);
         const rank = swapped ? p.rank : data.rankBefore[p.pid];
-        const mv = data.rankBefore[p.pid] - p.rank;
+        const mv = r.no > 1 ? data.rankBefore[p.pid] - p.rank : 0;
         const lead = swapped && pos === 0 && p.score > 0;
         return html`<div key=${p.pid} class=${cx('tv-strip', `tv-strip--${L.size}`, pos < 3 && `is-p${pos + 1}`, lead && 'is-lead', swapped && 'is-swapped')}
           style=${{ '--pc': colorVar(p.color), transform: `translate(${at.x * 46}rem, ${at.y}rem)`, height: at.h + 'rem', '--i': data.posBefore[p.pid] }}>

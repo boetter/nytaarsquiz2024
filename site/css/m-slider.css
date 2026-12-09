@@ -405,6 +405,7 @@
   --top: 2.6rem;
   --rk: 7.6rem;
   --rw: 2.7rem;
+  --base: var(--rk);     /* plads under 0-linjen (rampen); i afsløringen er raketterne allerede lettet */
   position: absolute;
   inset: 0;
   display: grid;
@@ -412,11 +413,13 @@
 }
 .m-slider-board.is-mid { --rk: 5.1rem; --rw: 1.85rem; }
 .m-slider-board.is-dense { --rk: 3.9rem; --rw: 1.4rem; }
+.m-slider-board.is-reveal { --base: 2rem; }
+.m-slider-board.is-reveal .m-slider-tv-pad::after { display: none; }
 
 .m-slider-tv-ruler {
   position: relative;
   z-index: 0;
-  margin-bottom: calc(var(--rk) - 1.4rem);
+  margin-bottom: calc(var(--base) - 1.4rem);
   background: var(--paper);
   border: 0.2rem solid var(--paper-ink);
   border-radius: var(--r-lg);
@@ -431,7 +434,7 @@
 
 /* Billet-kolonnen */
 .m-slider-tv-ticketcol { position: relative; z-index: 3; }
-.m-slider-ticket-slot { position: absolute; left: 1.5rem; right: 1.3rem; top: var(--top); bottom: var(--rk); }
+.m-slider-ticket-slot { position: absolute; left: 1.5rem; right: 1.3rem; top: var(--top); bottom: var(--base); }
 .m-slider-ticket-slot > .m-slider-ticket {
   position: absolute;
   left: 0;
@@ -500,7 +503,7 @@
 
 /* Banerne */
 .m-slider-tv-field { position: relative; min-width: 0; margin-left: 0.6rem; }
-.m-slider-tv-grid, .m-slider-tv-pad { position: absolute; left: 0; right: 0; top: var(--top); bottom: var(--rk); }
+.m-slider-tv-grid, .m-slider-tv-pad { position: absolute; left: 0; right: 0; top: var(--top); bottom: var(--base); }
 .m-slider-tv-grid > span { position: absolute; left: 0; right: 0; height: 0; border-top: 0.1rem dashed var(--ink-4); }
 .m-slider-tv-pad { z-index: 2; }
 .m-slider-tv-pad::after {
@@ -665,7 +668,7 @@
 .m-slider-board.is-badges .m-slider-lane.is-best .k-avatar { transform: scale(1.18); }
 
 /* Facit-linjen og frizonen */
-.m-slider-tv-overlay { position: absolute; left: 0; right: 0; top: var(--top); bottom: var(--rk); z-index: 1; pointer-events: none; }
+.m-slider-tv-overlay { position: absolute; left: 0; right: 0; top: var(--top); bottom: var(--base); z-index: 1; pointer-events: none; }
 .m-slider-facit-line {
   position: absolute;
   left: -0.6rem;

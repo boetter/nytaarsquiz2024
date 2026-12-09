@@ -36,7 +36,7 @@ export function IntroScene({ st, tv }) {
       ${rules.map((r, i) => html`<div key=${i} class=${cx('tv-rule', step >= i && 'is-in')} style=${{ '--rc': colorVar(r.color), '--i': i }}>
         <span class="tv-rule-no">${i + 1}</span>
         ${r.fan
-          ? html`<span class="tv-rule-icon tv-rule-icon--fan" aria-hidden="true">${r.fan.map((t, k) => html`<span key=${t} class="tv-fan" style=${{ '--k': k - (r.fan.length - 1) / 2 }}>${MECHANICS[t] ? MECHANICS[t].icon : ''}</span>`)}</span>`
+          ? html`<span class="tv-rule-icon tv-rule-icon--fan" aria-hidden="true">${r.fan.map((t, k) => html`<span key=${t} class="tv-fan" style=${{ '--k': k - (r.fan.length - 1) / 2, '--k2': (k - (r.fan.length - 1) / 2) * (k - (r.fan.length - 1) / 2), '--j': k }}>${MECHANICS[t] ? MECHANICS[t].icon : ''}</span>`)}</span>`
           : html`<span class="tv-rule-icon" aria-hidden="true">${r.icon}</span>`}
         <h2 class="tv-rule-title">${r.title}</h2>
         <p class="tv-rule-text">${r.text}</p>

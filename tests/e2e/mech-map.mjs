@@ -89,7 +89,10 @@ async function solveOne(browser, id, viewport = { width: 390, height: 844 }) {
   const box = await mapBox(page);
   const target = toScreen(box, q.lat, q.lon);
   // 1) tryk et stykke fra facit, træk derhen (nålen sættes under fingeren og følger relativt)
-  const start = { x: target.x - 26, y: target.y + 34 };
+  // (startpunktet ligger altid inde på kortet: mod midten fra facit)
+  const sx = target.x < box.x + box.w / 2 ? 26 : -26;
+  const sy = target.y < box.y + box.h / 2 ? 34 : -34;
+  const start = { x: target.x + sx, y: target.y + sy };
   const shot = SHOTS && id === ids[0] ? `${SHOTS}/e2e-midt-i-traek.png` : '';
   const loupe = await touchDrag(cdp, page, start, target, { shot });
   if (!loupe) fail(`${id}: luppen viste sig ikke under trækket`);
