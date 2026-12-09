@@ -94,13 +94,15 @@ export function botValue(q, right, rnd) {
 
 /**
  * En spillers hjerne: hvad gør den i hvilken fase, og hvornår.
- * @param {{pid:string, skill?:number, random:()=>number, slow?:boolean, fx?:boolean, getQ:(id:string)=>Object|null,
- *          skipP?:number}} o
+ * @param {{pid:string, skill?:number, random:()=>number, slow?:boolean, quick?:boolean, fx?:boolean,
+ *          getQ:(id:string)=>Object|null, skipP?:number}} o
+ *   quick: svarer, stemmer og satser inden for få sekunder (til hurtige gennemspilninger i tests).
  */
 export function createBrain(o) {
   const rnd = o.random;
   const skill = o.skill === undefined ? 0.6 : o.skill;
   const slow = !!o.slow;
+  const quick = !!o.quick && !slow;
   const between = (a, b) => a + rnd() * (b - a);
   const plans = {}; // nøgle → { at, patch } | null (= gør ingenting)
   let fxN = 0;
@@ -135,7 +137,7 @@ export function createBrain(o) {
         const key = 'vote' + v.step;
         plan(key, () => {
           const cat = v.options[Math.floor(rnd() * v.options.length)];
-          return { at: now + (slow ? between(4000, 11000) : between(800, 6000)), patch: () => ({ vote: { step: v.step, cat } }) };
+          return { at: now + (slow ? between(4000, 11000) : quick ? between(400, 2200) : between(800, 6000)), patch: () => ({ vote: { step: v.step, cat } }) };
         });
         fire(key);
       }
@@ -155,10 +157,11 @@ export function createBrain(o) {
           if (!q) return null;
           const T = a.endsAt - a.startsAt;
           const r = rnd();
-          const skipP = o.skipP === undefined ? (slow ? 0.2 : 0.07) : o.skipP;
+          const skipP = o.skipP === undefined ? (slow ? 0.2 : quick ? 0.02 : 0.07) : o.skipP;
           if (r < skipP) return null; // én svarer af og til ikke
           let at;
           if (slow && r < skipP + 0.3) at = a.endsAt; // kladden sendes, når tiden går (t = T)
+          else if (quick) at = a.startsAt + Math.min(T * 0.9, between(600, 3200));
           else at = a.startsAt + T * Math.min(0.92, Math.max(0.06, between(0.08, 0.5) + between(0, 0.35)));
           const value = botValue(q, rnd() < skill, rnd);
           return {
@@ -184,7 +187,7 @@ export function createBrain(o) {
           const max = w.max[o.pid] || 500;
           const r = rnd();
           const amount = r < 0.2 ? max : r < 0.45 ? Math.round(max / 2) : r < 0.55 ? 0 : Math.round(rnd() * max);
-          return { at: now + (slow ? between(8000, 18000) : between(1500, 8000)), patch: () => ({ wager: { step: w.step, amount } }) };
+          return { at: now + (slow ? between(8000, 18000) : quick ? between(600, 2800) : between(1500, 8000)), patch: () => ({ wager: { step: w.step, amount } }) };
         });
         fire(key);
       }

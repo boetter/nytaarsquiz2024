@@ -3,7 +3,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startDevServer } from '../../tools/dev-server.mjs';
 import {
-  createApi, createClock, createInputSender, createStatePoller, createHostLink, ApiError,
+  createApi, createClock, createInputSender, createStatePoller, createHostLink, newIdentity, ApiError,
 } from '../../site/js/net/api.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -276,6 +276,91 @@ describe('net: urkorrektion', () => {
     assert.ok(o1 < 1100, 'hopper ikke straks');
     await sleep(1100);
     assert.ok(clk.offset > o1, 'glider mod det nye estimat');
+  });
+
+  test('clock: en måling taget hen over søvn (de to ure er uenige om rundturen) kasseres', () => {
+    const clk = createClock();
+    const t = performance.now();
+    const w = Date.now();
+    // Normal måling: 80 ms rundtur på begge ure, serveren er 2 s foran
+    clk.sample(t - 80, t, w - 40 + 2000, w - 80, w);
+    assert.ok(Math.abs(clk.offset - 2000) < 5, String(clk.offset));
+    // Telefonen sov 30 s midt i kaldet: perfNow siger 20 ms, væguret 30 s. Svaret er 30 s gammelt.
+    clk.sample(t - 20, t, w - 30000 + 2000, w - 30020, w);
+    assert.ok(Math.abs(clk.offset - 2000) < 5, 'søvn-målingen må ikke vinde: ' + clk.offset);
+    assert.equal(Math.round(clk.rtt), 80);
+    // Væguret blev stillet et minut frem midt i kaldet: kasseres også
+    clk.sample(t - 15, t, w + 2000, w - 60015, w);
+    assert.equal(Math.round(clk.rtt), 80);
+    // Lidt uenighed (afrunding, NTP-justering) er i orden
+    clk.sample(t - 30, t, w - 15 + 2000, w - 60, w);
+    assert.equal(Math.round(clk.rtt), 30);
+    // Uden vægurstider (ældre kaldere, tests) virker målingen som før
+    const old = createClock();
+    old.sample(t - 10, t, Date.now() + 700);
+    assert.ok(Math.abs(old.offset - 700) < 30, String(old.offset));
+    // En sovende første måling giver ikke et synkroniseret ur
+    const cold = createClock();
+    cold.sample(t - 20, t, w - 30000, w - 30020, w);
+    assert.equal(cold.synced, false);
+  });
+
+  test('newIdentity: gyldigt pid og hemmelighed, forskellige hver gang', () => {
+    const ids = Array.from({ length: 200 }, () => newIdentity());
+    for (const id of ids) {
+      assert.match(id.pid, /^[a-z0-9]{10}$/);
+      assert.match(id.secret, /^[A-Za-z0-9_-]{32}$/);
+    }
+    assert.equal(new Set(ids.map((x) => x.pid)).size, 200);
+    assert.equal(new Set(ids.map((x) => x.secret)).size, 200);
+  });
+});
+
+describe('net: tilmelding er idempotent (svaret bliver væk)', () => {
+  test('join-svaret tabes to gange: mobilen prøver igen med samme identitet → én spiller', async () => {
+    const srv = await startDevServer({ port: 0, host: '127.0.0.1', quiet: true });
+    try {
+      const good = createApi({ base: srv.url, clock: createClock() });
+      // Et net, hvor forespørgslen NÅR serveren, men svaret aldrig kommer hjem (de første to gange)
+      let drop = 2;
+      const lossy = createApi({
+        base: srv.url,
+        clock: createClock(),
+        fetch: async (u, i) => {
+          const res = await fetch(u, i);
+          if (String(u).endsWith('/join') && drop > 0) {
+            drop -= 1;
+            await res.arrayBuffer();
+            throw new TypeError('forbindelsen røg');
+          }
+          return res;
+        },
+      });
+      const { code, hostKey } = await good.createRoom();
+      const me = newIdentity();
+      let got = null;
+      let tries = 0;
+      while (!got) {
+        tries += 1;
+        try {
+          got = await lossy.join(code, { name: 'Mette', avatar: '🎩', pid: me.pid, secret: me.secret });
+        } catch (e) {
+          assert.equal(e.code, 'network');
+        }
+      }
+      assert.equal(tries, 3);
+      assert.equal(got.pid, me.pid);
+      assert.equal(got.secret, me.secret);
+      assert.equal(got.rejoined, true); // spilleren blev oprettet allerede ved første forsøg
+      const inbox = await good.inbox(code, hostKey, {});
+      assert.deepEqual(Object.keys(inbox.players), [me.pid]);
+      // Uden identitet (gammel klient) ville hvert forsøg have givet en ny spiller — også det virker stadig
+      const legacy = await good.join(code, { name: 'Gammel', avatar: '🎩' });
+      assert.match(legacy.pid, /^[a-z0-9]{10}$/);
+      assert.notEqual(legacy.pid, me.pid);
+    } finally {
+      await srv.close();
+    }
   });
 });
 

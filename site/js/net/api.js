@@ -1,7 +1,7 @@
 // ============================================================================
 // KLIENTENS NETVÆRKSLAG — bruges af storskærmen og mobilerne (og af Node i tests).
 //
-//   import { api, clock, createInputSender, createStatePoller, createHostLink } from './net/api.js';
+//   import { api, clock, newIdentity, createInputSender, createStatePoller, createHostLink } from './net/api.js';
 //
 // Robusthed er hele pointen: et svar fra en mobil må ALDRIG gå tabt eller blive
 // overskrevet af en ældre skrivning. Derfor:
@@ -21,6 +21,7 @@ const BACKOFF_MAX = 5000;
 const HEARTBEAT_MS = 20000;
 const MAX_TIMER = 2147483647; // setTimeout løber over ved større værdier
 const OFFLINE_AFTER = 3; // så mange fejl i træk → 'offline' i stedet for 'retrying'
+const SLEEP_SLACK = 100; // så meget må de to ure være uenige om en rundtur (se clock.sample)
 
 export class ApiError extends Error {
   /**
@@ -145,13 +146,21 @@ export function createClock() {
       return has;
     },
     /**
-     * Registrér en måling. t0/t1 = perfNow() før/efter kaldet, serverNow = svarets `now`.
+     * Registrér en måling. t0/t1 = perfNow() før/efter kaldet, serverNow = svarets `now`,
+     * w0/w1 = Date.now() på de samme to tidspunkter (valgfri; uden dem bruges Date.now() nu).
      * Bruges af createApi; kan kaldes direkte i tests.
+     *
+     * Rundturen måles med perfNow (monotont), men forskydningen gælder væguret. Sov telefonen
+     * midt i kaldet, står perfNow stille på mange enheder, mens væguret går videre: målingen
+     * ligner så en lynhurtig rundtur med mange sekunders forskydning — og ville vinde som
+     * "den bedste" i flere minutter. Er de to ure uenige om rundturen, kasseres målingen.
      */
-    sample(t0, t1, serverNow) {
+    sample(t0, t1, serverNow, w0, w1) {
       if (typeof serverNow !== 'number' || !isFinite(serverNow)) return;
       const rtt = Math.max(0, t1 - t0);
-      const localMid = Date.now() - rtt / 2; // Date.now() ≈ t1
+      const walled = typeof w0 === 'number' && typeof w1 === 'number';
+      if (walled && Math.abs(w1 - w0 - rtt) > SLEEP_SLACK) return;
+      const localMid = (walled ? w1 : Date.now()) - rtt / 2; // Date.now() ≈ t1
       const at = perfNow();
       samples.push({ offset: serverNow - localMid, rtt, at });
       samples = samples.filter((s) => at - s.at < WINDOW_MS).slice(-30);
@@ -216,6 +225,7 @@ export function createApi(opts) {
     if (body !== undefined) h['content-type'] = 'application/json';
     if (headers) for (const k in headers) h[k] = headers[k];
     const t0 = perfNow();
+    const w0 = Date.now();
     let status = 0;
     const work = doFetch(base + path, {
       method,
@@ -232,13 +242,14 @@ export function createApi(opts) {
       .then(
         (text) => {
           const t1 = perfNow();
+          const w1 = Date.now();
           let data = null;
           try {
             data = text ? JSON.parse(text) : null;
           } catch (e) {
             data = null;
           }
-          if (data && typeof data.now === 'number') theClock.sample(t0, t1, data.now);
+          if (data && typeof data.now === 'number') theClock.sample(t0, t1, data.now, w0, w1);
           if (status < 200 || status >= 300) {
             throw new ApiError(status, (data && data.error) || 'http_' + status, data && data.message, data);
           }
@@ -294,7 +305,11 @@ export function createApi(opts) {
     putState(code, hostKey, v, state) {
       return request('PUT', '/api/rooms/' + enc(code), { v, state }, { 'x-host-key': hostKey });
     },
-    /** → { pid, secret } */
+    /**
+     * → { pid, secret, rejoined? }. Send altid en identitet med (newIdentity() før første forsøg):
+     * så er kaldet idempotent, og et gentaget forsøg giver aldrig en ekstra spiller.
+     * rejoined = true: spilleren fandtes allerede (dens gemte `in` er bevaret).
+     */
     join(code, p) {
       const body = { name: p.name, avatar: p.avatar };
       if (p.pid && p.secret) {
@@ -317,6 +332,25 @@ export function createApi(opts) {
 }
 
 export const api = createApi();
+
+/**
+ * En ny spilleridentitet { pid, secret }, som mobilen selv vælger FØR sit første join-kald og
+ * gemmer, til serveren har svaret. Bliver svaret væk, prøver den igen med den samme — og er
+ * stadig én spiller. pid: 10 tegn [a-z0-9]; secret: 32 tegn [A-Za-z0-9_-] (192 tilfældige bit).
+ */
+export function newIdentity() {
+  const bytes = new Uint8Array(42);
+  const c = typeof crypto !== 'undefined' && crypto && crypto.getRandomValues ? crypto : null;
+  if (c) c.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const url = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  let pid = '';
+  let secret = '';
+  for (let i = 0; i < 10; i++) pid += abc[bytes[i] % abc.length];
+  for (let i = 10; i < 42; i++) secret += url[bytes[i] % url.length];
+  return { pid, secret };
+}
 
 // ----------------------------------------------------------------------------
 // Mobilen: send PlayerInputs
@@ -422,9 +456,10 @@ export function createInputSender(o) {
   }
 
   const offWake = onWake(() => {
-    // Nettet er tilbage / fanen er synlig igen: prøv straks i stedet for at vente.
-    if (retryTimer) send();
-    else if (!inFlight && rev !== savedRev) send();
+    // Nettet er tilbage / mobilen er vækket: prøv straks i stedet for at vente — og giv lyd fra
+    // sig med det samme, også uden nyt at sende (storskærmen ser, at mobilen er vågen igen).
+    if (stopped || gone || inFlight) return;
+    send();
   });
 
   armHeartbeat();

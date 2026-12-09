@@ -9,7 +9,8 @@
 // Starter sin egen udviklingsserver (startDevServer, tilfældig port) og tools/bot-players.mjs.
 // Storskærmen åbnes i Chromium 1920×1080; værten trykker Mellemrum for at springe ventetider
 // over (intro, rundeintro, afsløring efter facit, stilling, priser) — spørgsmål, afstemning og
-// indsats får lov at køre, så botterne kan svare.
+// indsats får lov at køre, så botterne kan svare (de svarer hurtigt: --quick, så et spørgsmål
+// lukker, når alle er inde, og hele spillet tager omkring fem minutter).
 //
 // Tjekker: rummet oprettes og QR/kode vises; botterne popper ind i lobbyen; alle ti faser nås;
 // podiet vises med "Godt nytår!"; snapshot gemmes i localStorage (nq26.host) og brugte
@@ -120,7 +121,7 @@ try {
   }
 
   // 2) Botterne kommer ind
-  bots = spawn(process.execPath, [path.join(ROOT, 'tools/bot-players.mjs'), '--code', code, '--base', BASE, '--n', String(N), '--fx', '--quiet', '--seed', '7'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  bots = spawn(process.execPath, [path.join(ROOT, 'tools/bot-players.mjs'), '--code', code, '--base', BASE, '--n', String(N), '--fx', '--quick', '--quiet', '--seed', '7'], { stdio: ['ignore', 'pipe', 'pipe'] });
   let botsOut = '';
   bots.stdout.on('data', (d) => { botsOut += d; if (VERBOSE) process.stdout.write('[bot] ' + d); });
   bots.stderr.on('data', (d) => { botsOut += d; process.stdout.write('[bot!] ' + d); });

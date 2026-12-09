@@ -11,6 +11,10 @@
 //   rooms/<code>/state       { v, state, updatedAt }               (kun værten)
 //   rooms/<code>/p/<pid>     PlayerDoc + { secretHash, n }         (kun den spiller)
 //
+// Tilmelding er idempotent: mobilen vælger selv pid + hemmelighed, FØR den kalder
+// /join første gang. Bliver svaret væk, og mobilen prøver igen, rammer den sit eget
+// dokument (samme hemmelighed) og er stadig én spiller — aldrig en dublet.
+//
 // Lager-interfacet (Store) — se createMemoryStore() og netlify/functions/api.mjs:
 //   get(key)                         → { value, etag } | null
 //   set(key, value, { ifNew?, ifMatch? }) → { modified: boolean, etag?: string }
@@ -30,6 +34,7 @@ import { MAX_PLAYERS, NAME_MAX } from '../site/js/game/protocol.js';
 export const CODE_ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ';
 export const CODE_RE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/;
 const PID_RE = /^[a-z0-9]{10}$/;
+const SECRET_RE = /^[A-Za-z0-9_-]{16,128}$/;
 
 export const LIMITS = Object.freeze({
   BODY_DEFAULT: 8 * 1024,      // join, in, inbox
@@ -37,9 +42,9 @@ export const LIMITS = Object.freeze({
   AVATAR_MAX: 8,               // kodepunkter
   KNOWN_MAX: 200,              // poster i inbox.known
   ROOM_TTL: 48 * 3600 * 1000,  // rum ældre end dette må slettes
-  CLEANUP_P: 0.1,              // sandsynlighed for oprydning ved rumoprettelse
-  CLEANUP_ROOMS: 6,            // højst så mange rum undersøges pr. oprydning
-  CLEANUP_DELETES: 60,         // højst så mange sletninger pr. oprydning
+  CLEANUP_P: 1,                // oprydning efter hver rumoprettelse (én liste + få opslag)
+  CLEANUP_ROOMS: 20,           // højst så mange rums alder slås op pr. oprydning
+  CLEANUP_DELETES: 120,        // højst så mange sletninger pr. oprydning
   CAS_TRIES: 4,                // forsøg ved samtidige skrivninger (bør aldrig ske)
   META_TTL: 10 * 60 * 1000,    // hvor længe en funktion-instans husker et rums meta
 });
@@ -264,16 +269,32 @@ async function join(ctx, code, request) {
   if (!name) throw new HttpError(400, 'bad_name', 'Skriv et navn.');
   const avatar = cleanAvatar(body.avatar);
 
-  // Genindtræden: gyldigt pid + secret → opdater navn/avatar, bevar `in`.
-  if (typeof body.pid === 'string' && PID_RE.test(body.pid) && typeof body.secret === 'string') {
+  // Mobilens egen identitet (se toppen af filen). Tre udfald for et gyldigt pid + secret:
+  //   dokumentet findes, hemmeligheden passer → genindtræden / gentaget forsøg (bevar `in`)
+  //   dokumentet findes ikke                  → ny spiller med netop det pid ("free")
+  //   dokumentet tilhører en anden            → ny spiller med et pid, serveren vælger
+  const own = typeof body.pid === 'string' && PID_RE.test(body.pid)
+    && typeof body.secret === 'string' && SECRET_RE.test(body.secret);
+  let free = false;
+  if (own) {
+    let busy = true;
     for (let i = 0; i < LIMITS.CAS_TRIES; i++) {
       const cur = await store.get(keys.player(code, body.pid));
-      if (!cur || !isPlainObject(cur.value) || !checkSecret(body.secret, cur.value.secretHash)) break;
+      if (!cur || !isPlainObject(cur.value)) {
+        free = true;
+        busy = false;
+        break;
+      }
+      if (!checkSecret(body.secret, cur.value.secretHash)) {
+        busy = false;
+        break;
+      }
       const doc = { ...cur.value, name, avatar, seenAt: now };
       const res = await store.set(keys.player(code, body.pid), doc, { ifMatch: cur.etag });
       if (res.modified) return json(200, { pid: body.pid, secret: body.secret, rejoined: true }, now);
     }
-    // Ugyldig identitet (fx et gammelt rum med samme kode): ny spiller.
+    // Dokumentet blev ved med at ændre sig under os: hellere "prøv igen" end en dublet.
+    if (busy) throw new HttpError(503, 'busy', 'Prøv igen.');
   }
 
   const meta = await getMeta(ctx, code);
@@ -281,11 +302,23 @@ async function join(ctx, code, request) {
   const list = await store.list(keys.players(code));
   if (list.length >= MAX_PLAYERS) throw new HttpError(409, 'room_full', `Rummet er fuldt (højst ${MAX_PLAYERS} spillere).`);
 
+  const base = { name, avatar, joinedAt: now, seenAt: now, in: {}, n: 0 };
+  if (free) {
+    const key = keys.player(code, body.pid);
+    const res = await store.set(key, { pid: body.pid, ...base, secretHash: sha256(body.secret) }, { ifNew: true });
+    if (res.modified) return json(201, { pid: body.pid, secret: body.secret }, now);
+    // Et samtidigt forsøg fra samme mobil nåede først: det er stadig den samme spiller.
+    const cur = await store.get(key);
+    if (cur && isPlainObject(cur.value) && checkSecret(body.secret, cur.value.secretHash)) {
+      return json(200, { pid: body.pid, secret: body.secret, rejoined: true }, now);
+    }
+  }
+
+  // Ingen (brugbar) identitet med: serveren vælger én.
   const secret = token(rand, 24);
-  const base = { name, avatar, joinedAt: now, seenAt: now, in: {}, n: 0, secretHash: sha256(secret) };
   for (let i = 0; i < 5; i++) {
     const pid = randomPid(rand);
-    const res = await store.set(keys.player(code, pid), { pid, ...base }, { ifNew: true });
+    const res = await store.set(keys.player(code, pid), { pid, ...base, secretHash: sha256(secret) }, { ifNew: true });
     if (res.modified) return json(201, { pid, secret }, now);
   }
   throw new HttpError(503, 'busy', 'Prøv igen.');
@@ -351,8 +384,10 @@ async function inbox(ctx, code, request) {
 }
 
 // ----------------------------------------------------------------------------
-// Oprydning (best effort): slet rum ældre end ROOM_TTL. Begrænset arbejde pr.
-// kald, og fejl sluges — den må aldrig få et kald til at fejle.
+// Oprydning (best effort): slet rum ældre end ROOM_TTL. Kører efter hver
+// rumoprettelse (efter svaret er sendt) og ser på højst CLEANUP_ROOMS tilfældige
+// rum, så et lager med få rum bliver ryddet helt hver gang. Begrænset arbejde
+// pr. kald, og fejl sluges — den må aldrig få et kald til at fejle.
 // ----------------------------------------------------------------------------
 
 export async function cleanup(store, now, { rand = randomBytes, skipCode = null, log = () => {}, metaCache = null } = {}) {
@@ -375,12 +410,17 @@ export async function cleanup(store, now, { rand = randomBytes, skipCode = null,
       codes[i] = codes[j];
       codes[j] = t;
     }
-    for (const code of codes.slice(0, LIMITS.CLEANUP_ROOMS)) {
+    const picked = codes.slice(0, LIMITS.CLEANUP_ROOMS);
+    // Alderen står i meta: slå de udvalgte rum op samtidig.
+    const metas = await Promise.all(picked.map((code) =>
+      rooms.get(code).includes(keys.meta(code)) ? store.get(keys.meta(code)) : null));
+    for (let k = 0; k < picked.length; k++) {
+      const code = picked[k];
       const roomKeys = rooms.get(code);
       const hasMeta = roomKeys.includes(keys.meta(code));
       let old;
       if (hasMeta) {
-        const meta = await store.get(keys.meta(code));
+        const meta = metas[k];
         old = !meta || !meta.value || !(now - meta.value.createdAt < LIMITS.ROOM_TTL);
       } else {
         // Rester uden meta (afbrudt oprydning): ryd op, hvis der heller ikke er en tilstand.

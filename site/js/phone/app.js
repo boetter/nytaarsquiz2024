@@ -7,9 +7,9 @@
 // ============================================================================
 
 import { html, render, useState, useEffect, useRef, useMemo } from '../vendor/preact-htm.js';
-import { api, clock, createInputSender, createStatePoller } from '../net/api.js';
+import { api, clock, newIdentity, createInputSender, createStatePoller } from '../net/api.js';
 import { getJSON, setJSON } from '../lib/storage.js';
-import { STORE, viewMark } from '../game/protocol.js';
+import { STORE, viewMark, liveMark } from '../game/protocol.js';
 import { BANK_ID } from '../game/bank.js';
 import { PhoneGame } from './game.js';
 import { JoinScreen, cleanCode } from './screens/join.js';
@@ -17,6 +17,10 @@ import { makeCelebrate } from './celebrate.js';
 
 const BANK_FLAG = 'nq26.bankReload';
 const FX_KEEP = 8;
+// Lobby og podie kan stå længe uden at noget sker (gæsterne er ikke kommet; festen er gået videre).
+// Så spørger mobilen sjældnere, og skærmen får lov at slukke — en sovende mobil koster ingen kald.
+const QUIET_SLOW = 3 * 60 * 1000;   // efter så længe uden ændringer: halvt tempo
+const QUIET_SLEEP = 10 * 60 * 1000; // … og efter så længe holdes skærmen ikke længere vågen
 
 // ---------------------------------------------------------------------------
 // Lager
@@ -56,6 +60,19 @@ function forgetIdentity(code) {
     else delete all[code];
     setJSON(STORE.PLAYER, all);
   }
+}
+
+/**
+ * Identiteten til et join-kald. Har mobilen ingen i rummet, vælger den selv én og gemmer den
+ * som "pend", FØR den spørger serveren: bliver svaret væk (eller siden genindlæst), bruger
+ * næste forsøg den samme, og serveren genkender spilleren i stedet for at oprette en dublet.
+ */
+function pendingIdentity(code, fresh) {
+  const prior = loadIdentity(code) || {};
+  if (!fresh && prior.pid && prior.secret) return { pid: prior.pid, secret: prior.secret };
+  const pend = prior.pend && prior.pend.pid && prior.pend.secret ? prior.pend : newIdentity();
+  saveIdentity(code, { pend, at: Date.now() });
+  return { pid: pend.pid, secret: pend.secret };
 }
 
 function uid() {
@@ -163,9 +180,21 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
   const gameRef = useRef(ident.game || null);
   const rejoining = useRef(false);
   const kickTimers = useRef([]);
+  const liveRef = useRef({ mark: '', at: Date.now() }); // sidst, der skete noget (se liveMark)
+  const [live, setLive] = useState(0);
+  const [dozing, setDozing] = useState(false);
   const celebrate = useMemo(makeCelebrate, []);
 
-  useWakeLock(true);
+  // Skærmen holdes vågen, mens der spilles — men ikke i en lobby eller på et podie, hvor intet
+  // har rørt sig længe. Vågner mobilen igen, hentes tilstanden straks (se onWake i net/api.js).
+  useEffect(() => {
+    setDozing(false);
+    const ph = stateRef.current ? stateRef.current.phase : null;
+    if (ph !== 'lobby' && ph !== 'podium') return undefined;
+    const t = setTimeout(() => setDozing(true), QUIET_SLEEP);
+    return () => clearTimeout(t);
+  }, [live]);
+  useWakeLock(!dozing);
   useBackGuard(true, toast);
 
   // Forbindelsen: én sender + én poller pr. identitet.
@@ -182,6 +211,11 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
       code,
       onState: (st) => {
         stateRef.current = st;
+        const mark = liveMark(st);
+        if (mark !== liveRef.current.mark) {
+          liveRef.current = { mark, at: Date.now() };
+          setLive((x) => x + 1);
+        }
         setState(st);
       },
       interval: pollInterval,
@@ -202,10 +236,12 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
     const now = clock.now();
     const s = sentRef.current || {};
     const until = typeof st.until === 'number' ? st.until : null;
+    const quiet = Date.now() - liveRef.current.at > QUIET_SLOW;
     let base;
     switch (st.phase) {
       case 'lobby':
-        base = 2000;
+        // Optakten varer 9 s, så selv i halvt tempo er mobilen med, før første afstemning.
+        base = quiet ? 4000 : 2000;
         break;
       case 'ask': {
         const answered = s.ans && st.ask && s.ans.step === st.ask.step;
@@ -220,7 +256,7 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
         base = s.wager && st.wager && s.wager.step === st.wager.step ? 1000 : 2000;
         break;
       case 'podium':
-        base = 3000;
+        base = quiet ? 8000 : 3000;
         break;
       default:
         // Før et spørgsmål (runde, afsløring) skal mobilen nå at se det inden for optakten (4 s).
@@ -344,11 +380,13 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
       kickSoon([700, 1500, 2600]);
     },
     rejoin() {
-      api.join(code, { name: ident.name, avatar: ident.avatar }).then(
+      // Fjernet af værten: kom ind igen som en ny spiller (ny identitet, valgt her — se pendingIdentity).
+      const id = pendingIdentity(code, true);
+      api.join(code, { name: ident.name, avatar: ident.avatar, pid: id.pid, secret: id.secret }).then(
         (r) => {
           wasIn.current = false;
           setRemoved(false);
-          onIdentity({ pid: r.pid, secret: r.secret, in: {} }, true);
+          onIdentity({ pid: r.pid, secret: r.secret, pend: null, in: {} }, true);
         },
         (e) => toast(joinError(e)),
       );
@@ -391,17 +429,16 @@ function PhoneApp({ code0 }) {
     setBusy(true);
     setError(null);
     const prior = loadIdentity(o.code) || {};
-    const body = { name: o.name, avatar: o.avatar };
-    if (prior.pid && prior.secret) {
-      body.pid = prior.pid;
-      body.secret = prior.secret;
-    }
-    api.join(o.code, body).then(
+    const me = pendingIdentity(o.code, false);
+    api.join(o.code, { name: o.name, avatar: o.avatar, pid: me.pid, secret: me.secret }).then(
       (r) => {
         setBusy(false);
         setJSON(STORE.PROFILE, { name: o.name, avatar: o.avatar });
-        const fresh = r.pid !== prior.pid;
-        const id = saveIdentity(o.code, { pid: r.pid, secret: r.secret, name: o.name, avatar: o.avatar, at: Date.now(), in: fresh ? {} : prior.in || {} });
+        // Kendte serveren mig i forvejen (samme spiller i samme rum), gælder mine gemte svar stadig.
+        const known = r.rejoined === true && r.pid === prior.pid;
+        const patch = { pid: r.pid, secret: r.secret, pend: null, name: o.name, avatar: o.avatar, at: Date.now(), in: known ? prior.in || {} : {} };
+        if (!known) patch.game = null;
+        const id = saveIdentity(o.code, patch);
         setUrl(o.code);
         setCode(o.code);
         setIdent(id);

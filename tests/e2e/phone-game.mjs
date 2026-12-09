@@ -352,9 +352,10 @@ async function answer(ph, type, q) {
       case 'pairs': {
         const perm = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
         for (let i = 0; i < 4; i += 1) {
-          await page.locator(`.m-pairs-tile.is-left[data-pos="${i}"]`).tap();
+          // force: brikkerne i den anden side pulserer ("is-goal"), så de bliver aldrig "stabile"
+          await page.locator(`.m-pairs-tile.is-left[data-pos="${i}"]`).tap({ force: true });
           await page.waitForTimeout(80);
-          await page.locator(`.m-pairs-tile.is-right[data-pos="${perm[i]}"]`).tap();
+          await page.locator(`.m-pairs-tile.is-right[data-pos="${perm[i]}"]`).tap({ force: true });
           await page.waitForTimeout(120);
         }
         break;
@@ -619,7 +620,10 @@ for (const ph of phones) {
   else if (shown !== host.score) fail(`${ph.id}: mobilen viser ${shown} point, værten ${host.score}`);
   else ok(`${ph.id}: ${shown} point på mobilen = værten (nr. ${host.rank})`);
   const place = await ph.page.textContent('.ph-final-place').catch(() => '');
-  if (!place || !place.includes(String(host ? host.rank : '?'))) fail(`${ph.id}: slutskærmen viser "${place}" (nr. ${host && host.rank})`);
+  // vinderen får "Du vandt!", alle andre "Du blev nr. N"
+  const want = host && host.rank === 1 ? 'Du vandt' : `nr. ${host ? host.rank : '?'}`;
+  if (!place || !place.includes(want)) fail(`${ph.id}: slutskærmen viser "${place}" (nr. ${host && host.rank})`);
+  else ok(`${ph.id}: slutskærmen siger "${place.trim()}"`);
 }
 
 if (!reloadDone) fail('genindlæsningsprøven blev ikke kørt');

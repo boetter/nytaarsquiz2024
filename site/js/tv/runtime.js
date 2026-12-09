@@ -14,7 +14,7 @@ import { createEngine } from '../game/engine.js';
 import { MECHANICS } from '../mechanics/index.js';
 import { QUESTIONS, BANK_ID } from '../game/bank.js';
 import { CATEGORIES } from '../../data/categories.js';
-import { STORE, TIMING } from '../game/protocol.js';
+import { STORE, TIMING, liveMark } from '../game/protocol.js';
 import { clock, createHostLink } from '../net/api.js';
 import { getJSON, setJSON, remove } from '../lib/storage.js';
 
@@ -22,11 +22,26 @@ export const SAVE_MAX_AGE = 6 * 60 * 60 * 1000;
 const LOOP_MS = 100;
 const SAVE_THROTTLE = 3000;
 
-/** Hvor tit storskærmen henter mobilernes inbox (spar på kaldene — gratisplanen). */
-export function pollInterval(phase) {
+// Står showet stille længe (en lobby, der venter på gæsterne; en fane, der blev glemt efter festen),
+// hentes der sjældnere: en glemt storskærm må ikke æde gratisplanens kald. "Liv" er alt fra en ny
+// spiller eller en ny fase til en tast på storskærmen — og en mobil, der giver lyd fra sig (en
+// vågen mobil melder sig hvert 20. sekund og straks, når den vækkes), så tempoet er oppe igen,
+// før nogen når at trykke på fjernbetjeningen.
+export const IDLE_SLOW = 5 * 60 * 1000;         // derefter hvert 4. sekund
+export const IDLE_SLOWER = 30 * 60 * 1000;      // derefter hvert 8. sekund
+export const IDLE_FORGOTTEN = 12 * 3600 * 1000; // derefter én gang i minuttet
+
+/**
+ * Hvor tit storskærmen henter mobilernes inbox (spar på kaldene — gratisplanen).
+ * idleMs = tid siden der sidst var liv (se ovenfor).
+ * Faser med nedtælling (afstemning, spørgsmål, indsats) kører altid i fuldt tempo.
+ */
+export function pollInterval(phase, idleMs) {
+  let ms;
   switch (phase) {
     case 'lobby':
-      return 1200;
+      ms = 1200;
+      break;
     case 'vote':
     case 'round':
     case 'wager':
@@ -34,10 +49,15 @@ export function pollInterval(phase) {
     case 'ask':
       return 800;
     case 'intro':
-      return 1500;
+      ms = 1500;
+      break;
     default:
-      return 2500; // reveal, scores, awards, podium
+      ms = 2500; // reveal, scores, awards, podium
   }
+  if (idleMs > IDLE_FORGOTTEN) return 60000;
+  if (idleMs > IDLE_SLOWER) return 8000;
+  if (idleMs > IDLE_SLOW) return 4000;
+  return ms;
 }
 
 /** Adresserne til QR-koderne og teksten under dem. */
@@ -171,6 +191,15 @@ export function createLiveRuntime(o) {
   let pollStep = -1;
   let channel = null;
   const tabId = Math.random().toString(36).slice(2);
+  let liveAt = Date.now(); // sidst, der skete noget (se pollInterval)
+  let liveSeen = '';
+
+  /** Der skete noget: fuldt tempo igen — og hent straks, hvis vi var faldet i staver. */
+  function touch() {
+    const wasIdle = Date.now() - liveAt > IDLE_SLOW;
+    liveAt = Date.now();
+    if (wasIdle && link) link.kick();
+  }
 
   function save() {
     clearTimeout(saveTimer);
@@ -184,6 +213,11 @@ export function createLiveRuntime(o) {
   function onChange() {
     const p = engine.public();
     if (link) link.publish(p);
+    const mark = liveMark(p);
+    if (mark !== liveSeen) {
+      liveSeen = mark;
+      touch();
+    }
     if (p.phase !== lastPhase || p.step !== lastStep) {
       lastPhase = p.phase;
       lastStep = p.step;
@@ -224,9 +258,19 @@ export function createLiveRuntime(o) {
       link = createHostLink({
         code: o.code,
         hostKey: o.hostKey,
-        onPlayers: (changed, gone, meta) => engine.sync(changed, { gone, polledAt: meta.sentAt }),
-        interval: () => pollInterval(engine.public().phase),
+        onPlayers: (changed, gone, meta) => {
+          // Et ændret spillerdokument = en mobil er vågen (svar, hjerteslag): det er liv.
+          for (const pid in changed) {
+            touch();
+            break;
+          }
+          engine.sync(changed, { gone, polledAt: meta.sentAt });
+        },
+        interval: () => pollInterval(engine.public().phase, Date.now() - liveAt),
         onStatus: (s) => rt.setStatus(s),
+        // Et genoptaget show skal skrive en NYERE version end den, serveren har fra før
+        // genindlæsningen. Tiden er altid større end den gamle tæller (og end en tidligere genoptagelse).
+        v: o.snap ? Date.now() : 0,
       });
       link.publish(engine.public());
     }
@@ -247,12 +291,18 @@ export function createLiveRuntime(o) {
         channel = null;
       }
     }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      ['keydown', 'pointerdown', 'pointermove'].forEach((ev) => window.addEventListener(ev, touch, { passive: true }));
+    }
     save();
     rt.startLoop(each);
   };
 
   rt.stop = () => {
     rt.stopLoop();
+    if (typeof window !== 'undefined' && window.removeEventListener) {
+      ['keydown', 'pointerdown', 'pointermove'].forEach((ev) => window.removeEventListener(ev, touch));
+    }
     if (unsub) unsub();
     unsub = null;
     if (link) link.stop();

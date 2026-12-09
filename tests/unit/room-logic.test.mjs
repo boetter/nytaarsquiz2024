@@ -205,6 +205,79 @@ describe('room-logic', () => {
     assert.notEqual(imp.data.pid, pid);
   });
 
+  test('idempotent tilmelding: mobilens egen identitet giver aldrig en dublet', async () => {
+    const h = harness();
+    const { code, hostKey } = await room(h);
+    const me = { pid: 'abcde12345', secret: 'S'.repeat(24) };
+    // Første forsøg: spilleren oprettes med netop den identitet (svaret "bliver væk")
+    const first = await join(h, code, 'Mette', me);
+    assert.equal(first.status, 201);
+    assert.deepEqual({ pid: first.data.pid, secret: first.data.secret }, me);
+    assert.equal(first.data.rejoined, undefined);
+    assert.ok(!h.store.data.get(`rooms/${code}/p/${me.pid}`).text.includes(me.secret)); // kun hash gemt
+    // Andet forsøg med samme identitet: samme spiller, ikke en ny
+    const again = await join(h, code, 'Mette', me);
+    assert.equal(again.status, 200);
+    assert.equal(again.data.rejoined, true);
+    assert.equal(again.data.pid, me.pid);
+    const count = () => [...h.store.data.keys()].filter((k) => k.startsWith(`rooms/${code}/p/`)).length;
+    assert.equal(count(), 1);
+    // Fem samtidige forsøg (utålmodig tommelfinger + automatiske genforsøg): stadig én spiller
+    const other = { pid: 'zzzzz99999', secret: 'T'.repeat(32) };
+    const burst = await Promise.all([1, 2, 3, 4, 5].map(() => join(h, code, 'Bo', other)));
+    assert.ok(burst.every((r) => (r.status === 200 || r.status === 201) && r.data.pid === other.pid));
+    assert.equal(burst.filter((r) => r.status === 201).length, 1);
+    assert.equal(count(), 2);
+    // Svar gemt med identiteten virker, og værten ser præcis to spillere
+    assert.equal((await h.call('POST', `/api/rooms/${code}/in`, { body: { ...me, in: { vote: { step: 1, cat: 'sport' } }, n: 1 } })).status, 200);
+    const inbox = await h.call('POST', `/api/rooms/${code}/inbox`, { body: { known: {} }, headers: { 'x-host-key': hostKey } });
+    assert.deepEqual(Object.keys(inbox.data.players).sort(), [me.pid, other.pid]);
+
+    // En andens pid (forkert hemmelighed): serveren vælger en ny identitet, den gamle røres ikke
+    const thief = await join(h, code, 'Snyd', { pid: me.pid, secret: 'X'.repeat(24) });
+    assert.equal(thief.status, 201);
+    assert.notEqual(thief.data.pid, me.pid);
+    assert.equal(JSON.parse(h.store.data.get(`rooms/${code}/p/${me.pid}`).text).name, 'Mette');
+    // For kort eller mærkelig hemmelighed bruges ikke: serveren vælger selv
+    const weak = await join(h, code, 'Svag', { pid: 'kort000000', secret: 'abc' });
+    assert.equal(weak.status, 201);
+    assert.notEqual(weak.data.pid, 'kort000000');
+    assert.ok(weak.data.secret.length >= 30);
+    assert.equal((await join(h, code, 'Tegn', { pid: 'tegn000000', secret: 'æøå'.repeat(10) })).data.pid === 'tegn000000', false);
+    // Ukendt rum: 404, også med egen identitet (og intet dokument efterlades)
+    assert.equal((await join(h, 'ZZZZ', 'Væk', { pid: 'ingen00000', secret: 'U'.repeat(24) })).status, 404);
+    assert.equal([...h.store.data.keys()].some((k) => k.startsWith('rooms/ZZZZ/')), false);
+  });
+
+  test('idempotent tilmelding i et fuldt rum: genforsøg fra nr. 30 lykkes, nr. 31 afvises', async () => {
+    const h = harness();
+    const { code } = await room(h);
+    for (let i = 0; i < MAX_PLAYERS - 1; i++) assert.equal((await join(h, code, 'S' + i)).status, 201);
+    const last = { pid: 'sidste0000', secret: 'L'.repeat(24) };
+    assert.equal((await join(h, code, 'Sidste', last)).status, 201);
+    const retry = await join(h, code, 'Sidste', last);
+    assert.equal(retry.status, 200);
+    assert.equal(retry.data.rejoined, true);
+    const late = await join(h, code, 'For sent', { pid: 'forsent000', secret: 'F'.repeat(24) });
+    assert.equal(late.status, 409);
+    assert.equal(late.data.error, 'room_full');
+  });
+
+  test('oprydning kører efter hver rumoprettelse: et gammelt rum er væk, når det næste oprettes', async () => {
+    const h = harness({ cleanupP: undefined }); // standard-sandsynligheden (1)
+    assert.equal(LIMITS.CLEANUP_P, 1);
+    const old = await room(h);
+    await join(h, old.code, 'Gammel');
+    h.advance(LIMITS.ROOM_TTL - 60_000);
+    const mid = await room(h); // det første rum er endnu ikke 48 timer gammelt
+    assert.ok(h.store.data.has(`rooms/${old.code}/meta`));
+    h.advance(120_000);
+    const fresh = await room(h);
+    assert.equal([...h.store.data.keys()].some((k) => k.startsWith(`rooms/${old.code}/`)), false);
+    assert.ok(h.store.data.has(`rooms/${mid.code}/meta`));
+    assert.ok(h.store.data.has(`rooms/${fresh.code}/meta`));
+  });
+
   test('in: erstatter hele in, seenAt, auth, størrelse, rækkefølge (n)', async () => {
     const h = harness();
     const { code } = await room(h);
@@ -342,13 +415,16 @@ describe('room-logic', () => {
     for (let i = 0; i < 25; i++) await join(h2, r.code, 'P' + i);
     const r2 = await room(h2);
     for (let i = 0; i < 25; i++) await join(h2, r2.code, 'Q' + i);
-    const r3 = await room(h2);
-    for (let i = 0; i < 25; i++) await join(h2, r3.code, 'R' + i);
+    for (const letter of ['R', 'S', 'T', 'U']) {
+      const rx = await room(h2);
+      for (let i = 0; i < 25; i++) await join(h2, rx.code, letter + i);
+    }
     h2.advance(LIMITS.ROOM_TTL + 1);
+    assert.equal(h2.store.data.size, 6 * 27);
     assert.equal(await cleanup(h2.store, h2.t), LIMITS.CLEANUP_DELETES);
     let total = LIMITS.CLEANUP_DELETES;
     for (let i = 0; i < 5; i++) total += await cleanup(h2.store, h2.t);
-    assert.equal(total, 81);
+    assert.equal(total, 6 * 27);
     assert.equal(h2.store.data.size, 0);
 
     // Oprydning via rumoprettelse (sandsynlighed 1) med et lager, der fejler ved list

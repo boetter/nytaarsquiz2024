@@ -3,7 +3,7 @@
 // BOT-SPILLERE: N "mobiler", der spiller med mod en rigtig server — til at teste storskærmen.
 //
 //   node tools/bot-players.mjs --code KODE [--base http://localhost:8104] [--n 6] [--skill 0.6]
-//                              [--fx] [--slow] [--leave 0.1] [--seed 1] [--quiet] [--stay]
+//                              [--fx] [--slow] [--quick] [--leave 0.1] [--seed 1] [--quiet] [--stay]
 //
 //  • Kommer ind med danske navne og avatarer, stemmer, sætter joker, svarer i de rigtige
 //    value-formater (rigtigt med sandsynlighed --skill) efter en tilfældig tænkepause, og satser
@@ -12,6 +12,7 @@
 //    (samme hjerne som det simulerede spil i demo-tilstandene).
 //  • --slow: nogle svarer i sidste øjeblik (kladden sendes ved endsAt med t = T, som mobilen gør)
 //    eller slet ikke; stemmer og indsatser kommer sent.
+//  • --quick: alle svarer, stemmer og satser inden for få sekunder (hurtige gennemspilninger).
 //  • --fx: sender raketter og skåle op på skærmen i lobby, afsløring, stilling, priser og podie.
 //  • --leave 0.1: ved hver ny runde "mister" hver bot forbindelsen med 10 % sandsynlighed i
 //    20–70 s (holder op med at poll'e og skrive) og kommer så ind igen med samme identitet.
@@ -20,14 +21,14 @@
 //  • Stopper 10 s efter podiet (medmindre --stay, eller værten starter et nyt spil).
 // ============================================================================
 
-import { createApi, createClock, createInputSender, createStatePoller } from '../site/js/net/api.js';
+import { createApi, createClock, createInputSender, createStatePoller, newIdentity } from '../site/js/net/api.js';
 import { BANK_ID, questionById } from '../site/js/game/bank.js';
 import { AVATARS, TIMING } from '../site/js/game/protocol.js';
 import { mulberry32 } from '../site/js/lib/rng.js';
 import { createBrain, NAMES } from '../site/js/dev/sim.js';
 
 function parseArgs(argv) {
-  const o = { base: 'http://localhost:8104', code: '', n: 6, skill: 0.6, fx: false, slow: false, leave: 0, seed: Date.now() % 100000, quiet: false, stay: false };
+  const o = { base: 'http://localhost:8104', code: '', n: 6, skill: 0.6, fx: false, slow: false, quick: false, leave: 0, seed: Date.now() % 100000, quiet: false, stay: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     const next = () => argv[++i];
@@ -37,12 +38,13 @@ function parseArgs(argv) {
     else if (a === '--skill') o.skill = Number(next());
     else if (a === '--fx') o.fx = true;
     else if (a === '--slow') o.slow = true;
+    else if (a === '--quick') o.quick = true;
     else if (a === '--leave') o.leave = Number(next());
     else if (a === '--seed') o.seed = Number(next());
     else if (a === '--quiet') o.quiet = true;
     else if (a === '--stay') o.stay = true;
     else if (a === '-h' || a === '--help') {
-      console.log('node tools/bot-players.mjs --code KODE [--base URL] [--n 6] [--skill 0.6] [--fx] [--slow] [--leave 0.1] [--seed 1] [--quiet] [--stay]');
+      console.log('node tools/bot-players.mjs --code KODE [--base URL] [--n 6] [--skill 0.6] [--fx] [--slow] [--quick] [--leave 0.1] [--seed 1] [--quiet] [--stay]');
       process.exit(0);
     } else {
       console.error('Ukendt argument: ' + a);
@@ -89,10 +91,11 @@ class Bot {
   }
 
   async join() {
+    // Som den rigtige mobil: identiteten vælges FØR første forsøg, så genforsøg aldrig giver dubletter.
+    if (!this.pid) Object.assign(this, newIdentity());
     for (let k = 0; ; k += 1) {
       try {
-        const body = { name: this.name, avatar: this.avatar };
-        if (this.pid) Object.assign(body, { pid: this.pid, secret: this.secret });
+        const body = { name: this.name, avatar: this.avatar, pid: this.pid, secret: this.secret };
         const r = await api.join(opt.code, body);
         this.pid = r.pid;
         this.secret = r.secret;
@@ -102,6 +105,7 @@ class Bot {
             skill: opt.skill,
             random: mulberry32(opt.seed * 1000 + this.i),
             slow: opt.slow && this.i % 3 === 0,
+            quick: opt.quick,
             fx: opt.fx,
             getQ: questionById,
           });

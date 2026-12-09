@@ -237,6 +237,18 @@ export function viewMark(st) {
   return [st.phase, st.step, st.at, won, award].join(':');
 }
 
+/**
+ * "Der sker noget"-mærke: ændrer sig, når showet rykker, nogen kommer eller går, eller værten
+ * vælger noget — men IKKE når en mobil bare falder i søvn (away) eller pointene flytter sig.
+ * Storskærm og mobiler bruger det til at spare kald, når showet står stille længe.
+ */
+export function liveMark(st) {
+  if (!st) return ''; // rummet har endnu ingen tilstand (storskærmen har ikke skrevet)
+  const set = st.settings || {};
+  const pids = (st.players || []).map((p) => p.pid).sort().join(',');
+  return [st.phase, st.step, st.at, st.game, set.length, set.auto ? 1 : 0, pids].join('|');
+}
+
 /** localStorage-nøgler (ét sted, så de ikke kolliderer). */
 export const STORE = Object.freeze({
   HOST: 'nq26.host',        // storskærmens gemte spil (til genoptagelse efter genindlæsning)
