@@ -29,12 +29,13 @@
 .m-map-land { fill: var(--paper); stroke: var(--paper-ink); stroke-width: var(--m-ink-w); stroke-linejoin: round; }
 .m-map-ch { fill: var(--ink-1); stroke: var(--paper-ink); stroke-width: var(--m-ink-w); stroke-linejoin: round; }
 
-/* Målestok — over Nordsøen i øverste venstre hjørne */
+/* Målestok — nederst til venstre */
 .m-map-scale {
   position: absolute;
   z-index: 2;
   left: 3.5%;
   bottom: 2.2%;
+  width: 40%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -146,17 +147,17 @@
   position: absolute;
   z-index: 3;
   left: 2.5%;
-  top: 1.5%;
-  max-width: 44%;
-  padding: 0.3rem 0.6rem 0.35rem;
+  top: 0.8%;
+  max-width: 37%;
+  padding: 0.25rem 0.55rem 0.3rem;
   background: var(--paper);
   color: var(--paper-ink);
   border: var(--stroke) solid var(--paper-ink);
   border-radius: var(--r-sm);
   box-shadow: var(--pop-1);
   font-weight: 700;
-  font-size: 0.85rem;
-  line-height: 1.15;
+  font-size: 0.8rem;
+  line-height: 1.12;
   transform: rotate(-1.2deg);
   pointer-events: none;
   transition: opacity var(--d-med), transform var(--d-med) var(--ease-spring);
@@ -275,7 +276,7 @@
 }
 .m-map-radar-sweep {
   background: conic-gradient(from 0deg, transparent 0 72%, var(--mist) 100%);
-  opacity: 0.16;
+  opacity: 0.08;
   animation: m-map-sweep 7s linear infinite;
 }
 .m-map-radar-ring {
@@ -286,7 +287,7 @@
 .m-map-radar-ring.is-2 { animation-delay: 2.1s; }
 @keyframes m-map-sweep { to { transform: rotate(360deg); } }
 @keyframes m-map-ring {
-  0% { transform: scale(0.08); opacity: 0.5; }
+  0% { transform: scale(0.08); opacity: 0.35; }
   100% { transform: scale(1); opacity: 0; }
 }
 

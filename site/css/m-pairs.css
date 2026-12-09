@@ -5,7 +5,7 @@
 
 /* ---------- Brættet (fælles) ------------------------------------------- */
 .m-pairs-board {
-  --gw: 4.4rem;               /* luften mellem kolonnerne, hvor serpentinerne hænger */
+  --gw: 3.6rem;               /* luften mellem kolonnerne, hvor serpentinerne hænger */
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--gw) minmax(0, 1fr);
@@ -16,7 +16,7 @@
 .m-pairs-titles {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.4rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 3.6rem minmax(0, 1fr);
 }
 .m-pairs-title {
   min-width: 0;
@@ -51,13 +51,15 @@
   transition: transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out),
               background var(--d-med), color var(--d-med), filter var(--d-slow);
 }
-.m-pairs-tile.is-left { grid-column: 1; }
-.m-pairs-tile.is-right { grid-column: 3; }
+.m-pairs-tile.is-left { grid-column: 1; padding-left: 0.4rem; padding-right: 0.85rem; }
+.m-pairs-tile.is-right { grid-column: 3; padding-left: 0.85rem; padding-right: 0.4rem; }
 .m-pairs-text {
   max-height: 100%;
   min-width: 0;
   overflow-wrap: normal;
   word-break: normal;
+  -webkit-hyphens: auto;
+  hyphens: auto;
   text-wrap: balance;
 }
 /* Knuden: hvor serpentinen bindes */
@@ -110,10 +112,11 @@
 .m-pairs-in .m-pairs-tile.is-right { animation-delay: calc((var(--i, 0) + 2) * var(--stagger)); }
 .m-pairs-in.is-long .m-pairs-text { font-stretch: 90%; }
 .m-pairs-tile.is-picked {
+  z-index: 1;
   background: var(--paper-ink);
   color: var(--paper);
   border-color: var(--paper);
-  transform: translateY(-0.18rem) scale(1.03) rotate(-0.8deg);
+  transform: translateY(-0.18rem) rotate(-0.8deg);
   box-shadow: inset 0 0 0 0.2rem var(--pc, var(--paper-ink)), var(--pop-3);
 }
 .m-pairs-tile.is-picked .m-pairs-knot { transform: scale(1.3); animation: m-pairs-throb 900ms ease-in-out infinite; }
@@ -130,7 +133,7 @@
 
 @media (max-height: 700px) {
   .m-pairs-in .m-pairs-board { row-gap: 0.4rem; }
-  .m-pairs-in .m-pairs-tile { padding: 0.2rem 0.6rem; }
+  .m-pairs-in .m-pairs-tile { padding-top: 0.2rem; padding-bottom: 0.2rem; }
 }
 
 /* ---------- Mobil: Mine ------------------------------------------------- */
@@ -196,8 +199,9 @@
 .m-pairs-tv .m-pairs-titles { --gw: minmax(10rem, 1fr); grid-template-columns: 31rem var(--gw) 31rem; }
 .m-pairs-tv .m-pairs-board { flex: 1 1 auto; row-gap: 1.1rem; }
 .m-pairs-tv .m-pairs-title { font-size: 1.3rem; }
-.m-pairs-tv .m-pairs-tile {
-  padding: 0.5rem 1.5rem;
+.m-pairs-tv .m-pairs-tile.is-left,
+.m-pairs-tv .m-pairs-tile.is-right {
+  padding: 0.5rem 1.6rem;
   border-width: 0.2rem;
   border-radius: var(--r-lg);
   box-shadow: var(--pop-3);

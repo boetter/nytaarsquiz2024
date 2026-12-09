@@ -19,7 +19,7 @@ import { Avatar } from '../ui/kit.js';
 import { VIEW, INSET, BOUNDS, LAND, NEIGHBORS, CHANNELS, KM_PER_UNIT, project, unproject } from '../../data/dkmap.js';
 
 const ASPECT = VIEW.w / VIEW.h;
-const LOUPE_ZOOM = 3;
+const LOUPE_ZOOM = 2.6;
 const round4 = (v) => Math.round(v * 1e4) / 1e4;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const hasValue = (v) => !!v && isNum(v.lat) && isNum(v.lon);
@@ -101,7 +101,7 @@ class MapArt extends Component {
       <defs>
         <path id=${id} d=${LAND} fill-rule="evenodd" vector-effect="non-scaling-stroke" />
         <radialGradient id=${uid + '-fg'} cx="0.46" cy="0.52" r="0.62">
-          <stop offset="0.55" stop-color="#fff" />
+          <stop offset="0.62" stop-color="#fff" />
           <stop offset="1" stop-color="#000" />
         </radialGradient>
         <mask id=${uid + '-fade'} maskUnits="userSpaceOnUse" x="0" y="0" width=${VIEW.w} height=${VIEW.h}>
@@ -131,7 +131,8 @@ class MapArt extends Component {
 
 /** Målestok (50 km) i kortets enheder — som HTML, så teksten ikke skaleres med kortet. */
 function ScaleBar({ km = 50 }) {
-  const w = (km / KM_PER_UNIT / VIEW.w) * 100;
+  // beholderen er 40 % af kortets bredde; bjælken er en andel af den
+  const w = (km / KM_PER_UNIT / VIEW.w) * 100 / 0.4;
   return html`<div class="m-map-scale" aria-hidden="true">
     <span class="m-map-scale-bar" style=${{ width: w + '%' }}></span>
     <span class="m-map-scale-label">${km} km</span>

@@ -10,7 +10,8 @@
     "validate": "node tools/validate-questions.mjs",
     "test": "node --test \"tests/unit/*.test.mjs\"",
     "e2e": "node tests/e2e/run.mjs",
-    "vendor": "node tools/build-vendor.mjs"
+    "vendor": "node tools/build-vendor.mjs",
+    "icons": "node tools/build-icons.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.12"

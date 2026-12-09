@@ -47,7 +47,7 @@ function legacyCopy(text) {
 /** Adressen til solo-udgaven ved siden af den nuværende side. */
 export function soloUrl() {
   try {
-    return new URL('solo', location.href).href.replace(/\/solo$/, '/solo');
+    return location.origin + '/solo';
   } catch (e) {
     return '/solo';
   }

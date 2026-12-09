@@ -192,10 +192,13 @@ async function mouseKeyboard(browser, id) {
   if ((await readValue(page)) !== q.max) fail(`${id} mus: træk op gav ikke max`);
   await page.focus('.m-slider-in');
   await page.keyboard.press('Home');
+  await sleep(60);
   if ((await readValue(page)) !== q.min) fail(`${id} tastatur: Home gav ikke min`);
   await page.keyboard.press('ArrowUp');
+  await sleep(60);
   if ((await readValue(page)) !== snapValue(q, q.min + q.step)) fail(`${id} tastatur: ↑ gav ikke min + step`);
   await page.keyboard.press('End');
+  await sleep(60);
   if ((await readValue(page)) !== q.max) fail(`${id} tastatur: End gav ikke max`);
   // knappen med mus: hold nede
   const minus = await center(page, '.m-slider-btn.is-minus');

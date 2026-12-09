@@ -1,12 +1,29 @@
 // Prøveside for fyrværkeri, konfetti og lyd (dev-fx.html).
-// URL-parametre: ?demo=rocket|show1|show2|show3|confetti|confetti3|rain|emoji|peony|ring|willow|crackle|palm|double
-//                ?panel=0 skjuler panelet · ?adaptive=0 fast fuld kvalitet · ?light=0.5 lyslagets opløsning · ?step=60 fast tidsskridt.
-import { createSky, CONFETTI_COLORS, GOLD } from '../fx/fireworks.js';
+// URL-parametre: ?demo=rocket|show1|show2|show3|confetti|confetti3|rain|emoji|<form> (se SHAPES)
+//                ?panel=0 skjuler panelet · ?adaptive=0 fast fuld kvalitet · ?light=0.5 lyslagets opløsning · ?step=60 fast tidsskridt
+//                ?seed=42 fast tilfældighed (sammenlignelige skærmbilleder) · ?next=1 udviklingskopien fireworks.next.js.
 import { sound, SOUND_NAMES } from '../fx/sound.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 if (params.get('panel') === '0') document.body.classList.add('hide-panel');
+
+// Seedet Math.random (mulberry32), så to kørsler med samme frø giver samme fyrværkeri.
+if (params.get('seed')) {
+  let a = (+params.get('seed') || 1) >>> 0;
+  Math.random = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const modUrl = params.get('next') === '1' ? '../fx/fireworks.next.js' : '../fx/fireworks.js';
+import(modUrl).then(start);
+
+function start({ createSky, CONFETTI_COLORS, GOLD, SHAPES }) {
 
 const skyOpts = {};
 if (params.get('light')) skyOpts.lightScale = +params.get('light');   // fast opløsning på lyslaget (0.3–1)
@@ -15,6 +32,7 @@ if (params.get('step')) skyOpts.fixedStep = 1 / +params.get('step'); // fast tid
 const sky = createSky($('#sky'), skyOpts);
 window.__sky = sky;
 window.__sound = sound;
+window.__fxShapes = SHAPES.slice();
 
 // Himlens lydkrog → lydmotoren (med lidt variation, så salver ikke lyder ens)
 sky.onSound = (name, o) => {
@@ -46,8 +64,9 @@ const actions = {
 };
 
 function burst(shape) {
-  const color = shape === 'willow' ? [GOLD] : shape === 'double' ? [rndColor(), '#FFE08F'] : [rndColor()];
-  sky.burst({ x: 0.5, y: 0.38, color, size: 1.2, shape });
+  const color = shape === 'willow' || shape === 'kamuro' ? [GOLD] : shape === 'strobe' ? ['#FFF6E0']
+    : shape === 'double' ? [rndColor(), '#FFE08F'] : [rndColor()];
+  sky.burst({ x: 0.5, y: 0.38, color, size: +$('#size').value || 1.2, shape });
 }
 
 function setShow(n) {
@@ -61,7 +80,15 @@ window.addEventListener('pointerdown', unlock, { capture: true });
 window.addEventListener('keydown', unlock, { capture: true });
 
 document.querySelectorAll('[data-fx]').forEach((b) => b.addEventListener('click', () => actions[b.dataset.fx]()));
-document.querySelectorAll('[data-burst]').forEach((b) => b.addEventListener('click', () => burst(b.dataset.burst)));
+const SHAPE_NAMES = { peony: 'Peony', ring: 'Ring', willow: 'Pil', crackle: 'Knitter', palm: 'Palme', double: 'Dobbeltring',
+  chrys: 'Krysantemum', kamuro: 'Kamuro', strobe: 'Strobe' };
+for (const shape of SHAPES) {
+  const b = document.createElement('button');
+  b.textContent = SHAPE_NAMES[shape] || shape;
+  b.addEventListener('click', () => burst(shape));
+  $('#bursts').appendChild(b);
+}
+$('#size').addEventListener('input', () => { $('#szv').textContent = String($('#size').value).replace('.', ','); });
 document.querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => setShow(+b.dataset.show)));
 
 // Klik på himlen: raket derop
@@ -97,6 +124,8 @@ if (demo) {
   const m = /^show([0-3])$/.exec(demo);
   if (m) setShow(+m[1]);
   else if (demo === 'rocket') sky.rocket({ x: 0.5, y: 0.32, color: '#FF6FCF', size: 1.2, label: $('#name').value });
-  else if (['peony', 'ring', 'willow', 'crackle', 'palm', 'double'].includes(demo)) burst(demo);
+  else if (SHAPES.includes(demo)) burst(demo);
   else if (actions[demo]) actions[demo]();
+}
+window.__fxReady = true;
 }

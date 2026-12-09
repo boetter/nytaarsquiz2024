@@ -326,13 +326,13 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
       ${q.left.map((t, i) => html`<${Tile} key=${'L' + i} side="L" pos=${i} text=${t}
           color=${links[i] !== null || (sel && sel.side === 'L' && sel.pos === i) || (drag && drag.side === 'L' && drag.pos === i) ? PAIR_COLORS[i] : null}
           state=${cx(links[i] !== null && 'is-linked', lit('L', i), sel && sel.side === 'R' && 'is-goal')}
-          maxRem=${1.2} minRem=${0.78} />`)}
+          maxRem=${1.2} minRem=${0.72} />`)}
       ${ro.map((ri, p) => {
         const l = links.indexOf(ri);
         return html`<${Tile} key=${'R' + p} side="R" pos=${p} text=${q.right[ri]}
           color=${l !== -1 ? PAIR_COLORS[l] : drag && drag.over && drag.over.side === 'R' && drag.over.pos === p && drag.side === 'L' ? PAIR_COLORS[drag.pos] : null}
           state=${cx(l !== -1 && 'is-linked', lit('R', p), sel && sel.side === 'L' && 'is-goal')}
-          maxRem=${1.2} minRem=${0.78} />`;
+          maxRem=${1.2} minRem=${0.72} />`;
       })}
       ${geo ? html`<svg class="m-pairs-svg" width=${geo.w} height=${geo.h} viewBox=${`0 0 ${geo.w} ${geo.h}`} aria-hidden="true">
         ${links.map((ri, i) => {

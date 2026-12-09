@@ -24,6 +24,12 @@
   to = "/solo.html"
   status = 200
 
+# Browsere, der spørger blindt efter /favicon.ico, får det lille ikon.
+[[redirects]]
+  from = "/favicon.ico"
+  to = "/img/icon-32.png"
+  status = 200
+
 # Sikkerhed for alle sider. Bemærk: INGEN Permissions-Policy — svarformen
 # "Champagneproppen" bruger DeviceMotion (accelerometer/gyroskop).
 [[headers]]
@@ -31,6 +37,12 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
+
+# Ikoner og delingsbillede: en uges cache.
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
 
 # Skrifter ændrer sig aldrig under et filnavn → lang cache.
 [[headers]]

@@ -62,7 +62,7 @@ export function PodiumScreen({ state, me, mePub, demo }) {
     </div>
     <div class="ph-podium-actions">
       <${Button} variant="paper" size="md" icon="📣" onClick=${() => share(text, demo ? '' : soloUrl())}>Del resultat<//>
-      <a class="k-btn k-btn--ghost k-btn--md ph-solo-link" href="solo.html"><span class="k-btn-icon" aria-hidden="true">🎲</span><span class="k-btn-label">Spil solo</span></a>
+      <a class="k-btn k-btn--ghost k-btn--md ph-solo-link" href="/solo"><span class="k-btn-icon" aria-hidden="true">🎲</span><span class="k-btn-label">Spil solo</span></a>
     </div>
     <p class="ph-foot-line" role="status">${msg || 'Én gang til? Det bestemmer værten.'}</p>
   </section>`;
