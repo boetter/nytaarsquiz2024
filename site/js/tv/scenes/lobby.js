@@ -77,7 +77,7 @@ export function LobbyScene({ st, tv }) {
           ? players.map((p, i) => html`<${PlaceCard} key=${p.pid} p=${p} i=${i} size=${size} onClick=${() => tv.open({ kind: 'kick', pid: p.pid, name: p.name })} />`)
           : html`<div class="tv-guests-empty">
               <span class="tv-guests-empty-icon" aria-hidden="true">📱</span>
-              <span>${rt.online ? 'Ingen endnu. Scan koden – så popper I op her.' : 'Værten styrer showet i aften.'}</span>
+              <span>${rt.online ? 'Scan koden – eller start uden mobiler.' : 'Værten styrer showet i aften.'}</span>
             </div>`}
       </div>
       ${n <= 18 ? html`<${ToastLine} text=${line} class="tv-lobby-toast" />` : null}
@@ -99,9 +99,11 @@ export function LobbyScene({ st, tv }) {
         <span>Kategorier · ${cats.length}/${CATEGORIES.length}</span>
       </button>
       <div class="tv-lobby-small">
-        <button type="button" class=${cx('tv-link', !tv.unlocked && !tv.muted && 'is-hint')} onClick=${() => tv.toggleMute()}>${tv.muted ? '🔇 Lyd fra' : tv.unlocked ? '🔈 Lyd til' : '🔈 Klik for lyd'}</button>
-        <button type="button" class="tv-link" onClick=${() => tv.fullscreen()}>⛶ Fuld skærm</button>
-        ${rt.online ? html`<button type="button" class="tv-link" onClick=${() => tv.open({ kind: 'remote' })}>📱 Fjernbetjening</button>` : null}
+        <button type="button" class=${cx('tv-ghost', !tv.unlocked && !tv.muted && 'is-hint')} onClick=${() => tv.toggleMute()} title="Lyd (M)">
+          <span class="tv-ghost-icon" aria-hidden="true">${tv.muted ? '🔇' : '🔈'}</span>${tv.muted ? 'Lyd fra' : tv.unlocked ? null : 'Klik for lyd'}
+        </button>
+        <button type="button" class="tv-ghost" onClick=${() => tv.fullscreen()} title="Fuld skærm (F)"><span class="tv-ghost-icon" aria-hidden="true">⛶</span>Fuld skærm</button>
+        ${rt.online ? html`<button type="button" class="tv-ghost" onClick=${() => tv.open({ kind: 'remote' })}><span class="tv-ghost-icon" aria-hidden="true">📱</span>Fjernbetjening</button>` : null}
       </div>
       <div class="tv-start">
         <${Button} variant="gold" size="lg" icon=${n ? '🎆' : '🎙️'} class="tv-start-btn" onClick=${() => tv.command('start')}>

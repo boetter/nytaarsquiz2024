@@ -41,7 +41,7 @@ export const LINES = {
       '{navn} er her allerede. Resten leder vist efter opladeren.',
       '{navn} var først. Det tæller ikke, men det er noteret.',
       'Velkommen, {navn}. Gør dig godt tilpas, de andre kommer nok.',
-      '{antal} er klar. Der er plads til flere ved bordet.',
+      '{navn} er klar. Der er plads til flere ved bordet.',
       '{navn} har fundet mobilen. Imponerende for en nytårsaften.',
       'Så er vi i gang med at samle holdet. {navn} er med!',
     ],

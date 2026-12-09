@@ -3,19 +3,20 @@ import { html, useMemo } from '../../vendor/preact-htm.js';
 import { cx, colorVar } from '../../lib/util.js';
 import { ConfettiBits } from '../../ui/kit.js';
 import { toast } from '../../game/lines.js';
+import { MECHANICS } from '../../mechanics/index.js';
 import { useSince, stepOf, useOnStep, ToastLine } from '../ui.js';
 
 const RULES = [
   { icon: '📱', color: 'cyan', title: 'Svar på mobilen', text: 'Hurtigt giver mest – men rigtigt giver flest.' },
-  { icon: '🎛️', color: 'pink', title: 'Hver svarform har sit trick', text: 'Swipe, træk, drej, ryst – og peg på Danmarkskortet.' },
+  { fan: ['pop', 'swipe', 'slider', 'map', 'letters'], color: 'pink', title: 'Hver svarform har sit trick', text: 'Swipe, træk, drej, ryst – og peg på Danmarkskortet.' },
   { icon: '🃏', color: 'violet', title: 'Én joker hver', text: 'Dobbelt op i en hel runde. Vælg den med omhu.' },
 ];
 const RULES_LOCAL = [
   { icon: '📣', color: 'cyan', title: 'Svar i flok', text: 'Råb svaret højt – den hurtigste får æren.' },
-  { icon: '🎛️', color: 'pink', title: 'Ni slags spørgsmål', text: 'Kort, tal, rækkefølger, årshjulet og meget mere.' },
+  { fan: ['mc', 'order', 'wheel', 'map', 'slider'], color: 'pink', title: 'Ni slags spørgsmål', text: 'Kort, tal, rækkefølger, årshjulet og meget mere.' },
   { icon: '⭐', color: 'violet', title: 'Facit på skærmen', text: 'Værten trykker videre, når I er klar.' },
 ];
-const MARKS = [500, 1500, 2500, 4600];
+const MARKS = [600, 2400, 4200, 6000];
 
 export function IntroScene({ st, tv }) {
   const el = useSince(tv.now, st.at, 120);
@@ -34,7 +35,9 @@ export function IntroScene({ st, tv }) {
     <div class="tv-rules">
       ${rules.map((r, i) => html`<div key=${i} class=${cx('tv-rule', step >= i && 'is-in')} style=${{ '--rc': colorVar(r.color), '--i': i }}>
         <span class="tv-rule-no">${i + 1}</span>
-        <span class="tv-rule-icon" aria-hidden="true">${r.icon}</span>
+        ${r.fan
+          ? html`<span class="tv-rule-icon tv-rule-icon--fan" aria-hidden="true">${r.fan.map((t, k) => html`<span key=${t} class="tv-fan" style=${{ '--k': k - (r.fan.length - 1) / 2 }}>${MECHANICS[t] ? MECHANICS[t].icon : ''}</span>`)}</span>`
+          : html`<span class="tv-rule-icon" aria-hidden="true">${r.icon}</span>`}
         <h2 class="tv-rule-title">${r.title}</h2>
         <p class="tv-rule-text">${r.text}</p>
       </div>`)}

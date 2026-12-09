@@ -94,7 +94,7 @@ export function SoloEnd({ me, score, right, of, length, record, best, onAgain, d
       <span class="so-score-unit">point</span>
     </div>
     ${record
-      ? html`<${Stamp} tone="gold" size="lg" tilt=${-6}>Ny personlig rekord!<//>`
+      ? html`<${Stamp} tone="gold" size="md" tilt=${-5} class="so-record">Ny personlig rekord!<//>`
       : best ? html`<p class="so-best">Din rekord i ${l.label}: <b>${num(best)}</b></p>` : null}
     <div class="so-stats">
       <div class="so-stat"><b>${num(right)}<small>/${num(of)}</small></b><span>rigtige</span></div>
@@ -103,10 +103,8 @@ export function SoloEnd({ me, score, right, of, length, record, best, onAgain, d
     <p class="ph-final-line">${verdict}</p>
     <div class="so-end-actions">
       <${Button} variant="gold" size="lg" block icon="🔁" onClick=${onAgain}>Spil igen<//>
-      <div class="so-end-row">
-        <${Button} variant="paper" size="md" icon="📣" class="so-grow" onClick=${() => share(text, demo ? '' : location.origin + '/solo')}>Del resultat<//>
-        <a class="k-btn k-btn--ghost k-btn--md so-grow" href="/"><span class="k-btn-label">Til forsiden</span></a>
-      </div>
+      <${Button} variant="paper" size="md" block icon="📣" onClick=${() => share(text, demo ? '' : location.origin + '/solo')}>Del resultat<//>
+      <a href="/" class="so-home so-home--end">Til forsiden</a>
     </div>
     <p class="ph-foot-line" role="status">${msg || 'Endnu sjovere med familien: start showet på storskærmen.'}</p>
   </section>`;

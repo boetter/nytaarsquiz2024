@@ -948,7 +948,7 @@
 .ph-gap { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-style: italic; font-weight: 700; font-size: 1.2rem; text-align: center; color: var(--snow); text-wrap: balance; }
 .ph-strips { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.4rem; }
 .ph-scores:not(.is-solo) { justify-content: center; }
-.ph-scores > .k-timebar { position: absolute; top: 0.9rem; left: 1.1rem; right: 1.1rem; }
+.ph-scores:not(.is-solo) > .k-timebar { position: absolute; top: 0.9rem; left: 1.1rem; right: 1.1rem; }
 .ph-scores > .ph-kicker { text-align: center; }
 .ph-strip {
   display: flex;

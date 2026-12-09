@@ -78,9 +78,49 @@ export function buildDemo(P, o) {
     sim.setInputs(me, { ans: { step: st.ask.step, value, t: Math.max(0, Math.round(sim.now() - st.ask.startsAt)) } });
   };
 
+  // "Mig" spiller med, mens der spoles frem (så jeg har point, stime og placering), og holder
+  // op, når målfasen er nået (dér bestemmer `answered`, om jeg har svaret/stemt/satset).
+  const stopPhase = phase === 'reveal' && answered ? 'reveal' : phase === 'reveal' ? 'ask' : phase;
+  const isStop = (st) => {
+    if (st.phase !== stopPhase) return false;
+    if (st.phase === 'ask' || st.phase === 'reveal') {
+      const q = st.ask && questionById(st.ask.id);
+      if (type && (!q || q.type !== type)) return false;
+      if (final !== undefined && !!(st.round && st.round.final) !== final) return false;
+    }
+    return true;
+  };
+  let botOn = true;
+  let busy = false;
+  const off = sim.engine.subscribe(() => {
+    if (!botOn || busy) return;
+    const st = sim.engine.public();
+    if (isStop(st)) {
+      botOn = false;
+      return;
+    }
+    const mine = (sim.docs()[me] || { in: {} }).in;
+    busy = true;
+    try {
+      if (st.phase === 'ask' && st.ask && !(mine.ans && mine.ans.step === st.ask.step)) {
+        const q = questionById(st.ask.id);
+        if (q) {
+          const T = st.ask.endsAt - st.ask.startsAt;
+          sim.setInputs(me, { ans: { step: st.ask.step, value: botValue(q, rnd() < 0.7, rnd), t: Math.round(T * (0.2 + rnd() * 0.45)) } });
+        }
+      } else if (st.phase === 'vote' && st.vote && !st.vote.winner && !(mine.vote && mine.vote.step === st.vote.step)) {
+        sim.setInputs(me, { vote: { step: st.vote.step, cat: st.vote.options[Math.floor(rnd() * st.vote.options.length)] } });
+      } else if (st.phase === 'wager' && st.wager && !(mine.wager && mine.wager.step === st.wager.step)) {
+        sim.setInputs(me, { wager: { step: st.wager.step, amount: Math.round((st.wager.max[me] || 500) * 0.5) } });
+      }
+    } finally {
+      busy = false;
+    }
+  });
+
   if (phase === 'ask' || phase === 'reveal') {
     const base = { phase: 'ask', type, final };
-    if (answered) {
+    if (answered && phase === 'ask') {
       // Svar lidt inde i spørgsmålet, så spillet er "rigtigt" (point, placering, stime).
       const st = sim.advanceTo(Object.assign({}, base, { offset: 1800 + Math.round(rnd() * 2500) }));
       answerAsk(st);
@@ -113,8 +153,8 @@ export function buildDemo(P, o) {
 
   // rank=n: vis spillet fra den spiller, der står som nr. n (til skærmbilleder af placeringer).
   let mePid = me;
-  const defRank = { scores: 3, wager: 2, awards: 4, podium: 2 }[phase] || 0;
-  const rank = Math.round(num(P.get('rank'), defRank));
+  off();
+  const rank = Math.round(num(P.get('rank'), 0));
   if (rank > 0) {
     const pl = sim.engine.public().players;
     if (pl[rank - 1]) mePid = pl[rank - 1].pid;

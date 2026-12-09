@@ -108,6 +108,8 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
 .so-end-row { display: flex; gap: 0.5rem; }
 .so-grow { flex: 1 1 0; text-decoration: none; }
 .so-end .ph-foot-line { margin-top: 0; }
+.so-home--end { align-self: center; }
+.so-record { font-size: 1.35rem; }
 
 @media (max-height: 700px) {
   .so-start { gap: 0.6rem; }

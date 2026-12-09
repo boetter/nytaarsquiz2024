@@ -408,12 +408,21 @@ kbd {
 .tv-len.is-on .tv-len-name { color: var(--paper-ink); }
 .tv-catsbtn {
   display: inline-flex; align-items: center; gap: 0.6rem;
-  padding: 0.7rem 1rem;
+  height: 4.1rem; padding: 0 1rem;
   border: 0.14rem dashed var(--ink-4); border-radius: var(--r-md);
   color: var(--mist); font-weight: 700; font-size: 1.15rem; white-space: nowrap;
 }
 .tv-catsbtn-emojis { font-size: 1.2rem; letter-spacing: 0.1em; }
-.tv-lobby-small { display: flex; flex-direction: column; gap: 0.1rem; margin-left: auto; }
+.tv-lobby-small { display: flex; gap: 0.5rem; margin-left: auto; }
+.tv-ghost {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  height: 4.1rem; padding: 0 1rem;
+  border: 0.14rem solid var(--ink-4); border-radius: var(--r-md);
+  color: var(--mist); font-weight: 800; font-size: 1.2rem; white-space: nowrap;
+}
+.tv-ghost:hover { background: var(--ink-2); color: var(--snow); }
+.tv-ghost-icon { font-size: 1.5rem; line-height: 1; }
+.tv-ghost.is-hint { color: var(--paper-ink); background: var(--gold); border-color: var(--paper-ink); box-shadow: var(--pop-1); }
 .tv-link { color: var(--fog); font-weight: 700; font-size: 1.1rem; text-align: left; padding: 0.1rem 0.2rem; white-space: nowrap; }
 .tv-link:hover { color: var(--snow); }
 .tv-link.is-hint { color: var(--gold); }
@@ -424,11 +433,11 @@ kbd {
 /* ==========================================================================
    INTRO
    ========================================================================== */
-.tv-intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 3.4rem 3rem 2.8rem; gap: 2.6rem; }
+.tv-intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 3rem 3rem; gap: 3rem; }
 .tv-rules { position: relative; z-index: 2; display: flex; gap: 2.2rem; perspective: 120rem; }
 .tv-rule {
   position: relative;
-  width: 26.5rem; height: 25rem;
+  width: 27rem; height: 28.5rem;
   display: flex; flex-direction: column; align-items: center; text-align: center;
   padding: 2.4rem 1.8rem 1.8rem;
   background: var(--paper); color: var(--paper-ink);
@@ -457,6 +466,10 @@ kbd {
   border: 0.2rem solid var(--paper-ink);
   font-size: 4.6rem; line-height: 1;
 }
+.tv-rule-icon--fan { position: relative; font-size: 3rem; }
+.tv-fan { position: absolute; left: 50%; top: 50%; width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; display: flex; align-items: center; justify-content: center;
+  background: var(--paper); border: 0.14rem solid var(--paper-ink); border-radius: 50%; box-shadow: var(--pop-1);
+  font-size: 1.9rem; transform: rotate(calc(var(--k) * 26deg)) translateY(-1.7rem) rotate(calc(var(--k) * -14deg)); }
 .tv-rule-title { margin-top: 1.6rem; font-family: var(--font-display); font-variation-settings: var(--display-vars); font-style: italic; font-weight: 900; font-size: 2.4rem; line-height: 1.05; }
 .tv-rule-text { margin-top: 0.8rem; font-weight: 600; font-size: 1.55rem; line-height: 1.3; color: var(--paper-mute); }
 .tv-intro-go { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; opacity: 0; transform: translateY(1rem) scale(0.9); transition: opacity var(--d-med), transform var(--d-slow) var(--ease-spring); }
