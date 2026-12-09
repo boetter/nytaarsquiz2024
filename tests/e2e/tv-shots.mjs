@@ -4,6 +4,8 @@
 //
 //   node tests/e2e/tv-shots.mjs [--base http://localhost:8121] [--out <mappe>] [--only reveal] [--quick]
 //
+// Serveren er --base, ellers BASE_URL (som resten af tests/e2e), ellers port 8121. Billederne
+// lægges i tests/e2e/out/tv-shots (ikke i git), medmindre --out peger et andet sted hen.
 // Starter selv tools/dev-server.mjs på porten i --base, hvis der ikke svarer noget.
 // Exit-kode 1, hvis en side logger fejl/advarsler eller en scene ikke kan vises.
 // ============================================================================
@@ -22,8 +24,8 @@ const opt = (name, d) => {
   const i = args.indexOf(name);
   return i === -1 ? d : args[i + 1];
 };
-const BASE = opt('--base', 'http://localhost:8121');
-const OUT = opt('--out', '/tmp/claude-0/s/286303600373/scratchpad/shots/d1');
+const BASE = opt('--base', process.env.BASE_URL || 'http://localhost:8121').replace(/\/$/, '');
+const OUT = opt('--out', path.join(ROOT, 'tests', 'e2e', 'out', 'tv-shots'));
 const ONLY = opt('--only', '');
 const QUICK = args.includes('--quick');
 fs.mkdirSync(OUT, { recursive: true });
