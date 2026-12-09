@@ -361,7 +361,9 @@
 .m-order-board.is-stage .m-order-head { height: 2.9rem; }
 .m-order-board.is-stage .m-order-plate { height: 1.2rem; padding: 0; }
 .m-order-board.is-stage .m-order-plate::before { top: 0.4rem; }
-.m-order-board.is-stage .m-order-ring { padding-top: 0.55rem; padding-bottom: 0.55rem; }
+.m-order-board.is-stage .m-order-ring { padding-top: 0.45rem; padding-bottom: 0.5rem; }
+.m-order-board.is-stage.is-long .m-order-tower { width: 64rem; }
+.m-order-board.is-long .m-order-stack { --wt: 76%; }
 .m-order-side {
   position: absolute;
   height: calc(100% / var(--n));
@@ -523,3 +525,11 @@
 .m-order-missing { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 1.4rem; color: var(--fog); font-weight: 700; font-size: 1.2rem; }
 .m-order-missing > span { margin-right: 0.3rem; }
 .m-order-missing .k-avatar { opacity: 0.6; filter: grayscale(0.6); }
+
+/* Mindre bevægelse: ingen vajen, hop eller fjedre */
+@media (prefers-reduced-motion: reduce) {
+  .m-order-flag.is-wave .m-order-flag-cloth,
+  .m-order-board.is-final .m-order-slot .m-order-ring,
+  .m-order-slot.is-set .m-order-ring { animation: none; }
+  .m-order-slot { transition-duration: 1ms; }
+}

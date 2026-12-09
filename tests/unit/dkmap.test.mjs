@@ -105,6 +105,16 @@ describe('dkmap: byer lander på kortet og på land', () => {
       assert.ok(land || km < 2.5, `${name} ligger ${km.toFixed(1)} km ude i vandet`);
     });
   }
+  test('Bornholm-rammen dækker ingen andre danske øer (Læsø, Anholt, Hesselø …)', () => {
+    for (const r of LAND_RINGS) {
+      const inside = r.filter(([x, y]) => inInset(x, y)).length;
+      const bornholmish = r.every(([x, y]) => inInset(x, y));
+      assert.ok(inside === 0 || bornholmish, 'en ring stikker ind i Bornholm-rammen');
+    }
+  });
+  test('Bornholm-rammen er stor nok at ramme (≥ 56 px på et 207 px bredt kort)', () => {
+    assert.ok((INSET.w / VIEW.w) * 207 >= 50 && (INSET.h / VIEW.w) * 207 >= 56);
+  });
   test('Rønne ligger i Bornholm-rammen, København ikke', () => {
     const r = project(55.101, 14.706);
     const k = project(55.676, 12.568);
@@ -116,7 +126,13 @@ describe('dkmap: byer lander på kortet og på land', () => {
 describe('dkmap: project/unproject', () => {
   test('rundtur < 1e-6 for byerne og et gitter over hovedkortet og Bornholm', () => {
     const pts = CITIES.map(([, lat, lon]) => [lat, lon]);
-    for (let lat = 54.5; lat <= 57.8; lat += 0.13) for (let lon = 7.95; lon <= 12.3; lon += 0.17) pts.push([lat, lon]);
+    // hovedkortet — undtagen det stykke Kattegat/Vestsverige, som Bornholm-rammen dækker
+    for (let lat = 54.5; lat <= 57.8; lat += 0.13) {
+      for (let lon = 7.95; lon <= 12.9; lon += 0.17) {
+        const p = project(lat, lon);
+        if (!inInset(p.x, p.y)) pts.push([lat, lon]);
+      }
+    }
     for (let lat = 54.97; lat <= 55.34; lat += 0.03) for (let lon = 14.62; lon <= 15.24; lon += 0.04) pts.push([lat, lon]);
     for (const [lat, lon] of pts) {
       const p = project(lat, lon);

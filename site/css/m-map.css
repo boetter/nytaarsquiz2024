@@ -5,7 +5,7 @@
 
 /* ---------- Kortet (fælles) --------------------------------------------- */
 .m-map-box {
-  --m-ink-w: 1.5px;          /* blækstreg om landet (skærm-px, skalerer ikke med kortet) */
+  --m-ink-w: 1.1px;          /* blækstreg om landet (skærm-px, skalerer ikke med kortet) */
   position: relative;
   flex: 0 0 auto;
   user-select: none;
@@ -29,16 +29,16 @@
 .m-map-land { fill: var(--paper); stroke: var(--paper-ink); stroke-width: var(--m-ink-w); stroke-linejoin: round; }
 .m-map-ch { fill: var(--ink-1); stroke: var(--paper-ink); stroke-width: var(--m-ink-w); stroke-linejoin: round; }
 
-/* Målestok — nederst til venstre */
+/* Målestok — nederst til højre over Østersøen */
 .m-map-scale {
   position: absolute;
   z-index: 2;
-  left: 3.5%;
-  bottom: 2.2%;
+  right: 1.5%;
+  bottom: 1.2%;
   width: 40%;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 0.15rem;
   pointer-events: none;
 }
@@ -144,11 +144,16 @@
 .m-map-in.is-locked .m-map-pin-head { background: radial-gradient(circle at 34% 32%, var(--paper) 0 13%, transparent 15%), var(--gold); }
 
 .m-map-hint {
+  /* nederst til venstre — over Tyskland/Vadehavet, aldrig over dansk land */
   position: absolute;
   z-index: 3;
-  left: 2.5%;
-  top: 0.8%;
-  max-width: 37%;
+  left: 1.5%;
+  bottom: 1.2%;
+  max-width: 40%;
+  pointer-events: none;
+}
+.m-map-hint-in {
+  display: block;
   padding: 0.25rem 0.55rem 0.3rem;
   background: var(--paper);
   color: var(--paper-ink);
@@ -158,14 +163,8 @@
   font-weight: 700;
   font-size: 0.8rem;
   line-height: 1.12;
-  transform: rotate(-1.2deg);
-  pointer-events: none;
-  transition: opacity var(--d-med), transform var(--d-med) var(--ease-spring);
-  animation: k-pop-in var(--d-slow) var(--ease-spring) both;
+  animation: k-pop-in var(--d-slow) var(--ease-spring) 300ms both;
 }
-.m-map-in.has-pin .m-map-hint { background: var(--paper-2); }
-.m-map-in.is-dragging .m-map-hint,
-.m-map-in.is-locked .m-map-hint { opacity: 0; transform: rotate(-1.2deg) scale(0.9); }
 
 /* Luppen: forstørret udsnit med sigtekorn over fingeren */
 .m-map-loupe {
@@ -190,7 +189,7 @@
 }
 .m-map-loupe.is-on { opacity: 1; visibility: visible; transition: opacity 90ms var(--ease-out); }
 .m-map-lens { position: absolute; left: 0; top: 0; will-change: transform; }
-.m-map-svg--lens { --m-ink-w: 2px; }
+.m-map-svg--lens { --m-ink-w: 1.6px; }
 .m-map-cross { position: absolute; inset: 0; pointer-events: none; }
 .m-map-cross::before, .m-map-cross::after {
   content: '';
@@ -223,14 +222,14 @@
   align-items: center;
   justify-content: center;
 }
-.m-map-box--tv { --m-ink-w: 0.13rem; }
+.m-map-box--tv { --m-ink-w: 0.1rem; }
 .m-map-box--tv .m-map-scale-label { font-size: 1.15rem; }
 .m-map-box--tv .m-map-scale-bar { height: 0.55rem; border-width: 0.16rem; }
 .m-map-tv .m-map-svg { animation: k-pop-in var(--d-slow) var(--ease-spring) both; }
 
 /* Stage: kortet i midten, regel-kort til højre */
-.m-map-tv--stage .m-map-side { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 21rem; }
-.m-map-side { display: flex; flex-direction: column; gap: 1.2rem; justify-content: center; min-width: 0; }
+.m-map-tv--stage .m-map-side { position: absolute; z-index: 70; right: 0; top: 50%; transform: translateY(-50%); width: 21rem; }
+.m-map-side { position: relative; z-index: 70; display: flex; flex-direction: column; gap: 1.2rem; justify-content: center; min-width: 0; }
 .m-map-ask {
   display: flex;
   align-items: center;
@@ -241,7 +240,6 @@
   border: 0.2rem solid var(--paper-ink);
   border-radius: var(--r-lg);
   box-shadow: var(--pop-3);
-  transform: rotate(-1.2deg);
   animation: k-pop-in var(--d-slow) var(--ease-spring) 200ms both;
 }
 .m-map-ask-icon { font-size: 2.6rem; line-height: 1; }
@@ -293,6 +291,7 @@
 
 /* ---------- TV: afsløringen ------------------------------------------ */
 .m-map-tv--reveal .m-map-side { flex: 0 0 38rem; padding-right: 0.5rem; }
+.m-map-tv--reveal .m-map-tv-mapwrap { padding-top: 2.6rem; }
 .m-map-ov { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .m-map-r0 {
   fill: var(--gold-glow);
@@ -395,10 +394,17 @@
 }
 .m-map-facit-label {
   position: absolute;
-  left: 1.3rem;
-  bottom: 0.7rem;
-  max-width: 19rem;
+  left: 1.2rem;
+  bottom: 0.6rem;
   width: max-content;
+  max-width: 19rem;
+  transform: rotate(-2deg);
+  transform-origin: 0 100%;
+}
+.m-map-facit-label.is-l { left: auto; right: 1.2rem; transform: rotate(2deg); transform-origin: 100% 100%; }
+.m-map-facit-label.is-down { bottom: auto; top: 0.6rem; }
+.m-map-facit-label-in {
+  display: block;
   padding: 0.25rem 0.8rem 0.35rem;
   background: var(--gold);
   color: var(--paper-ink);
@@ -410,27 +416,15 @@
   font-weight: 800;
   font-size: 1.9rem;
   line-height: 1.05;
-  transform: rotate(-2deg);
-  transform-origin: 0 100%;
   animation: k-pop-in 520ms var(--ease-spring) 120ms both;
 }
-.m-map-facit-label.is-l { left: auto; right: 1.3rem; transform: rotate(2deg); transform-origin: 100% 100%; }
 .m-map-facit.is-mini .m-map-facit-dot { left: -0.45rem; top: -0.45rem; width: 0.9rem; height: 0.9rem; border-width: 0.14rem; animation: none; }
 
-/* Mærkater ved nærmeste/fjerneste nål */
-.m-map-tag {
-  position: absolute;
-  z-index: 55;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
+/* Mærkater ved nærmeste/fjerneste nål (klemmes ind i kortfeltet af Tag) */
+.m-map-tag { position: absolute; z-index: 55; width: 0; height: 0; pointer-events: none; }
+.m-map-tag-pos { position: absolute; left: 0; top: 0.5rem; width: max-content; max-width: 27rem; }
 .m-map-tag-text {
-  position: absolute;
-  left: 0;
-  top: 0.45rem;
-  width: max-content;
-  max-width: 24rem;
+  display: block;
   padding: 0.2rem 0.65rem 0.28rem;
   background: var(--paper);
   color: var(--paper-ink);
@@ -439,38 +433,39 @@
   box-shadow: var(--pop-1);
   font-weight: 800;
   font-size: 1.35rem;
-  line-height: 1.1;
-  transform: translateX(-50%);
+  line-height: 1.12;
   animation: k-pop-in 420ms var(--ease-spring) 380ms both;
 }
 .m-map-tag--best .m-map-tag-text { background: var(--gold-2); }
 .m-map-tag--worst .m-map-tag-text { animation-delay: 560ms; }
-.m-map-tag.is-r .m-map-tag-text { transform: translateX(calc(-100% + 1.2rem)); }
-.m-map-tag.is-l .m-map-tag-text { transform: translateX(-1.2rem); }
-.m-map-tag.is-up .m-map-tag-text { top: auto; bottom: 4.2rem; }
 
-/* Byerne til orientering (først efter facit) */
-.m-map-city { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; animation: k-pop-in 380ms var(--ease-spring) both; }
+/* Byerne til orientering (først efter facit): blæk på papir, med papir-kant, så kysten ikke krydser teksten */
+.m-map-city { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; animation: k-rise-in 380ms var(--ease-out) both; }
 .m-map-city-dot {
   position: absolute;
-  left: -0.26rem;
-  top: -0.26rem;
-  width: 0.52rem;
-  height: 0.52rem;
+  left: -0.27rem;
+  top: -0.27rem;
+  width: 0.54rem;
+  height: 0.54rem;
   border-radius: 50%;
   background: var(--paper-ink);
+  box-shadow: 0 0 0 0.12rem var(--paper);
 }
 .m-map-city-name {
   position: absolute;
+  top: -0.72rem;
   left: 0.55rem;
-  top: -0.78rem;
   width: max-content;
   font-weight: 700;
   font-size: 1.15rem;
-  color: var(--paper-mute);
-  line-height: 1.3;
+  line-height: 1.25;
+  color: var(--paper-ink);
+  text-shadow: 0.07rem 0 0 var(--paper), -0.07rem 0 0 var(--paper), 0 0.07rem 0 var(--paper), 0 -0.07rem 0 var(--paper),
+    0.07rem 0.07rem 0 var(--paper), -0.07rem -0.07rem 0 var(--paper), 0.07rem -0.07rem 0 var(--paper), -0.07rem 0.07rem 0 var(--paper);
 }
 .m-map-city.is-l .m-map-city-name { left: auto; right: 0.55rem; }
+.m-map-city.is-u .m-map-city-name { left: 0; top: -1.85rem; transform: translateX(-50%); }
+.m-map-city.is-d .m-map-city-name { left: 0; top: 0.35rem; transform: translateX(-50%); }
 
 /* Sidepanelet */
 .m-map-answer, .m-map-rank, .m-map-full, .m-map-missing {
@@ -540,7 +535,7 @@
   height: 12.5rem;
 }
 .m-map-mine-wrap { flex: 0 0 46%; min-width: 0; display: flex; align-items: center; justify-content: center; }
-.m-map-box--mine { --m-ink-w: 1px; }
+.m-map-box--mine { --m-ink-w: 0.8px; }
 .m-map-box--mine .m-map-pin-head { width: 1rem; height: 1rem; margin-left: -0.5rem; top: -1.75rem; left: 0.3rem; }
 .m-map-box--mine .m-map-pin-needle { height: 1.2rem; }
 .m-map-box--mine .m-map-line.is-mine { stroke: var(--c-red); stroke-width: 2px; stroke-dasharray: 4 3; animation: none; }

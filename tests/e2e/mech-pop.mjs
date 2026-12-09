@@ -257,7 +257,7 @@ console.log('Alle visninger uden konsolfejl');
   }
   views.push(['view=mine&m=pop&q=x-sport-04&ans=none', 375, 667, true]);
   views.push(['view=tv-ask&m=pop&q=long&players=0&t=12', 1920, 1080, false]);
-  views.push(['view=tv-ask&m=pop&q=x-sport-04&players=0&t=3', 1280, 720, false]);
+  views.push(['view=tv-ask&m=pop&q=x-sport-04&players=0&t=6', 1280, 720, false]);
   for (const n of [0, 1, 8, 30]) views.push([`view=tv-reveal&m=pop&q=x-sport-04&players=${n}&fact=auto`, 1920, 1080, false]);
   views.push(['view=tv-reveal&m=pop&q=long&players=30&fact=auto', 1280, 720, false]);
   views.push(['view=phone&m=pop&q=x-sport-04&t=3', 844, 390, true]);

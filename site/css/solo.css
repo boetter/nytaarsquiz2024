@@ -1,0 +1,118 @@
+/* ==========================================================================
+   solo.css — solo-udgaven: mobilens visninger i en centreret kolonne (højst 30rem)
+   på nattehimlen. Start- og slutskærm (.so-). Resten er phone.css.
+   ========================================================================== */
+
+html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
+.so-col.k-phone-root { max-width: 30rem; margin: 0 auto; }
+/* Bred skærm: kolonnen står som et papirark på himlen, med lidt luft om sig. */
+@media (min-width: 40rem) {
+  html.is-solo body { display: flex; justify-content: center; }
+  .so-col.k-phone-root {
+    width: 30rem;
+    height: calc(100vh - 2.4rem);
+    height: calc(100dvh - 2.4rem);
+    margin: 1.2rem auto;
+    border: 0.14rem solid var(--ink-4);
+    border-radius: var(--r-xl);
+    background: radial-gradient(ellipse 120% 70% at 50% 0%, var(--ink-2) 0%, var(--ink-1) 70%);
+    box-shadow: 0 0 0 0.5rem var(--ink-0), 0 1.2rem 0 var(--shadow-ink);
+  }
+  .so-col .ph-toast { position: absolute; }
+}
+
+/* ---------- Start ---------------------------------------------------------- */
+.so-start { gap: 0.85rem; }
+.so-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.35rem; }
+.so-badge {
+  padding: 0.15rem 0.8rem;
+  background: var(--c-cyan);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-pill);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+}
+.so-title { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-weight: 900; font-size: 2.4rem; line-height: 1; }
+.so-title em { font-style: italic; color: var(--gold); text-shadow: 0 0 1.2rem var(--gold-glow); }
+.so-head .ph-sub { font-size: 0.98rem; max-width: 20em; }
+.so-who { display: flex; align-items: flex-end; gap: 0.8rem; }
+.so-who-av { flex: 0 0 auto; }
+.so-who-name { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.so-avs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.3rem; }
+.so-avs .ph-av { min-height: 2.3rem; font-size: 1.25rem; }
+.so-lens { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+.so-len {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.55rem 0.8rem;
+  background: var(--ink-2);
+  color: var(--snow);
+  border: 0.14rem solid var(--ink-4);
+  border-radius: var(--r-md);
+  text-align: left;
+  transition: transform var(--d-fast) var(--ease-spring);
+}
+.so-len b { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-weight: 900; font-size: 1.25rem; line-height: 1.05; }
+.so-len span { font-weight: 700; font-size: 0.82rem; color: var(--mist); }
+.so-len small { font-weight: 600; font-size: 0.75rem; color: var(--fog); }
+.so-len.is-on { background: var(--paper); color: var(--paper-ink); border: var(--stroke) solid var(--paper-ink); box-shadow: 0 0 0 0.18rem var(--gold), var(--pop-1); transform: rotate(-0.8deg); }
+.so-len.is-on span, .so-len.is-on small { color: var(--paper-mute); }
+.so-go { margin-top: auto; display: flex; flex-direction: column; gap: 0.6rem; }
+.so-links { display: flex; justify-content: space-between; align-items: center; }
+.so-mute, .so-home { min-height: 2.6rem; display: inline-flex; align-items: center; padding: 0 0.4rem; font-weight: 700; font-size: 0.9rem; color: var(--mist); text-decoration: none; }
+.so-home { color: var(--gold); }
+
+/* ---------- Slut ------------------------------------------------------------ */
+.so-end { align-items: center; text-align: center; justify-content: center; gap: 0.8rem; }
+.so-score { display: flex; flex-direction: column; align-items: center; }
+.so-score-num {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 4.8rem;
+  line-height: 0.95;
+  color: var(--gold);
+  text-shadow: 0 0.06em 0 var(--ink-0), 0 0 1.6rem var(--gold-glow);
+  font-variant-numeric: tabular-nums;
+  animation: k-pop-in var(--d-slow) var(--ease-spring) both;
+}
+.so-score-unit { font-weight: 800; font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mist); }
+.so-best { font-weight: 700; color: var(--mist); }
+.so-best b { color: var(--snow); }
+.so-stats { width: 100%; display: flex; gap: 0.6rem; }
+.so-stat {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.7rem 0.5rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-lg);
+  box-shadow: var(--pop-2);
+}
+.so-stat:nth-child(2) { transform: rotate(1deg); }
+.so-stat b { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-weight: 900; font-size: 1.9rem; line-height: 1; }
+.so-stat b small { font-size: 0.55em; color: var(--paper-mute); }
+.so-stat span { font-weight: 700; font-size: 0.82rem; color: var(--paper-mute); }
+.so-end-actions { width: 100%; display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.4rem; }
+.so-end-row { display: flex; gap: 0.5rem; }
+.so-grow { flex: 1 1 0; text-decoration: none; }
+.so-end .ph-foot-line { margin-top: 0; }
+
+@media (max-height: 700px) {
+  .so-start { gap: 0.6rem; }
+  .so-title { font-size: 2rem; }
+  .so-head .ph-sub { display: none; }
+  .so-who .k-avatar--lg { --sz: 2.8rem; }
+  .so-score-num { font-size: 4rem; }
+}

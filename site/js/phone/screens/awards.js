@@ -26,7 +26,7 @@ export function AwardsScreen({ state, me }) {
       <span class="ph-rosette" aria-hidden="true"><span>${a.emoji}</span></span>
       <h2 class="ph-diploma-title">${a.title}</h2>
       ${winner
-        ? html`<p class="ph-diploma-who"><${Avatar} emoji=${winner.avatar} color=${winner.color} size="sm" /> <b>${mine ? 'Dig, ' + winner.name : winner.name}</b></p>`
+        ? html`<p class="ph-diploma-who"><${Avatar} emoji=${winner.avatar} color=${winner.color} size="sm" /> <b>${winner.name}${mine ? ' – det er dig!' : ''}</b></p>`
         : null}
       <p class="ph-diploma-text">${a.text}</p>
     </div>

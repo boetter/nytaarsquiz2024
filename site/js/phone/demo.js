@@ -104,8 +104,7 @@ export function buildDemo(P, o) {
     const st = sim.advanceTo({ phase: 'round', offset: offset || 0 });
     if (answered) sim.setInputs(me, { joker: { round: st.round.no } });
   } else if (phase === 'wager') {
-    const st = sim.advanceTo({ phase: 'wager', offset: offset || 0 });
-    if (answered && st.wager) sim.setInputs(me, { wager: { step: st.wager.step, amount: Math.round((st.wager.max[me] || 500) / 2) } });
+    sim.advanceTo({ phase: 'wager', offset: offset || 0 });
   } else if (phase === 'lobby') {
     if (offset) sim.advanceTo({ phase: 'lobby', offset });
   } else {
@@ -114,11 +113,19 @@ export function buildDemo(P, o) {
 
   // rank=n: vis spillet fra den spiller, der står som nr. n (til skærmbilleder af placeringer).
   let mePid = me;
-  const rank = Math.round(num(P.get('rank'), 0));
+  const defRank = { scores: 3, wager: 2, awards: 4, podium: 2 }[phase] || 0;
+  const rank = Math.round(num(P.get('rank'), defRank));
   if (rank > 0) {
     const pl = sim.engine.public().players;
     if (pl[rank - 1]) mePid = pl[rank - 1].pid;
   }
+  if (phase === 'wager' && answered) {
+    const w = sim.engine.public().wager;
+    if (w) sim.setInputs(mePid, { wager: { step: w.step, amount: Math.round((w.max[mePid] || 500) / 2) } });
+  }
+  // award=me: vis prisen fra vinderens mobil ("Du vandt …!").
+  const stA = sim.engine.public();
+  if (P.get('award') === 'me' && stA.awards && stA.awards[stA.awardNo - 1]) mePid = stA.awards[stA.awardNo - 1].pid;
   return { sim, mePid };
 }
 

@@ -269,7 +269,7 @@ function Stage({ q, seed }) {
         <span class="m-order-side is-top"><${EndLabel} dir="top">${q.top}<//></span>
         <span class="m-order-side is-bottom"><${EndLabel} dir="bottom">${q.bottom}<//></span>
         ${q.items.map((it, item) => html`<${Ring} key=${item} item=${item} text=${it.t} slot=${order.indexOf(item)} n=${n}
-          maxRem=${2.6} minRem=${1.5} />`)}
+          maxRem=${2.6} minRem=${1.15} />`)}
       </div>
       <div class="m-order-plate"></div>
     </div>

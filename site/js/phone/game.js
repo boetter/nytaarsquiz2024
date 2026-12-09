@@ -17,7 +17,7 @@
 import { html, useState, useEffect, useMemo } from '../vendor/preact-htm.js';
 import { makeCtx } from '../ui/shells.js';
 import { catStyle, Button } from '../ui/kit.js';
-import { cx } from '../lib/util.js';
+import { cx, buzz } from '../lib/util.js';
 import { TableCard, Reactions, Banner, HostBar } from './parts.js';
 import { Notice } from './screens/notice.js';
 import { LobbyScreen } from './screens/lobby.js';
@@ -31,6 +31,17 @@ import { AwardsScreen } from './screens/awards.js';
 import { PodiumScreen } from './screens/podium.js';
 
 const noop = () => {};
+
+/** Haptik kun efter et tryk (ellers klager Chrome i konsollen, og iOS har den ikke). */
+function safeBuzz(p) {
+  try {
+    const ua = typeof navigator !== 'undefined' && navigator.userActivation;
+    if (ua && !ua.hasBeenActive) return;
+  } catch (e) {
+    return;
+  }
+  buzz(p);
+}
 const FUN = { reveal: 1, scores: 1, awards: 1, podium: 1 };
 
 /** Gentegn, når "Kig op!" er slut (state.at + revealMs). */
@@ -64,7 +75,7 @@ export function PhoneGame({ state, me, actions: acts, local: loc }) {
     acts || {},
   );
   const solo = !!local.solo;
-  const ctx = useMemo(() => makeCtx({ surface: solo ? 'solo' : 'phone', sfx: local.sfx || noop }), [solo, local.sfx]);
+  const ctx = useMemo(() => makeCtx({ surface: solo ? 'solo' : 'phone', sfx: local.sfx || noop, buzz: safeBuzz }), [solo, local.sfx]);
   const lookDone = useLookDone(state, local);
 
   // --- særlige tilstande ----------------------------------------------------
@@ -85,7 +96,7 @@ export function PhoneGame({ state, me, actions: acts, local: loc }) {
 
   // --- bordkortet ------------------------------------------------------------
   let score = mePub ? mePub.score : null;
-  let rank = mePub && !solo ? mePub.rank : null;
+  let rank = mePub && !solo && ph !== 'lobby' && ph !== 'intro' ? mePub.rank : null;
   if (state && ph === 'reveal' && state.reveal && !lookDone) {
     // Afslør ikke den nye stilling, før storskærmen har spillet afsløringen.
     const r = state.reveal.results[me.pid];
@@ -155,7 +166,7 @@ export function PhoneGame({ state, me, actions: acts, local: loc }) {
     if (label) soloNext = html`<div class="ph-next"><${Button} variant="gold" size="lg" block icon="▶" onClick=${() => actions.next()}>${label}<//></div>`;
   }
 
-  return html`<div class=${cx('ph', 'ph--' + (ph || 'none'), solo && 'is-solo', isHost && 'is-host')} style=${catStyle(sceneCat(state))}>
+  return html`<div class=${cx('ph', 'ph--' + (ph || 'none'), solo && 'is-solo', isHost && 'is-host', ph === 'reveal' && lookDone && 'is-mine')} style=${catStyle(sceneCat(state))}>
     <${Banner} status=${local.status} />
     ${special && !state ? null : html`<${TableCard} player=${cardPlayer} score=${score} rank=${rank} of=${rank ? n : 0} tag=${joker ? '×2' : ''} />`}
     <main class="ph-main" key=${sceneKey}>${screen}</main>

@@ -2,9 +2,8 @@
 // Spørgsmålet (PhoneAsk), "Kig op!" og mit resultat (PhoneMine + placering).
 // ============================================================================
 
-import { html, useEffect, useMemo } from '../../vendor/preact-htm.js';
+import { html, useEffect } from '../../vendor/preact-htm.js';
 import { PhoneAsk, PhoneMine } from '../../ui/shells.js';
-import { Stamp } from '../../ui/kit.js';
 import { cx } from '../../lib/util.js';
 import { num, signed } from '../../lib/format.js';
 import { questionById } from '../../game/bank.js';
@@ -83,7 +82,8 @@ export function MineScreen({ state, me, local, ctx, solo }) {
     </div>
     ${solo
       ? html`<p class="ph-place is-solo"><span>I alt <b>${num(res.score)}</b> point</span>${res.streak >= 2 ? html` · <span>${num(res.streak)} rigtige i træk</span>` : null}</p>`
-      : html`<p class=${cx('ph-place', res.move > 0 && 'is-up', res.move < 0 && 'is-down')}>
+      : html`<p class=${cx('ph-place', res.move > 0 ? 'is-up' : res.move < 0 ? 'is-down' : 'is-same')}>
+          <span class="ph-place-arrow" aria-hidden="true">${res.move > 0 ? '↑' : res.move < 0 ? '↓' : '='}</span>
           <span class="ph-place-rank">${placeLine(res.rank, res.move)}</span>
           <span class="ph-place-of">af ${num(n)}${final ? html` · ${signed(res.pts)}` : null}</span>
         </p>`}

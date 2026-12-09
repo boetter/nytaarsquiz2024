@@ -16,7 +16,7 @@ import { num } from '../lib/format.js';
 import { pickSeeded } from '../lib/rng.js';
 import { useTimeline, usePointerDrag } from '../lib/hooks.js';
 import { Avatar } from '../ui/kit.js';
-import { VIEW, INSET, BOUNDS, LAND, NEIGHBORS, CHANNELS, KM_PER_UNIT, project, unproject } from '../../data/dkmap.js';
+import { VIEW, INSET, BOUNDS, LAND, NEIGHBORS, CHANNELS, KM_PER_UNIT, project, unproject, inInset } from '../../data/dkmap.js';
 
 const ASPECT = VIEW.w / VIEW.h;
 const LOUPE_ZOOM = 2.6;
@@ -28,18 +28,33 @@ const r1Of = (q) => (isNum(q.r1) ? q.r1 : MAP_R1);
 
 /** Kortpunkt for et geografisk punkt, klemt ind på kortet (falske/afvigende svar kan ligge udenfor). */
 function toView(lat, lon) {
-  const p = project(lat, lon);
+  // Et svar sat med fingeren ligger altid på kortet. Andre punkter (fx Østersøen mellem Skåne og
+  // Bornholm) klemmes ind i det nærmeste udsnit: hovedkortet eller Bornholm-rammen.
+  let la = lat;
+  let lo = lon;
+  if (lo > BOUNDS.lonMax && lo < INSET.lonMin) {
+    if (lo >= (BOUNDS.lonMax + INSET.lonMin) / 2) lo = INSET.lonMin;
+    else lo = BOUNDS.lonMax;
+  }
+  if (lo >= INSET.lonMin) {
+    la = clamp(la, INSET.latMin + 0.005, INSET.latMax - 0.005);
+    lo = clamp(lo, INSET.lonMin + 0.005, INSET.lonMax - 0.005);
+  }
+  const p = project(la, lo);
   return { x: clamp(p.x, 4, VIEW.w - 4), y: clamp(p.y, 4, VIEW.h - 4) };
 }
 const pct = (p) => ({ left: (p.x / VIEW.w) * 100 + '%', top: (p.y / VIEW.h) * 100 + '%' });
+/** Kortenheder pr. km ved et kortpunkt (Bornholm-rammen er forstørret). */
+const unitsPerKm = (p) => (inInset(p.x, p.y) ? INSET.scale || 1 : 1) / KM_PER_UNIT;
 const kmText = (km) => (km < 1 ? 'lige i plet' : `${num(Math.round(km))} km`);
 
 /** Store byer til orientering — vises først, når facit er afsløret. */
 const CITIES = [
-  { name: 'København', lat: 55.676, lon: 12.568, side: 'r' },
-  { name: 'Aarhus', lat: 56.157, lon: 10.211, side: 'r' },
-  { name: 'Odense', lat: 55.396, lon: 10.388, side: 'r' },
-  { name: 'Aalborg', lat: 57.048, lon: 9.919, side: 'l' },
+  // side: hvor navnet står i forhold til prikken, valgt så det står på land og ikke krydser kysten
+  { name: 'København', lat: 55.676, lon: 12.568, side: 'l' },
+  { name: 'Aarhus', lat: 56.157, lon: 10.211, side: 'l' },
+  { name: 'Odense', lat: 55.396, lon: 10.388, side: 'd' },
+  { name: 'Aalborg', lat: 57.048, lon: 9.919, side: 'u' },
   { name: 'Esbjerg', lat: 55.476, lon: 8.459, side: 'r' },
   { name: 'Rønne', lat: 55.101, lon: 14.706, side: 'r' },
 ];
@@ -49,15 +64,20 @@ const FAR_LINES = ['men flot land!', 'god tur hjem!', 'det er også Danmark.', '
 // ---------------------------------------------------------------------------
 // Fælles: kortets størrelse (fyld beholderen med fast højde/bredde-forhold)
 // ---------------------------------------------------------------------------
-function useFit(ref) {
+function useFit(ref, bleed = false) {
   const [size, setSize] = useState(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
     const measure = () => {
-      const w = el.clientWidth;
+      let w = el.clientWidth;
       const h = el.clientHeight;
       if (!w || !h) return;
+      if (bleed) {
+        // mobil: havet er gennemsigtigt, så kortet må gerne gå helt ud til skærmkanten
+        const r = el.getBoundingClientRect();
+        w += 2 * Math.max(0, Math.min(r.left, window.innerWidth - r.right));
+      }
       let bw = w;
       let bh = w / ASPECT;
       if (bh > h) {
@@ -157,7 +177,7 @@ function Input({ q, value, onChange, locked, ctx }) {
   const pinRef = useRef(null);
   const loupeRef = useRef(null);
   const lensRef = useRef(null);
-  const size = useFit(wrap);
+  const size = useFit(wrap, true);
   const uid = useUid();
   const loupeUid = useUid();
   const pt = useRef(hasValue(value) ? toView(value.lat, value.lon) : null);
@@ -313,7 +333,7 @@ function Input({ q, value, onChange, locked, ctx }) {
         onKeyDown=${onKeyDown} ...${drag}>
       <${MapArt} uid=${uid} />
       <${ScaleBar} />
-      <div class="m-map-hint" aria-live="polite">${has ? 'Træk nålen for at finjustere' : 'Tryk dér, hvor det skete'}</div>
+      ${!has && !locked ? html`<div class="m-map-hint"><span class="m-map-hint-in">Tryk dér, hvor det skete</span></div>` : null}
       ${has ? html`<div class="m-map-pin" ref=${pinRef}><${PinGlyph} cls="is-drop" /></div>` : null}
       <div class=${cx('m-map-loupe', dragging && 'is-on')} ref=${loupeRef} aria-hidden="true">
         <div class="m-map-lens" ref=${lensRef} style=${lensStyle}>${size ? html`<${MapArt} uid=${loupeUid} cls="m-map-svg--lens" />` : null}</div>
@@ -368,6 +388,31 @@ const T_FACIT = 2100;
 const T_LINES = 3300;
 const T_CITIES = 4200;
 const REVEAL_MS = 5600;
+
+/** Mærkat under en nål, klemt ind, så den altid holder sig inden for kortfeltet. */
+function Tag({ kind, p, text }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const pos = ref.current;
+    const anchor = pos && pos.parentElement;
+    const box = anchor && anchor.parentElement;
+    if (!pos || !box) return;
+    const bw = box.clientWidth;
+    const bh = box.clientHeight;
+    const ax = anchor.offsetLeft;
+    const ay = anchor.offsetTop;
+    const w = pos.offsetWidth;
+    const h = pos.offsetHeight;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const left = clamp(-w / 2, 4 - ax, bw - 4 - ax - w);
+    pos.style.left = left + 'px';
+    // ingen plads under nålen: læg mærkaten over nålehovedet
+    pos.style.top = ay + 0.5 * rem + h > bh - 2 ? -(h + 3.9 * rem) + 'px' : 0.5 * rem + 'px';
+  }, [text, p.x, p.y]);
+  return html`<div class=${cx('m-map-tag', `m-map-tag--${kind}`)} style=${pct(p)}>
+    <span class="m-map-tag-pos" ref=${ref}><span class="m-map-tag-text">${text}</span></span>
+  </div>`;
+}
 
 function TvPin({ e, p, i, small, delay, step, best, worst }) {
   return html`<div class=${cx('m-map-tpin', small && 'is-small', step >= 0 && 'is-in', step >= 2 && (best || worst) && 'is-marked', step >= 2 && !best && !worst && 'is-dim')}
@@ -425,12 +470,7 @@ function Reveal({ q, seed, entries, ctx }) {
     const text = kind === 'best'
       ? `${a.e.player.name}: ${kmText(a.km)}`
       : `${a.e.player.name}: ${kmText(a.km)}${a.km > MAP_CORRECT_KM ? ' – ' + farLine : ''}`;
-    const p = a.p;
-    const alignRight = p.x > VIEW.w * 0.72;
-    const alignLeft = p.x < VIEW.w * 0.2;
-    return html`<div class=${cx('m-map-tag', `m-map-tag--${kind}`, alignRight && 'is-r', alignLeft && 'is-l', p.y > VIEW.h * 0.9 && 'is-up')} style=${pct(p)}>
-      <span class="m-map-tag-text">${text}</span>
-    </div>`;
+    return html`<${Tag} key=${kind} kind=${kind} p=${a.p} text=${text} />`;
   };
 
   const side = html`<div class="m-map-side m-map-side--reveal">
@@ -467,11 +507,11 @@ function Reveal({ q, seed, entries, ctx }) {
 
   return html`<${TvBoard} cls="m-map-tv--reveal" side=${side}>
     <svg class="m-map-ov" viewBox=${`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="none" aria-hidden="true">
-      ${step >= 1 ? html`<circle class="m-map-r0" cx=${facit.x} cy=${facit.y} r=${Math.max(6, r0 / KM_PER_UNIT)} />` : null}
+      ${step >= 1 ? html`<circle class="m-map-r0" cx=${facit.x} cy=${facit.y} r=${Math.max(6, r0 * unitsPerKm(facit))} />` : null}
       ${step >= 2 && farthest ? html`<line class="m-map-line is-worst" x1=${farthest.p.x} y1=${farthest.p.y} x2=${facit.x} y2=${facit.y} pathLength="100" />` : null}
       ${step >= 2 && nearest ? html`<line class="m-map-line is-best" x1=${nearest.p.x} y1=${nearest.p.y} x2=${facit.x} y2=${facit.y} pathLength="100" />` : null}
     </svg>
-    ${step >= 3 ? cities.map((c, i) => html`<div key=${c.name} class=${cx('m-map-city', c.side === 'l' && 'is-l')} style=${{ ...pct(project(c.lat, c.lon)), animationDelay: i * 70 + 'ms' }}>
+    ${step >= 3 ? cities.map((c, i) => html`<div key=${c.name} class=${cx('m-map-city', 'is-' + c.side)} style=${{ ...pct(project(c.lat, c.lon)), animationDelay: i * 70 + 'ms' }}>
       <span class="m-map-city-dot"></span><span class="m-map-city-name">${c.name}</span>
     </div>`) : null}
     ${answered.map((a, i) => html`<${TvPin} key=${a.e.player.pid} e=${a.e} p=${a.p} i=${i} small=${small}
@@ -479,9 +519,9 @@ function Reveal({ q, seed, entries, ctx }) {
     ${step >= 1 ? html`<div class="m-map-facit" style=${pct(facit)} ref=${facitRef}>
       <span class="m-map-facit-pulse"></span>
       <span class="m-map-facit-dot"></span>
-      <span class=${cx('m-map-facit-label', !facitRight && 'is-l')}>${q.place}</span>
+      <span class=${cx('m-map-facit-label', !facitRight && 'is-l', facit.y < VIEW.h * 0.12 && 'is-down')}><span class="m-map-facit-label-in">${q.place}</span></span>
     </div>` : null}
-    ${step >= 2 && nearest ? label(nearest, 'best') : null}
+    ${step >= 2 && nearest && Math.hypot(nearest.p.x - facit.x, nearest.p.y - facit.y) > 45 ? label(nearest, 'best') : null}
     ${step >= 2 && farthest ? label(farthest, 'worst') : null}
   <//>`;
 }
@@ -502,7 +542,7 @@ function Mine({ q, value, result }) {
       <div class="m-map-box m-map-box--mine" style=${size ? { width: size.w + 'px', height: size.h + 'px' } : { visibility: 'hidden' }}>
         <${MapArt} uid=${uid} />
         <svg class="m-map-ov" viewBox=${`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="none" aria-hidden="true">
-          <circle class="m-map-r0" cx=${facit.x} cy=${facit.y} r=${Math.max(8, r0 / KM_PER_UNIT)} />
+          <circle class="m-map-r0" cx=${facit.x} cy=${facit.y} r=${Math.max(8, r0 * unitsPerKm(facit))} />
           ${mine ? html`<line class="m-map-line is-mine" x1=${mine.x} y1=${mine.y} x2=${facit.x} y2=${facit.y} />` : null}
         </svg>
         <div class="m-map-facit is-mini" style=${pct(facit)}><span class="m-map-facit-dot"></span></div>

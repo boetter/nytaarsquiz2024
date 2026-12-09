@@ -51,17 +51,19 @@
   transition: transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out),
               background var(--d-med), color var(--d-med), filter var(--d-slow);
 }
-.m-pairs-tile.is-left { grid-column: 1; padding-left: 0.4rem; padding-right: 0.85rem; }
-.m-pairs-tile.is-right { grid-column: 3; padding-left: 0.85rem; padding-right: 0.4rem; }
+.m-pairs-tile.is-left { grid-column: 1; padding-left: 0.5rem; padding-right: 0.85rem; }
+.m-pairs-tile.is-right { grid-column: 3; padding-left: 0.85rem; padding-right: 0.5rem; }
 .m-pairs-text {
   max-height: 100%;
   min-width: 0;
   overflow-wrap: normal;
   word-break: normal;
-  -webkit-hyphens: auto;
-  hyphens: auto;
+  -webkit-hyphens: manual;
+  hyphens: manual;
   text-wrap: balance;
 }
+/* Meget lange enkeltord (fx "Socialdemokratiet") må deles, hvor sproget tillader det */
+.m-pairs-tile.is-hyph .m-pairs-text { -webkit-hyphens: auto; hyphens: auto; }
 /* Knuden: hvor serpentinen bindes */
 .m-pairs-knot {
   position: absolute;
@@ -228,8 +230,8 @@
 }
 
 /* ---------- TV: afsløringen ---------------------------------------------- */
-.m-pairs-tv.is-reveal .m-pairs-board,
-.m-pairs-tv.is-reveal .m-pairs-titles { grid-template-columns: 26rem var(--gw) 26rem; margin-right: 17rem; }
+.m-pairs-tv.is-reveal.has-trays .m-pairs-board,
+.m-pairs-tv.is-reveal.has-trays .m-pairs-titles { grid-template-columns: 26rem var(--gw) 26rem; margin-right: 17rem; }
 .m-pairs-tv.is-reveal .m-pairs-tile { animation: none; }
 .m-pairs-tile.is-wait { filter: saturate(0.5) brightness(0.62); }
 .m-pairs-tile.is-hit { animation: m-pairs-hit 520ms var(--ease-spring) both !important; }
@@ -313,3 +315,10 @@
 .m-pairs-missing { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 1.4rem; color: var(--fog); font-weight: 700; font-size: 1.2rem; }
 .m-pairs-missing > span { margin-right: 0.3rem; }
 .m-pairs-missing .k-avatar { opacity: 0.6; filter: grayscale(0.6); }
+
+/* Mindre bevægelse: serpentinerne ligger bare der */
+@media (prefers-reduced-motion: reduce) {
+  .m-pairs-ribbon.is-draw path, .m-pairs-thread { animation: none; stroke-dashoffset: 0; }
+  .m-pairs-pin { animation: none; }
+  .m-pairs-ribbon.is-wave, .m-pairs-tile.is-goal:not(.is-target), .m-pairs-tile.is-picked .m-pairs-knot { animation: none; }
+}

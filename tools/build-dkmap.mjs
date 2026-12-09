@@ -12,7 +12,7 @@
 //
 // Kørsel (fra repo-roden):
 //   node tools/build-dkmap.mjs --shp <sti>/GSHHS_f_L1.shp --ne <sti>/ne_10m_admin_0_countries.geojson
-//        [--out site/data/dkmap.js] [--eps 0.55] [--debug <sti>.svg]
+//        [--out site/data/dkmap.js] [--eps 1] [--debug <sti>.svg]
 //
 // Koordinatsystem: ækvirektangulær projektion med cos(56°)-korrektion (afstande passer omkring 56° N).
 // Bornholm flyttes ind i en indsat ramme øverst til højre (samme målestok, ren forskydning), så kortet
@@ -28,7 +28,7 @@ import path from 'node:path';
 const LAT_MAX = 57.86;
 const LAT_MIN = 54.44;
 const LON_MIN = 7.88;
-const LON_MAX = 13.12; // lidt af Skåne, så Øresund kan ses
+const LON_MAX = 12.95; // en stribe af Skåne, så Øresund kan ses
 const K = Math.cos((56 * Math.PI) / 180);
 const VIEW_W = 1000;
 const S = VIEW_W / ((LON_MAX - LON_MIN) * K); // enheder pr. breddegrad
@@ -37,24 +37,24 @@ const VIEW_H = Math.round((LAT_MAX - LAT_MIN) * S);
 // Bornholm-zonen (geografisk) og rammen den lægges i (i kortets enheder)
 const BH = { lonMin: 14.6, lonMax: 15.26, latMin: 54.955, latMax: 55.355 };
 const BH_SPLIT_LON = 14.0; // alt øst for denne længde hører til Bornholm-rammen
-const INSET_PAD = 14; // luft mellem rammen og kortets kant (enheder)
+const INSET_PAD = 10; // luft mellem rammen og kortets kant (enheder)
+const INSET_SCALE = 2; // Bornholm tegnes i dobbelt målestok (større trykflade på mobilen)
 
-const bhW = (BH.lonMax - BH.lonMin) * K * S;
-const bhH = (BH.latMax - BH.latMin) * S;
+const bhW = (BH.lonMax - BH.lonMin) * K * S * INSET_SCALE;
+const bhH = (BH.latMax - BH.latMin) * S * INSET_SCALE;
 const INSET = {
   x: Math.round(VIEW_W - INSET_PAD - bhW),
   y: INSET_PAD,
   w: Math.round(bhW),
   h: Math.round(bhH),
 };
-// forskydning: geografisk x/y (uden ramme) + (dx, dy) = rammens x/y
 const rawX = (lon) => (lon - LON_MIN) * K * S;
 const rawY = (lat) => (LAT_MAX - lat) * S;
-const DX = INSET.x - rawX(BH.lonMin);
-const DY = INSET.y - rawY(BH.latMax);
 
 function project(lat, lon) {
-  if (lon >= BH_SPLIT_LON) return { x: rawX(lon) + DX, y: rawY(lat) + DY };
+  if (lon >= BH_SPLIT_LON) {
+    return { x: INSET.x + (lon - BH.lonMin) * K * S * INSET_SCALE, y: INSET.y + (BH.latMax - lat) * S * INSET_SCALE };
+  }
   return { x: rawX(lon), y: rawY(lat) };
 }
 
@@ -69,9 +69,9 @@ const arg = (name, def) => {
 const SHP = arg('shp');
 const NE = arg('ne');
 const OUT = arg('out', 'site/data/dkmap.js');
-const EPS = parseFloat(arg('eps', '0.55'));
+const EPS = parseFloat(arg('eps', '1'));
 const DEBUG = arg('debug');
-const MIN_KM2 = parseFloat(arg('minkm2', '2'));
+const MIN_KM2 = parseFloat(arg('minkm2', '3'));
 if (!SHP || !NE) {
   console.error('Brug: node tools/build-dkmap.mjs --shp GSHHS_f_L1.shp --ne ne_10m_admin_0_countries.geojson [--out site/data/dkmap.js]');
   process.exit(1);
@@ -426,7 +426,7 @@ for (const r0 of raw) {
 
 // Søer og fjorde, som GSHHG lægger i niveau 2 (bl.a. Limfjorden, Ringkøbing Fjord, Arresø) bliver huller
 // i landet, og niveau 3 (øer i dem, fx Mors) bliver land igen. Tegnes med fill-rule: evenodd.
-const MIN_LAKE_KM2 = parseFloat(arg('minlake', '6'));
+const MIN_LAKE_KM2 = parseFloat(arg('minlake', '30'));
 for (const [level, minKm2] of [['L2', MIN_LAKE_KM2], ['L3', MIN_KM2]]) {
   const file = SHP.replace(/_L1\.shp$/, `_${level}.shp`);
   if (file === SHP || !fs.existsSync(file)) {
@@ -526,8 +526,8 @@ const header = `// =============================================================
 //   https://www.naturalearthdata.com/
 //
 // Projektion: ækvirektangulær med cos(56°)-korrektion (afstandsforholdet passer omkring 56° N).
-// Bornholm (alt øst for ${BH_SPLIT_LON}° Ø) ligger i en indsat ramme øverst til højre (INSET) i samme
-// målestok — project/unproject håndterer rammen entydigt.
+// Bornholm (alt øst for ${BH_SPLIT_LON}° Ø) ligger i en indsat ramme øverst til højre (INSET) i ${INSET_SCALE} × målestok
+// (samme projektion, blot forstørret) — project/unproject håndterer rammen entydigt.
 // Stierne er i kortets faste koordinatsystem VIEW (heltal, relative skridt).
 // ============================================================================
 `;
@@ -541,14 +541,13 @@ export const BOUNDS = Object.freeze({ latMin: ${LAT_MIN}, latMax: ${LAT_MAX}, lo
 
 /** Bornholm-rammen i kortets enheder og det geografiske udsnit, den viser. */
 export const INSET = Object.freeze({ x: ${INSET.x}, y: ${INSET.y}, w: ${INSET.w}, h: ${INSET.h},
-  latMin: ${BH.latMin}, latMax: ${BH.latMax}, lonMin: ${BH.lonMin}, lonMax: ${BH.lonMax}, splitLon: ${BH_SPLIT_LON} });
+  latMin: ${BH.latMin}, latMax: ${BH.latMax}, lonMin: ${BH.lonMin}, lonMax: ${BH.lonMax}, splitLon: ${BH_SPLIT_LON}, scale: ${INSET_SCALE} });
 
 const K = ${r6(K)}; // cos(56°)
 const S = ${r6(S)}; // enheder pr. breddegrad
-const DX = ${r6(DX)};
-const DY = ${r6(DY)};
+const Z = ${INSET_SCALE}; // Bornholm-rammens forstørrelse
 
-/** Kilometer pr. kortenhed (nord–syd; øst–vest passer omkring 56° N). */
+/** Kilometer pr. kortenhed på hovedkortet (nord–syd; øst–vest passer omkring 56° N). I Bornholm-rammen: del med INSET.scale. */
 export const KM_PER_UNIT = ${r6(111.195 / S)};
 
 /**
@@ -557,10 +556,8 @@ export const KM_PER_UNIT = ${r6(111.195 / S)};
  * @param {number} lat @param {number} lon
  */
 export function project(lat, lon) {
-  const x = (lon - ${LON_MIN}) * K * S;
-  const y = (${LAT_MAX} - lat) * S;
-  if (lon >= ${BH_SPLIT_LON}) return { x: x + DX, y: y + DY };
-  return { x, y };
+  if (lon >= ${BH_SPLIT_LON}) return { x: ${INSET.x} + (lon - ${BH.lonMin}) * K * S * Z, y: ${INSET.y} + (${BH.latMax} - lat) * S * Z };
+  return { x: (lon - ${LON_MIN}) * K * S, y: (${LAT_MAX} - lat) * S };
 }
 
 /** Ligger kortpunktet i Bornholm-rammen? */
@@ -573,13 +570,8 @@ export function inInset(x, y) {
  * @param {number} x @param {number} y
  */
 export function unproject(x, y) {
-  let px = x;
-  let py = y;
-  if (inInset(x, y)) {
-    px -= DX;
-    py -= DY;
-  }
-  return { lat: ${LAT_MAX} - py / S, lon: ${LON_MIN} + px / (K * S) };
+  if (inInset(x, y)) return { lat: ${BH.latMax} - (y - ${INSET.y}) / (S * Z), lon: ${BH.lonMin} + (x - ${INSET.x}) / (K * S * Z) };
+  return { lat: ${LAT_MAX} - y / S, lon: ${LON_MIN} + x / (K * S) };
 }
 
 /** Danmarks landflader (SVG-stidata). */

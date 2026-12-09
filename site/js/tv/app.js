@@ -110,6 +110,7 @@ export function App({ rt, back, front, error }) {
   }, []);
   tv.open = setDialog;
   tv.muted = muted;
+  tv.unlocked = unlocked;
   tv.toggleMute = () => {
     sound.setMuted(!sound.muted);
     setMuted(sound.muted);
@@ -336,7 +337,7 @@ export function App({ rt, back, front, error }) {
       <${SceneSwitch} k=${sceneKey(st)}>${scene}<//>
 
       ${status !== 'ok' && status !== 'gone' ? html`<div class="tv-status" role="status"><span class="tv-status-dot"></span>Forbindelsen driller …</div>` : null}
-      ${!unlocked && !muted ? html`<div class="tv-soundhint">🔈 Klik et sted for lyd</div>` : null}
+      ${!unlocked && !muted && st.phase !== 'lobby' ? html`<div class="tv-soundhint">🔈 Klik et sted for lyd</div>` : null}
       ${rt.kind === 'demo' ? html`<div class="tv-demotag">Demo</div>` : null}
       ${showWait ? html`<div class="tv-waithint">Tryk <kbd>Mellemrum</kbd> for at gå videre</div>` : null}
       ${error ? html`<div class="tv-demoerr">Demo: ${error}</div>` : null}

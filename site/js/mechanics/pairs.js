@@ -160,7 +160,8 @@ function Titles({ q }) {
 
 /** Én papirbrik. side 'L' har knuden til højre, 'R' til venstre. */
 function Tile({ side, pos, text, color, state, maxRem, minRem, children, tilt }) {
-  return html`<div class=${cx('m-pairs-tile', `is-${side === 'L' ? 'left' : 'right'}`, state)}
+  const longWord = Math.max(...String(text).split(/\s+/).map((w) => w.length)) >= 14;
+  return html`<div class=${cx('m-pairs-tile', `is-${side === 'L' ? 'left' : 'right'}`, longWord && 'is-hyph', state)}
       data-side=${side} data-pos=${pos}
       style=${{ '--pc': color ? colorVar(color) : null, '--i': pos, '--tilt': (tilt || 0) + 'deg', gridRow: pos + 1 }}>
     <${FitText} max=${maxRem} min=${minRem} class="m-pairs-text">${text}<//>
@@ -342,7 +343,7 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
           if (!a || !b) return null;
           const c = colorVar(PAIR_COLORS[i]);
           return html`<g key=${'s' + i + '-' + ri}>
-            <${Ribbon} d=${curlPath(a.x, a.y, b.x, b.y, 46, i % 2 ? -1 : 1)} color=${c} draw cls="is-snap" />
+            <${Ribbon} d=${curlPath(a.x, a.y, b.x, b.y, 40, i % 2 ? -1 : 1, 1.55)} color=${c} draw cls="is-snap" />
             <circle class="m-pairs-pin" cx=${a.x} cy=${a.y} r=${geo.rem * 0.48} style=${{ '--rc': c }} />
             <circle class="m-pairs-pin" cx=${b.x} cy=${b.y} r=${geo.rem * 0.48} style=${{ '--rc': c }} />
           </g>`;
@@ -350,7 +351,7 @@ function Input({ q, seed, value, onChange, locked, ctx }) {
         ${drag ? (() => {
           const a = drag.side === 'L' ? geo.L[drag.pos] : geo.R[drag.pos];
           if (!a) return null;
-          return html`<${Ribbon} d=${curlPath(a.x, a.y, drag.x, drag.y, 46, 1)} color=${dragColor ? colorVar(dragColor) : 'var(--snow)'} cls="is-loose" />`;
+          return html`<${Ribbon} d=${curlPath(a.x, a.y, drag.x, drag.y, 40, 1, 1.55)} color=${dragColor ? colorVar(dragColor) : 'var(--snow)'} cls="is-loose" />`;
         })() : null}
       </svg>` : null}
     </div>
@@ -482,7 +483,7 @@ function Reveal({ q, seed, entries, ctx }) {
     });
   }
 
-  return html`<div class=${cx('m-pairs-tv', 'is-reveal', final && 'is-final', dense && 'is-dense')}>
+  return html`<div class=${cx('m-pairs-tv', 'is-reveal', final && 'is-final', dense && 'is-dense', answered.length > 0 && 'has-trays')}>
     <${Titles} q=${q} />
     <div class=${cx('m-pairs-board', step >= 1 && 'is-golden')} ref=${boardRef}>
       ${q.left.map((t, i) => html`<${Tile} key=${'L' + i} side="L" pos=${i} text=${t} tilt=${TILTS[i]}

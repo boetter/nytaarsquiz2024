@@ -366,7 +366,14 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  justify-content: center;
+  gap: 0.9rem;
+}
+@media (min-height: 760px) {
+  .ph-join-body { gap: 1.2rem; }
+  .ph-av { font-size: 1.9rem; }
+  .ph-rocket, .ph-rocket-fly { width: 6.2rem; height: 11.2rem; }
+  .ph-rocket-fly { margin-left: -3.1rem; }
 }
 .ph-field { display: flex; flex-direction: column; gap: 0.35rem; }
 .ph-field--grow { flex: 1 1 auto; min-height: 0; }
@@ -447,8 +454,8 @@
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-auto-rows: minmax(2.4rem, 3.2rem);
-  gap: 0.4rem;
+  grid-template-rows: repeat(4, minmax(2.4rem, 3.7rem));
+  gap: 0.45rem;
   align-content: start;
 }
 .ph-av {
@@ -491,13 +498,15 @@
 .ph-join.is-kb .ph-join-sub, .ph-join.is-kb .k-bits { display: none; }
 .ph-join.is-kb .ph-join-title { font-size: 1.4rem; }
 .ph-join.is-kb .ph-join-body { overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.ph-join.is-kb .ph-avatars { flex: 0 0 auto; grid-auto-rows: 2.8rem; }
+.ph-join.is-kb .ph-join-body { justify-content: flex-start; }
+.ph-join.is-kb .ph-avatars { flex: 0 0 auto; grid-template-rows: repeat(4, 2.8rem); }
 @media (max-height: 560px) {
   .ph-join { gap: 0.5rem; padding-top: 0.5rem; }
   .ph-join-sub { display: none; }
   .ph-join-title { font-size: 1.45rem; }
   .ph-join-body { overflow-y: auto; -webkit-overflow-scrolling: touch; gap: 0.55rem; }
-  .ph-avatars { flex: 0 0 auto; grid-auto-rows: 2.8rem; }
+  .ph-join-body { justify-content: flex-start; }
+  .ph-avatars { flex: 0 0 auto; grid-template-rows: repeat(4, 2.8rem); }
   .ph-code-box { height: 3.3rem; font-size: 2rem; }
 }
 
@@ -870,7 +879,8 @@
   font-size: 4.4rem;
   line-height: 0.95;
   color: var(--gold);
-  text-shadow: 0 0 1.4rem var(--gold-glow), 0 0.12em 0 var(--gold-deep);
+  text-shadow: 0 0.06em 0 var(--ink-0), 0 0 1.6rem var(--gold-glow);
+  margin-bottom: 0.2rem;
   animation: k-pop-in var(--d-slow) var(--ease-spring) 120ms both;
 }
 .ph-look .ph-sub { max-width: 17em; }
@@ -898,8 +908,20 @@
   animation: k-pop-in var(--d-slow) var(--ease-spring) 900ms both;
 }
 .ph-place-of { font-weight: 700; font-size: 0.85rem; color: var(--paper-mute); }
-.ph-place.is-up { box-shadow: inset 0.5rem 0 0 var(--ok), var(--pop-1); padding-left: 1.3rem; }
-.ph-place.is-down { box-shadow: inset 0.5rem 0 0 var(--bad), var(--pop-1); padding-left: 1.3rem; }
+.ph-place-arrow {
+  align-self: center;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.5rem; height: 1.5rem;
+  margin-left: -0.5rem;
+  border-radius: 50%;
+  border: 0.12rem solid var(--paper-ink);
+  font-weight: 900;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.ph-place.is-up .ph-place-arrow { background: var(--ok); }
+.ph-place.is-down .ph-place-arrow { background: var(--bad); }
+.ph-place.is-same .ph-place-arrow { background: var(--paper-2); }
 .ph-place.is-solo b { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-weight: 900; font-size: 1.15em; }
 
 /* ---------- Stilling --------------------------------------------------------- */
@@ -924,7 +946,10 @@
 .ph-myplace.is-lead { background: var(--gold); box-shadow: var(--glow-gold), var(--pop-3); }
 .ph-myplace.is-lead .ph-myplace-text span { color: var(--paper-ink); }
 .ph-gap { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-style: italic; font-weight: 700; font-size: 1.2rem; text-align: center; color: var(--snow); text-wrap: balance; }
-.ph-strips { display: flex; flex-direction: column; gap: 0.45rem; margin-top: auto; }
+.ph-strips { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.4rem; }
+.ph-scores:not(.is-solo) { justify-content: center; }
+.ph-scores > .k-timebar { position: absolute; top: 0.9rem; left: 1.1rem; right: 1.1rem; }
+.ph-scores > .ph-kicker { text-align: center; }
 .ph-strip {
   display: flex;
   align-items: center;
@@ -1127,9 +1152,7 @@
 .ph-diploma-title { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-style: italic; font-weight: 900; font-size: 1.9rem; line-height: 1.02; text-wrap: balance; }
 .ph-diploma-who { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 1.15rem; animation: k-pop-in var(--d-slow) var(--ease-spring) 700ms both; }
 .ph-diploma-text { font-weight: 600; font-size: 1rem; line-height: 1.3; color: var(--paper-mute); animation: k-rise-in var(--d-slow) var(--ease-out) 900ms both; }
-.ph-awards.is-mine .ph-diploma { background: var(--gold); box-shadow: inset 0 0 0 0.45rem var(--gold), inset 0 0 0 0.6rem var(--paper-ink), var(--glow-gold), var(--pop-3); }
-.ph-awards.is-mine .ph-diploma-text { color: var(--paper-ink); }
-.ph-awards.is-mine .ph-rosette { background: var(--paper); }
+.ph-awards.is-mine .ph-diploma { box-shadow: inset 0 0 0 0.45rem var(--paper), inset 0 0 0 0.6rem var(--gold), var(--glow-gold), var(--pop-3); }
 .ph-awards .ph-foot-line { margin-top: 0; }
 
 /* ---------- Podie / slut ---------------------------------------------------- */
@@ -1166,9 +1189,9 @@
 }
 .ph-mini-block b { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-weight: 900; font-size: 1.5rem; line-height: 1; }
 .ph-mini-block small { font-weight: 700; font-size: 0.7rem; color: var(--paper-mute); font-variant-numeric: tabular-nums; }
-.ph-mini-col.is-1 .ph-mini-block { height: 4.6rem; background: var(--gold); }
-.ph-mini-col.is-2 .ph-mini-block { height: 3.4rem; background: var(--paper); }
-.ph-mini-col.is-3 .ph-mini-block { height: 2.6rem; background: var(--paper-2); }
+.ph-mini-col.is-1 .ph-mini-block { height: 5.4rem; background: var(--gold); }
+.ph-mini-col.is-2 .ph-mini-block { height: 4.3rem; background: var(--paper); }
+.ph-mini-col.is-3 .ph-mini-block { height: 3.5rem; background: var(--paper-2); }
 .ph-mini-col.is-me .ph-mini-name { color: var(--gold); }
 .ph-mini-col.is-empty { visibility: hidden; }
 .ph-podium-actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
@@ -1216,6 +1239,7 @@
 
 /* ---------- Lave skærme (fx 360 × 640 med browserbjælker) ------------------ */
 @media (max-height: 700px) {
+  .ph.is-mine .ph-react { display: none; }
   .ph-scene { padding: 0.7rem 1rem 0.8rem; gap: 0.6rem; }
   .ph-hero { font-size: 2rem; }
   .ph-title { font-size: 1.7rem; }

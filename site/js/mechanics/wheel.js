@@ -151,7 +151,7 @@ function HubText({ month, sub, q: qmark }) {
   if (qmark) return html`<span class="m-wheel-hub-q">?</span>`;
   if (!month) return html`<span class="m-wheel-hub-hint">${sub}</span>`;
   const name = cap(monthName(month));
-  return html`<span class=${cx('m-wheel-hub-name', name.length > 6 && 'is-long', name.length > 8 && 'is-xlong')}>${name}</span>
+  return html`<span class=${cx('m-wheel-hub-name', name.length > 5 && 'is-long', name.length > 7 && 'is-xlong')}>${name}</span>
     ${sub ? html`<span class="m-wheel-hub-sub">${sub}</span>` : null}`;
 }
 

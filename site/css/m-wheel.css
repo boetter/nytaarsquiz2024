@@ -78,14 +78,18 @@
   font-variation-settings: var(--display-vars);
   font-style: italic;
   font-weight: 900;
-  font-size: calc(var(--d, 10rem) * 0.088);
+  font-size: calc(var(--d, 10rem) * 0.1);
   line-height: 1;
   letter-spacing: -0.01em;
   white-space: nowrap;
   animation: k-pop-in 360ms var(--ease-spring) both;
 }
-.m-wheel-hub-name.is-long { font-size: calc(var(--d, 10rem) * 0.068); }
-.m-wheel-hub-name.is-xlong { font-size: calc(var(--d, 10rem) * 0.058); }
+.m-wheel-hub-name.is-long { font-size: calc(var(--d, 10rem) * 0.076); }
+.m-wheel-hub-name.is-xlong { font-size: calc(var(--d, 10rem) * 0.054); }
+.m-wheel-board .m-wheel-hub { left: 33%; top: 33%; width: 34%; height: 34%; }
+.m-wheel-board .m-wheel-hub-name { font-size: calc(var(--d, 10rem) * 0.105); }
+.m-wheel-board .m-wheel-hub-name.is-long { font-size: calc(var(--d, 10rem) * 0.082); }
+.m-wheel-board .m-wheel-hub-name.is-xlong { font-size: calc(var(--d, 10rem) * 0.062); }
 .m-wheel-hub-sub {
   font-weight: 800;
   font-size: calc(var(--d, 10rem) * 0.034);

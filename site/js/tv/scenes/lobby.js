@@ -67,8 +67,8 @@ export function LobbyScene({ st, tv }) {
     <div class="tv-lobby-right">
       <div class="tv-guests-head">
         <div class="tv-guests-count">
-          <span class="tv-guests-num">${n}</span>
-          <span class="tv-guests-label">${n === 1 ? 'spiller er klar' : 'spillere er klar'}</span>
+          ${n ? html`<span class="tv-guests-num">${n}</span>` : null}
+          <span class="tv-guests-label">${!n ? 'Venter på gæsterne …' : n === 1 ? 'spiller er klar' : 'spillere er klar'}</span>
         </div>
         <${MiniClock} />
       </div>
@@ -80,7 +80,7 @@ export function LobbyScene({ st, tv }) {
               <span>${rt.online ? 'Ingen endnu. Scan koden – så popper I op her.' : 'Værten styrer showet i aften.'}</span>
             </div>`}
       </div>
-      <${ToastLine} text=${line} class="tv-lobby-toast" />
+      ${n <= 18 ? html`<${ToastLine} text=${line} class="tv-lobby-toast" />` : null}
     </div>
 
     <div class="tv-lobby-bottom">
@@ -90,7 +90,7 @@ export function LobbyScene({ st, tv }) {
           return html`<button type="button" key=${id} role="radio" aria-checked=${len === id ? 'true' : 'false'}
             class=${cx('tv-len', len === id && 'is-on')} onClick=${() => tv.command('length', id)}>
             <span class="tv-len-name">${L.label}</span>
-            <span class="tv-len-blurb">${L.rounds} runder · ${L.blurb}</span>
+            <span class="tv-len-blurb">${L.blurb}</span>
           </button>`;
         })}
       </div>
@@ -99,7 +99,7 @@ export function LobbyScene({ st, tv }) {
         <span>Kategorier · ${cats.length}/${CATEGORIES.length}</span>
       </button>
       <div class="tv-lobby-small">
-        <button type="button" class="tv-link" onClick=${() => tv.toggleMute()}>${tv.muted ? '🔇 Lyd fra' : '🔈 Lyd til'}</button>
+        <button type="button" class=${cx('tv-link', !tv.unlocked && !tv.muted && 'is-hint')} onClick=${() => tv.toggleMute()}>${tv.muted ? '🔇 Lyd fra' : tv.unlocked ? '🔈 Lyd til' : '🔈 Klik for lyd'}</button>
         <button type="button" class="tv-link" onClick=${() => tv.fullscreen()}>⛶ Fuld skærm</button>
         ${rt.online ? html`<button type="button" class="tv-link" onClick=${() => tv.open({ kind: 'remote' })}>📱 Fjernbetjening</button>` : null}
       </div>
