@@ -159,9 +159,11 @@ function Titles({ q }) {
 }
 
 /** Én papirbrik. side 'L' har knuden til højre, 'R' til venstre. Skriften sættes pr. kolonne (useColumnFit). */
-function Tile({ side, pos, text, color, state, children, tilt }) {
+function Tile({ side, pos, text, color, state, children, tilt, onKey, pressed, disabled }) {
+  // onKey sat = brikken kan betjenes med tastatur (Tab + Enter/mellemrum), som et tryk
+  const kb = onKey ? { tabIndex: disabled ? -1 : 0, role: 'button', 'aria-pressed': pressed ? 'true' : 'false', 'aria-disabled': disabled ? 'true' : null, onKeyDown: onKey } : null;
   return html`<div class=${cx('m-pairs-tile', `is-${side === 'L' ? 'left' : 'right'}`, state)}
-      data-side=${side} data-pos=${pos}
+      data-side=${side} data-pos=${pos} ...${kb}
       style=${{ '--pc': color ? colorVar(color) : null, '--i': pos, '--tilt': (tilt || 0) + 'deg', gridRow: pos + 1 }}>
     <span class="m-pairs-text">${text}</span>
     ${children}
@@ -353,6 +355,13 @@ function Input({ q, seed, value, onChange, locked, timeLeft, ctx }) {
     return { side: t.getAttribute('data-side'), pos: Number(t.getAttribute('data-pos')) };
   };
 
+  const onTileKey = (side, pos) => (e) => {
+    if (locked || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    e.preventDefault();
+    tap({ side, pos });
+  };
+
   const onPointerDown = (e) => {
     if (locked || st.current) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -423,11 +432,13 @@ function Input({ q, seed, value, onChange, locked, timeLeft, ctx }) {
     <div class="m-pairs-board k-drag" ref=${boardRef}
         onPointerDown=${onPointerDown} onPointerMove=${onPointerMove} onPointerUp=${onPointerEnd} onPointerCancel=${onPointerEnd}>
       ${q.left.map((t, i) => html`<${Tile} key=${'L' + i} side="L" pos=${i} text=${t}
+          onKey=${onTileKey('L', i)} disabled=${locked} pressed=${!!(sel && sel.side === 'L' && sel.pos === i)}
           color=${links[i] !== null || (sel && sel.side === 'L' && sel.pos === i) || (drag && drag.side === 'L' && drag.pos === i) ? PAIR_COLORS[i] : null}
           state=${cx(links[i] !== null && 'is-linked', lit('L', i), sel && sel.side === 'R' && 'is-goal')} />`)}
       ${ro.map((ri, p) => {
         const l = links.indexOf(ri);
         return html`<${Tile} key=${'R' + p} side="R" pos=${p} text=${q.right[ri]}
+          onKey=${onTileKey('R', p)} disabled=${locked} pressed=${!!(sel && sel.side === 'R' && sel.pos === p)}
           color=${l !== -1 ? PAIR_COLORS[l] : drag && drag.over && drag.over.side === 'R' && drag.over.pos === p && drag.side === 'L' ? PAIR_COLORS[drag.pos] : null}
           state=${cx(l !== -1 && 'is-linked', lit('R', p), sel && sel.side === 'L' && 'is-goal')} />`;
       })}
@@ -452,7 +463,7 @@ function Input({ q, seed, value, onChange, locked, timeLeft, ctx }) {
         })() : null}
       </svg>` : null}
     </div>
-    ${locked ? null : html`<div class=${cx('m-pairs-hint', missing === 0 && 'is-done')} aria-live="polite">${hint}</div>`}
+    <div class=${cx('m-pairs-hint', missing === 0 && 'is-done')} aria-live="polite">${locked ? '' : hint}</div>
   </div>`;
 }
 
@@ -471,7 +482,7 @@ function Mine({ q, value }) {
           <path d=${curlPath(2, 12, 58, 12, 26, 1, 1.6)} class="m-pairs-mserp-band" />
         </svg>
         <span class="m-pairs-mchip is-right">${q.right[i]}
-          ${!ok ? html`<span class="m-pairs-mine-you">Du: ${mineR === null ? 'ikke forbundet' : q.right[mineR]}</span>` : null}
+          ${!ok ? html`<span class="m-pairs-mine-you">${mineR === null ? 'Du forbandt den ikke' : 'Du valgte: ' + q.right[mineR]}</span>` : null}
         </span>
         <span class="m-pairs-mmark" aria-hidden="true">${ok ? '✓' : '✗'}</span>
       </div>`;

@@ -135,10 +135,10 @@ function Dial({ size, pick = null, facit = null, glow, mine = null, angle, handC
     <div class="m-wheel-handwrap" aria-hidden="true">
       <div class=${cx('m-wheel-hand', handClass)} style=${Object.assign({ transform: `rotate(${angle}deg)`, '--a': angle + 'deg' }, handStyle || {})}>
         <svg viewBox="-100 -100 200 200">
-          <path d="M-3 22 L-5.5 -20 L-2.6 -54 L0 -61 L2.6 -54 L5.5 -20 L3 22 Z" class="m-wheel-hand-body" />
+          <path d="M-3 22 L-5.5 -20 L-2.6 -47 L0 -53.5 L2.6 -47 L5.5 -20 L3 22 Z" class="m-wheel-hand-body" />
           <circle cx="0" cy="18" r="7.5" class="m-wheel-hand-tail" />
           <circle cx="0" cy="0" r="6.5" class="m-wheel-hand-pivot" />
-          <circle cx="0" cy="-54" r="3.4" class="m-wheel-hand-dot" />
+          <circle cx="0" cy="-47" r="3.4" class="m-wheel-hand-dot" />
         </svg>
       </div>
     </div>
@@ -146,12 +146,36 @@ function Dial({ size, pick = null, facit = null, glow, mine = null, angle, handC
   </div>`;
 }
 
+/** Månedsnavn, der skrumper til at passe i navet (målt, ikke gættet på tegnantal). */
+function HubName({ name }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const hub = el && el.parentElement;
+    if (!hub) return undefined;
+    const fit = () => {
+      el.style.fontSize = '';
+      const cs = getComputedStyle(hub);
+      const avail = (hub.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * 0.9;
+      const w = el.offsetWidth;
+      const px = parseFloat(getComputedStyle(el).fontSize);
+      if (avail > 0 && w > avail) el.style.fontSize = Math.floor(px * (avail / w) * 10) / 10 + 'px';
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(fit);
+    ro.observe(hub);
+    return () => ro.disconnect();
+  }, [name]);
+  return html`<span ref=${ref} class="m-wheel-hub-name">${name}</span>`;
+}
+
 /** Navets tekst: måned stort, evt. en undertekst. */
 function HubText({ month, sub, q: qmark }) {
   if (qmark) return html`<span class="m-wheel-hub-q">?</span>`;
   if (!month) return html`<span class="m-wheel-hub-hint">${sub}</span>`;
   const name = cap(monthName(month));
-  return html`<span class=${cx('m-wheel-hub-name', name.length > 5 && 'is-long', name.length > 7 && 'is-xlong')}>${name}</span>
+  return html`<${HubName} name=${name} />
     ${sub ? html`<span class="m-wheel-hub-sub">${sub}</span>` : null}`;
 }
 
@@ -364,7 +388,7 @@ function Reveal({ q, entries, ctx }) {
   const D = Math.floor(Math.min(box.h * 0.64, box.w * 0.34));
   const sideW = box.w ? Math.min(box.w * 0.24, 20 * remPx()) : 0;
   const avName = n <= 10 ? 'md' : n <= 18 ? 'sm' : 'xs';
-  const avRem = { md: 2.6, sm: 2.1, xs: 1.6 }[avName];
+  const avRem = { md: 2.8, sm: 2.3, xs: 1.9 }[avName];
   const av = avRem * (box.w ? remPx() : 20);
 
   // Viseren tikker sig frem måned for måned (en runde + frem til facit), langsommere og langsommere.

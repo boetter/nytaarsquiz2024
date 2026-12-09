@@ -109,7 +109,7 @@ function solution(letters, bricks) {
 // Layout (beregnes i px ud fra fladens størrelse)
 // ---------------------------------------------------------------------------
 const SIZES = {
-  phone: { maxBrick: 3.9, maxSlot: 3.3, minOne: 2.75, gap: 0.55, pad: 0.35 },
+  phone: { maxBrick: 3.9, maxSlot: 3.3, minOne: 2.75, gap: 0.55, pad: 0.35, padBottom: 0.8 },
   tv: { maxBrick: 6.2, maxSlot: 5.6, minOne: 3.4, gap: 1.1, pad: 0.6, maxFinal: 7.2 },
 };
 const UNIT = { slot: 1, dash: 0.5, gap: 0.55 };
@@ -165,7 +165,7 @@ function computeLayout({ W, H, px, variant, cells, nBricks, rnd, barH = 0, reser
     slotsTop = Math.max(0, (avail - slotsH) * 0.7);
     barTop = slotsTop - gap - barH;
   } else {
-    slotsTop = avail - pad - slotsH;
+    slotsTop = avail - (S.padBottom ? S.padBottom * px : pad) - slotsH;
     barTop = slotsTop - gap - barH;
   }
   const slots = [];

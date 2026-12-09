@@ -22,8 +22,8 @@
   min-width: 0;
   text-align: center;
   font-weight: 800;
-  font-size: 0.74rem;
-  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--mist);
   white-space: nowrap;
@@ -116,6 +116,8 @@
 .m-pairs-in .m-pairs-tile { font-size: 1.15rem; cursor: pointer; animation: k-rise-in var(--d-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
 .m-pairs-in .m-pairs-tile.is-right { animation-delay: calc((var(--i, 0) + 2) * var(--stagger)); }
 .m-pairs-in.is-long .m-pairs-text { font-stretch: 90%; }
+.m-pairs-in .m-pairs-tile:focus { outline: none; }
+.m-pairs-in .m-pairs-tile:focus-visible { outline: 0.2rem solid var(--gold); outline-offset: 0.2rem; z-index: 2; }
 .m-pairs-tile.is-picked {
   z-index: 1;
   background: var(--paper-ink);
@@ -140,7 +142,8 @@
   font-size: 0.85rem;
   line-height: 1.2;
   color: var(--mist);
-  min-height: 1.1rem;
+  /* fast højde til to linjer: brættet må ikke rykke, når teksten skifter */
+  min-height: 2.4em;
 }
 .m-pairs-hint.is-done { color: var(--gold); font-weight: 800; }
 /* Løsnet: serpentinen ruller sig ind og falder, brikken rykker */
@@ -184,12 +187,10 @@
   display: block;
   margin-top: 0.12rem;
   font-weight: 700;
-  font-size: 0.7rem;
+  font-size: max(12px, 0.8rem);
+  line-height: 1.15;
   color: var(--paper-ink);
   opacity: 0.85;
-  text-decoration: line-through;
-  text-decoration-color: var(--bad);
-  text-decoration-thickness: 0.12em;
 }
 .m-pairs-mserp { width: 100%; height: 1.5rem; overflow: visible; }
 .m-pairs-mserp path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

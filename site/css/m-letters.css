@@ -110,10 +110,11 @@
   transition: transform 480ms var(--ease-out), opacity var(--d-med);
 }
 .m-letters-barrow { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 48px; }
-.m-letters-hint { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.m-letters-hint { flex: 1 1 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.55rem; min-width: 0; }
 .m-letters-hint-tag {
   flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
   padding: 0.2em 0.65em;
   background: var(--cat);
   color: var(--cat-ink);
@@ -127,14 +128,13 @@
   overflow-wrap: break-word;
 }
 .m-letters-count {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
   font-weight: 700;
   font-size: 0.9rem;
   color: var(--mist);
   white-space: nowrap;
 }
-.m-letters-count.is-msg { color: var(--bad); font-weight: 800; white-space: normal; animation: k-pop-in var(--d-med) var(--ease-spring) both; }
+.m-letters-count.is-msg { flex: 0 1 auto; min-width: 0; color: var(--bad); font-weight: 800; white-space: normal; animation: k-pop-in var(--d-med) var(--ease-spring) both; }
 .m-letters-clear {
   flex: 0 0 auto;
   display: inline-flex;
@@ -336,7 +336,7 @@
 /* ---------- Mobil: Mine ---------------------------------------------------- */
 .m-letters-mineview { display: flex; flex-direction: column; gap: 0.7rem; }
 .m-letters-mine-row { display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
-.m-letters-mine-label { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mist); }
+.m-letters-mine-label { font-weight: 800; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); }
 .m-letters-mine-note { font-weight: 800; font-size: 1.05rem; color: var(--gold); }
 .m-letters-mine-none { font-style: italic; color: var(--fog); font-weight: 700; }
 .m-letters-mini { display: flex; flex-wrap: wrap; gap: 0.22rem; max-width: 100%; }

@@ -77,7 +77,7 @@
 /* ---------- Mobil: Mine ------------------------------------------------- */
 .m-mc-mine { display: flex; flex-direction: column; gap: 0.55rem; }
 .m-mc-mine-row { display: flex; flex-direction: column; gap: 0.25rem; }
-.m-mc-mine-label { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mist); }
+.m-mc-mine-label { font-weight: 800; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); }
 .m-mc-strip--mine { font-size: 1.05rem; min-height: 3.1rem; box-shadow: var(--pop-1); }
 .m-mc-strip--mine.is-wrong { background: var(--paper); }
 .m-mc-strip--mine.is-wrong .m-mc-text { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 0.14em; }

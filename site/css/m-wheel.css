@@ -73,7 +73,7 @@
   pointer-events: none;
 }
 .m-wheel-hub-name {
-  max-width: 100%;
+  display: inline-block;
   font-family: var(--font-display);
   font-variation-settings: var(--display-vars);
   font-style: italic;
@@ -84,12 +84,8 @@
   white-space: nowrap;
   animation: k-pop-in 360ms var(--ease-spring) both;
 }
-.m-wheel-hub-name.is-long { font-size: calc(var(--d, 10rem) * 0.076); }
-.m-wheel-hub-name.is-xlong { font-size: calc(var(--d, 10rem) * 0.054); }
 .m-wheel-board .m-wheel-hub { left: 33%; top: 33%; width: 34%; height: 34%; }
 .m-wheel-board .m-wheel-hub-name { font-size: calc(var(--d, 10rem) * 0.105); }
-.m-wheel-board .m-wheel-hub-name.is-long { font-size: calc(var(--d, 10rem) * 0.082); }
-.m-wheel-board .m-wheel-hub-name.is-xlong { font-size: calc(var(--d, 10rem) * 0.062); }
 .m-wheel-hub-sub {
   font-weight: 800;
   font-size: calc(var(--d, 10rem) * 0.034);
@@ -146,7 +142,7 @@
 .m-wheel-mine {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.8rem;
   padding: 0.6rem 0.9rem 0.6rem 0.6rem;
   background: var(--paper);
   color: var(--paper-ink);
@@ -154,7 +150,7 @@
   border-radius: var(--r-md);
   box-shadow: var(--pop-2);
 }
-.m-wheel-mine-dial { --d: 7.4rem; width: var(--d); height: var(--d); }
+.m-wheel-mine-dial { --d: min(7.4rem, 31vw); flex: 0 0 auto; width: var(--d); height: var(--d); }
 .m-wheel-mine-dial .m-wheel-shadow { display: none; }
 .m-wheel-mine-dial .m-wheel-month-text { font-size: 16px; letter-spacing: 0; }
 .m-wheel-mine-dial .m-wheel-month-disc { r: 19px; }
@@ -170,16 +166,16 @@
   line-height: 1.02;
 }
 .m-wheel-mine.is-right .m-wheel-mine-verdict { color: var(--gold-deep); }
-.m-wheel-mine-row { display: flex; align-items: baseline; gap: 0.5rem; font-size: 1rem; line-height: 1.15; }
+.m-wheel-mine-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; font-size: 1rem; line-height: 1.15; }
 .m-wheel-mine-row b { font-weight: 800; }
 .m-wheel-mine-key {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  min-width: 4.6rem;
+  min-width: 4.2rem;
   font-weight: 800;
-  font-size: 0.72rem;
+  font-size: max(12px, 0.75rem);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--paper-mute);
