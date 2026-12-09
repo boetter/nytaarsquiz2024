@@ -210,6 +210,7 @@ export const REACTIONS = Object.freeze(['🥂', '😂', '😱', '👏', '🔥', 
  * @property {{id:string, kind:'rocket'|'emoji', e?:string}[]} [fx]  de seneste højst 8 effekter (id er unik pr. effekt)
  * @property {{id:string, cmd:'start'|'next'|'auto'|'length'|'again'|'pick', arg?:*, key:string}} [ctl]
  *           fjernbetjening fra værtens mobil. `key` er rummets hostKey; storskærmen ignorerer alt andet.
+ *           `next` sendes med arg = { mark: viewMark(state) } (se viewMark).
  */
 
 /**
@@ -222,6 +223,19 @@ export const REACTIONS = Object.freeze(['🥂', '😂', '😱', '👏', '🔥', 
  * @property {number} seenAt     server-ms for seneste skrivning (puls hvert 20. sekund)
  * @property {PlayerInputs} in
  */
+
+/**
+ * Mærke for "det, værten ser lige nu". Sendes med kommandoen `next` ({ mark }), så motoren kan
+ * kende et forældet tryk: et dobbelttryk, eller et tryk fra en fjernbetjening, der er et par
+ * sekunder bagud. Skifter ved hvert faseskift, når en afstemning afgøres, og for hver pris.
+ * @param {{phase:string, step:number, at:number, vote?:({winner:(string|null)}|null), awardNo?:number}} st  PublicState
+ * @returns {string}
+ */
+export function viewMark(st) {
+  const won = st.phase === PHASE.VOTE && st.vote && st.vote.winner ? 1 : 0;
+  const award = st.phase === PHASE.AWARDS ? st.awardNo || 0 : 0;
+  return [st.phase, st.step, st.at, won, award].join(':');
+}
 
 /** localStorage-nøgler (ét sted, så de ikke kolliderer). */
 export const STORE = Object.freeze({

@@ -49,12 +49,20 @@
 // 15. snapshot/restore: hele den interne tilstand er JSON. Restore med andet `code` eller `mode`
 //     end optionerne, eller et ugyldigt snapshot, ignoreres (nyt spil i lobbyen). Efter restore går
 //     tiden videre: en overskredet deadline lukkes ved næste tick (via sikkerhedsgrænsen GRACE + 3 s).
+//     I fest-tilstand venter `ask`, `vote` og `wager` dog med at lukke på en tidsfrist, til den
+//     første sync() efter gendannelsen er kommet (højst RESTORE_WAIT = 5 s): svar, der blev sendt,
+//     mens storskærmen var nede, ligger på serveren og skal tælles med.
 // 16. Mangler et spørgsmål i banken (banken er skiftet under et gemt spil), springes det over.
 // 17. Ekstra (ikke i spec): kommandoen `cats` (liste af kategori-id'er, kun i lobby), hændelsen
 //     `tiebreak`, og view().pollAfter: hvornår storskærmen bør kick'e inbox for at lukke hurtigt.
+// 18. `next` kan have et mærke med: command('next', { mark }) udføres kun, hvis mærket er
+//     viewMark() af den nuværende PublicState (protocol.js). Storskærm og fjernbetjening sender
+//     det, så et dobbelttryk (eller et tryk fra en mobil, der er et par sekunder bagud) aldrig
+//     springer den næste fase, afstemningens resultat eller en pris over. Uden mærke virker
+//     `next` som altid (test, botter).
 // ============================================================================
 
-import { PROTO, PHASE, TIMING, LENGTHS, PLAYER_COLORS, MAX_PLAYERS, NAME_MAX, REACTIONS, AVATARS } from './protocol.js';
+import { PROTO, PHASE, TIMING, LENGTHS, PLAYER_COLORS, MAX_PLAYERS, NAME_MAX, REACTIONS, AVATARS, viewMark } from './protocol.js';
 import { judge as baseJudge, NO_ANSWER } from './judge.js';
 import { scoreAnswer, finalPoints, wagerMax, clampWager, rankPlayers, rankMap, move } from './scoring.js';
 import { pickFinal, voteOptions, pickRound } from './deck.js';
@@ -67,6 +75,8 @@ export const SOLO_VOTE_RESULT = 1500;
 export const SOLO_SCORES = 4000;
 export const ALL_DONE_MS = 600;
 export const CLOSE_FALLBACK = 3000;
+/** Efter en gendannelse venter tidsfristerne højst så længe på den første indbakke. */
+export const RESTORE_WAIT = 5000;
 const MAX_EVENTS = 400;
 const FX_PER_SEC = 3;
 const FX_SEEN_MAX = 32;
@@ -225,6 +235,7 @@ export function createEngine(opts) {
   }
 
   let s = fresh();
+  let restored = false;
   if (o.restore) {
     let snap = null;
     try {
@@ -245,6 +256,7 @@ export function createEngine(opts) {
       if (!LENGTHS[s.settings.length]) s.settings.length = 'klassisk';
       if (!Array.isArray(s.settings.cats)) s.settings.cats = catIds.slice();
       s.settings.auto = s.settings.auto !== false;
+      restored = true;
     }
   }
 
@@ -252,6 +264,12 @@ export function createEngine(opts) {
   // Flygtigt (ikke i snapshot)
   // --------------------------------------------------------------------------
   let events = [];
+  // Efter en gendannelse (storskærmen blev genindlæst midt i showet) kan der ligge svar, stemmer
+  // og indsatser på serveren, som motoren endnu ikke har set. Derfor lukker en tidsfrist først et
+  // spørgsmål, en afstemning eller en indsats, når den første indbakke er læst (sync) — dog højst
+  // RESTORE_WAIT ms, så showet aldrig hænger på et dødt net.
+  let awaitSync = restored && !solo;
+  const restoredAt = now();
   const subs = [];
   let pub = null;
   let pubStr = '';
@@ -703,6 +721,10 @@ export function createEngine(opts) {
   /** Ét skridt frem, hvis noget er forfaldent. Returnerer true ved faseskift/ændring. */
   function stepOnce() {
     const t = now();
+    if (awaitSync) {
+      if (t - restoredAt >= RESTORE_WAIT || t < restoredAt) awaitSync = false;
+      else if (s.phase === PHASE.ASK || s.phase === PHASE.VOTE || s.phase === PHASE.WAGER) return false;
+    }
     switch (s.phase) {
       case PHASE.INTRO:
         if (due()) return startVote(), true;
@@ -917,6 +939,10 @@ export function createEngine(opts) {
         if (s.phase === PHASE.LOBBY) startGame();
         break;
       case 'next':
+        // "Videre" gælder det, afsenderen SÅ (arg.mark = viewMark(PublicState)). Er showet allerede
+        // gået videre — et dobbelttryk, eller en fjernbetjening, der er et par sekunder bagud —
+        // er trykket forældet og må ikke springe det næste over.
+        if (isObj(arg) && arg.mark !== undefined && arg.mark !== viewMark({ phase: s.phase, step: s.step, at: s.at, vote: s.vote, awardNo: s.awardNo })) break;
         switch (s.phase) {
           case PHASE.INTRO:
             startVote();
@@ -1129,6 +1155,7 @@ export function createEngine(opts) {
         ctlQueue = null;
         if (Array.isArray(m.gone)) m.gone.forEach((pid) => isStr(pid) && removePlayer(pid));
         if (isNum(m.polledAt) && m.polledAt > s.polledAt) s.polledAt = m.polledAt;
+        awaitSync = false; // indbakken er læst: nu må tidsfristerne gælde igen
         // Først frem i tiden med de nye svar (så et "Videre" ikke lukker før svarene er talt med) …
         advance();
         // … så værtens fjernbetjening, i den rækkefølge den kom.

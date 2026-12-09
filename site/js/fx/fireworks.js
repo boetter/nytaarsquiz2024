@@ -2,42 +2,49 @@
 //
 //   const sky = createSky(hostEl, { maxParticles: 2500 });
 //   sky.rocket({ x, y?, color, size?, label?, shape? })
-//   sky.burst({ x, y, color, size?, shape? })        // 'peony' | 'ring' | 'willow' | 'crackle' | 'palm' | 'double'
+//   sky.burst({ x, y, color, size?, shape? })        // se SHAPES: 'peony' | 'ring' | 'willow' | 'crackle' | 'palm' |
+//                                                    //   'double' | 'chrys' | 'kamuro' | 'strobe'
 //   sky.confetti({ x?, y?, colors?, count?, power? })
 //   sky.rain({ colors?, ms?, count? })
 //   sky.emoji({ x, emoji, size? })
-//   sky.show(level)                                  // 0 fra · 1 spredt · 2 jævnt · 3 finale
+//   sky.show(level)                                  // 0 fra · 1 spredt · 2 jævnt · 3 finale (koreograferede bølger)
 //   sky.clear(); sky.resize(); sky.destroy(); sky.stats()
 //   sky.onSound = (name, opts) => {}                 // 'launch' | 'boom' | 'crackle'
 //
 // To canvas-lag i værtselementet:
-//   lys   — additiv blanding ('lighter'); haler toner ud med 'destination-out' (maler aldrig sort).
+//   lys   — additiv blanding ('lighter'); kort efterglød med 'destination-out' (maler aldrig sort).
+//           Tegnes i lavere opløsning på store skærme (gløden tåler opskalering).
 //   papir — almindelig blanding; ryddes hver frame (konfetti, emoji, navne ved eksplosioner).
 // Løkken kører kun, når noget lever, og holder pause, når fanen er skjult.
+//
+// Fysik: hver stjerne følger en lukket formel (luftmodstand k og tyngde g):
+//   x(t) = x0 + vx·e,  y(t) = y0 + vy·e + g·(t − e)/k,  e = (1 − e^(−kt))/k
+// Derfor kan halerne tegnes ved at slå stjernens egen bane op et øjeblik tilbage i tiden —
+// lange, buede haler uden at gemme nogen historik pr. partikel.
 
 const TAU = Math.PI * 2;
-const TRAIL_W = [0.18, 0.4, 0.68, 1];
-const TRAIL_ALPHA = 0.6;
-const PERSIST = 0.55;     // andel af lyslaget, der bliver stående fra frame til frame (ved 60 fps) // halernes styrke (lyslaget har også efterglød, så de lægges sammen)
+const PERSIST = 0.5;      // andel af lyslaget, der bliver stående fra frame til frame (ved 60 fps)
 
 export const CONFETTI_COLORS = ['#FF4F6D', '#FF8A3D', '#FFD23F', '#2EDFA3', '#39C6FF', '#6C7BFF', '#B872FF', '#FF6FCF'];
 export const GOLD = '#FFC53D';
 const GOLD_LIGHT = '#FFE08F';
 const SPARK_WHITE = '#FFF6E0';
-export const SHAPES = ['peony', 'ring', 'willow', 'crackle', 'palm', 'double'];
+export const SHAPES = ['peony', 'ring', 'willow', 'crackle', 'palm', 'double', 'chrys', 'kamuro', 'strobe'];
 
 const LABEL_FONT = "'Bricolage', 'Avenir Next', 'Segoe UI', system-ui, sans-serif";
 const EMOJI_FONT = "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Twemoji Mozilla', sans-serif";
 
 // Partikeltyper på lyslaget
-const STAR = 0;   // stjerne fra en eksplosion (har streg + glød)
-const EMBER = 1;  // gnist/hale-partikel (kun glød, lille)
-const CRACK = 2;  // knitre-glimt (kort, hvidt)
+const STAR = 0;   // stjerne fra en eksplosion (hoved + evt. hale)
+const EMBER = 1;  // glimmer/gnist (lille, blinker)
+const CRACK = 2;  // knitre-knald (kort, hvidt)
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+const jitter = (w) => 1 + (Math.random() + Math.random() - 1) * w;   // trekantfordelt omkring 1, ±w
+const WHITE = [255, 255, 255];
 
 function parseHex(hex) {
   if (typeof hex !== 'string') return null;
@@ -49,37 +56,41 @@ function parseHex(hex) {
 }
 const toHex = (rgb) => '#' + rgb.map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
 const mixRgb = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
 
 function colorList(c, fallback) {
   const arr = Array.isArray(c) ? c : c ? [c] : [];
   const out = arr.filter((h) => parseHex(h));
   return out.length ? out : fallback.slice();
 }
+const isGoldish = (hex) => { const c = parseHex(hex); return !!c && c[0] > 200 && c[1] > 150 && c[2] < 170; };
 
-// Glødesprites deles mellem alle himle (én pr. farve), i faste størrelser ("mipmaps"), så de
-// små gnister kan tegnes uskaleret på hele pixels — den billigste vej i både GPU- og software-canvas.
-const MIP_SIZES = [4, 5, 6, 7, 8, 10, 12, 14, 16, 19, 22, 26, 30, 36, 42, 50, 64];
+// --- sprites -------------------------------------------------------------------------
+// Glødesprites deles mellem alle himle, i faste størrelser ("mipmaps", laves først ved behov),
+// så hovederne kan tegnes uskaleret på hele pixels — den billigste vej i både GPU- og software-canvas.
+const MIP_SIZES = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24, 26, 28, 31, 34, 37, 40, 44, 48, 53, 58, 64];
 const MIP_FOR = [];
 for (let px = 0; px <= 64; px++) {
   let i = 0;
   while (i < MIP_SIZES.length - 1 && MIP_SIZES[i] < px) i++;
   MIP_FOR.push(i);
 }
-const spriteCache = new Map();
-function paintGlow(size, rgb) {
-  const hot = mixRgb(rgb, [255, 255, 255], 0.62).map(Math.round);
-  const [r, g, b] = rgb;
+
+// Stjernehoved: hvidglødende kerne → mættet farve → blød glorie.
+function paintGlow(size, rgb, coreMix, whiteCenter) {
+  const core = mixRgb(rgb, WHITE, coreMix);
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const x = c.getContext('2d');
   const h = size / 2;
   const gr = x.createRadialGradient(h, h, 0, h, h, h);
-  gr.addColorStop(0, 'rgba(255,255,255,1)');
-  gr.addColorStop(0.06, `rgba(${hot[0]},${hot[1]},${hot[2]},1)`);
-  gr.addColorStop(0.16, `rgba(${r},${g},${b},0.9)`);
-  gr.addColorStop(0.4, `rgba(${r},${g},${b},0.22)`);
-  gr.addColorStop(0.7, `rgba(${r},${g},${b},0.06)`);
-  gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  gr.addColorStop(0, whiteCenter ? 'rgba(255,255,255,1)' : rgba(core, 1));
+  gr.addColorStop(0.09, rgba(core, 1));
+  gr.addColorStop(0.2, rgba(rgb, 0.95));
+  gr.addColorStop(0.32, rgba(rgb, 0.55));
+  gr.addColorStop(0.5, rgba(rgb, 0.2));
+  gr.addColorStop(0.74, rgba(rgb, 0.05));
+  gr.addColorStop(1, rgba(rgb, 0));
   x.fillStyle = gr;
   x.fillRect(0, 0, size, size);
   return c;
@@ -91,25 +102,27 @@ function paintSoft(size, rgb) {
   const x = c.getContext('2d');
   const h = size / 2;
   const gr = x.createRadialGradient(h, h, 0, h, h, h);
-  const hot = mixRgb(rgb, [255, 255, 255], 0.5).map(Math.round);
+  const hot = mixRgb(rgb, WHITE, 0.5);
   for (let i = 0; i <= 12; i++) {
     const t = i / 12;
     const a = Math.exp(-t * t * 5) * (1 - t);
-    const col = mixRgb(hot, rgb, Math.min(1, t * 2.5)).map(Math.round);
-    gr.addColorStop(t, `rgba(${col[0]},${col[1]},${col[2]},${a.toFixed(3)})`);
+    gr.addColorStop(t, rgba(mixRgb(hot, rgb, Math.min(1, t * 2.5)), a.toFixed(3)));
   }
   x.fillStyle = gr;
   x.fillRect(0, 0, size, size);
   return c;
 }
-function glowSprite(hex) {
-  let s = spriteCache.get(hex);
+const spriteCache = new Map();
+function glowSprite(key, rgb, coreMix, whiteCenter) {
+  let s = spriteCache.get(key);
   if (s) return s;
-  const rgb = parseHex(hex) || [255, 197, 61];
-  s = { big: paintGlow(128, rgb), soft: paintSoft(128, rgb), mips: MIP_SIZES.map((n) => paintGlow(n, rgb)) };
-  spriteCache.set(hex, s);
+  s = { rgb, coreMix, whiteCenter, big: null, soft: null, mips: [] };
+  spriteCache.set(key, s);
   return s;
 }
+const bigOf = (s) => s.big || (s.big = paintGlow(128, s.rgb, s.coreMix, s.whiteCenter));
+const softOf = (s) => s.soft || (s.soft = paintSoft(128, s.rgb));
+const mipOf = (s, i) => s.mips[i] || (s.mips[i] = paintGlow(MIP_SIZES[i], s.rgb, s.coreMix, s.whiteCenter));
 
 const emojiCache = new Map();
 function emojiSprite(emoji) {
@@ -145,12 +158,30 @@ function nullSky() {
   };
 }
 
-// Baggrundsshowets niveauer
+// Tilfældig rotation i 3D (ZYZ-Euler med jævnt fordelt hældning) → 3×3-matrix.
+function randomRotation() {
+  const a = rnd(0, TAU), b = Math.acos(rnd(-1, 1)), c = rnd(0, TAU);
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+  return [
+    ca * cb * cc - sa * sc, -ca * cb * sc - sa * cc, ca * sb,
+    sa * cb * cc + ca * sc, -sa * cb * sc + ca * cc, sa * sb,
+    -sb * cc, sb * sc, cb,
+  ];
+}
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+// Baggrundsshowets niveauer 1 og 2 (3 er koreograferet, se runFinale)
 const SHOW = {
-  1: { gap: [1.7, 3.6], salvo: [1, 1], size: [0.6, 0.95], gold: 0.25, shapes: ['peony', 'peony', 'ring', 'willow', 'crackle'] },
-  2: { gap: [0.6, 1.4], salvo: [1, 2], size: [0.75, 1.15], gold: 0.3, shapes: ['peony', 'peony', 'ring', 'willow', 'crackle', 'double', 'palm'] },
-  3: { gap: [0.16, 0.42], salvo: [1, 4], size: [0.95, 1.5], gold: 0.5, shapes: ['peony', 'peony', 'peony', 'double', 'willow', 'willow', 'crackle', 'palm', 'palm', 'ring'] },
+  1: { gap: [3, 4], size: [0.55, 0.85], y: [0.12, 0.34], sides: true, pair: 0, gold: 0.2,
+    shapes: ['peony', 'peony', 'chrys', 'ring', 'willow', 'strobe'] },
+  2: { gap: [0.95, 1.45], size: [0.8, 1.3], y: [0.12, 0.42], sides: false, pair: 0.18, gold: 0.25,
+    shapes: ['peony', 'peony', 'chrys', 'chrys', 'ring', 'double', 'willow', 'crackle', 'palm', 'kamuro', 'strobe'] },
 };
+
+// Bredder (CSS-px) og alfa-trin til halernes samlede streger
+const TAIL_W = [0.8, 1.2, 1.7, 2.4, 3.3, 4.6, 6.4, 9];
+const TAIL_ALV = 6;
+const TAIL_PER = TAIL_W.length * TAIL_ALV;
 
 export function createSky(hostEl, opts = {}) {
   if (!hostEl || typeof document === 'undefined') return nullSky();
@@ -175,25 +206,32 @@ export function createSky(hostEl, opts = {}) {
 
   const maxParticles = clamp(num(opts.maxParticles, 2500), 100, 20000);
   const maxPaper = clamp(Math.round(maxParticles * 0.56), 80, 6000);
-  // Gnister/haler må højst fylde 55 % af loftet, så nye eksplosioner altid har stjerner nok.
-  const emberCap = Math.round(maxParticles * 0.55);
+  // Glimmer/gnister må højst fylde 45 % af loftet, så nye eksplosioner altid har stjerner nok.
+  const emberCap = Math.round(maxParticles * 0.45);
 
   // --- tilstand ---------------------------------------------------------------
   let W = 0, H = 0, S = 1, dpr = 1;
   let destroyed = false;
   let raf = 0;
+  let inFrame = false;      // sand, mens frame() arbejder (se wake())
   let last = 0;
   let idleFor = 0;          // sekunder uden levende lys (lyslaget toner ud imens)
   let lightDirty = false;
   let paperDirty = false;
-  let quality = 1;          // 0.35..1 — adaptiv
+  let quality = 1;          // 0.35..1 — adaptiv (fjerner ANTAL, ikke størrelse)
   let emaFrame = 16.7, emaWork = 4;
   let sinceAdapt = 0;
-  let simTime = 0;          // simuleret tid i sekunder (til test)
+  let simTime = 0;          // simuleret tid i sekunder
   let level = 0;
   let showTimer = 0;
   let reduced = false;
+  let nEmber = 0;
+  let lastBoomAt = -10;     // simuleret tid for seneste eksplosion/komet (finalen holder himlen fyldt)
+  let nextWaveAt = 0;
+  let waveNo = 0;
+  const cues = [];          // planlagte affyringer i finalen: { at, fn }
   const fixedLightRes = typeof opts.lightScale === 'number';
+  let baseRes = 1;
   let lightRes = fixedLightRes ? clamp(opts.lightScale, 0.3, 1) : 1;
 
   const parts = [];         // lyslagets partikler
@@ -206,25 +244,29 @@ export function createSky(hostEl, opts = {}) {
   const floats = [];        // emoji
   const rains = [];
 
-  // Farvepalet pr. himmel: indeks → { hex, sprite, stroke }
+  // Farvepalet pr. himmel: indeks → { spr, stroke, hot, dim, tb }; hver farve får tre varianter:
+  // hvidglødende (start), mættet (midt), mørk glød (slut).
   const pal = [];
   const palIdx = new Map();
+  const tbuckets = [];      // halestreger: [palet*TAIL_PER + bredde*TAIL_ALV + alfa] → [x0,y0,x1,y1, …]
+  const usedB = [];
+  function addPal(key, rgb, coreMix, whiteCenter) {
+    const i = pal.length;
+    pal.push({ spr: glowSprite(key, rgb, coreMix, whiteCenter), stroke: toHex(mixRgb(rgb, WHITE, 0.14)), hot: i, dim: i });
+    palIdx.set(key, i);
+    for (let k = 0; k < TAIL_PER; k++) tbuckets.push([]);
+    return i;
+  }
   function ci(hex) {
     let i = palIdx.get(hex);
     if (i !== undefined) return i;
     const rgb = parseHex(hex) || [255, 197, 61];
-    i = pal.length;
-    const gs = glowSprite(hex);
-    pal.push({ hex, sprite: gs.big, soft: gs.soft, mips: gs.mips, stroke: toHex(mixRgb(rgb, [255, 255, 255], 0.1)) });
-    palIdx.set(hex, i);
-    buckets.push([], [], [], []);
-    for (let k = 0; k < TRAIL_LEVELS; k++) tbuckets.push([]);
+    i = addPal(hex, rgb, 0.62, true);
+    const h = addPal(hex + '/h', mixRgb(rgb, WHITE, 0.72), 0.85, true);
+    const d = addPal(hex + '/d', mixRgb(rgb.map((v) => v * 0.6), [200, 72, 18], 0.22), 0.18, false);
+    for (const k of [i, h, d]) { pal[k].hot = h; pal[k].dim = d; }
     return i;
   }
-  const buckets = []; // [farve*4 + alfa-trin] → partikler
-  const TRAIL_LEVELS = 6;
-  const TRAIL_STEP = 0.05;
-  const tbuckets = []; // [farve*6 + alfa-trin] → (partikel, i0, i1)-tripler til halerne
   const CI_WHITE = ci(SPARK_WHITE);
   const CI_GOLD = ci(GOLD);
   const CI_GOLD_LIGHT = ci(GOLD_LIGHT);
@@ -265,15 +307,17 @@ export function createSky(hostEl, opts = {}) {
     const fx = W ? w / W : 1, fy = H ? h / H : 1;
     if (W && H && (fx !== 1 || fy !== 1)) {
       // Flyt alt med, så et show fortsætter pænt efter en ændring af størrelsen.
-      const scaleHist = (h) => { for (let i = 0; i < h.length; i += 2) { h[i] *= fx; h[i + 1] *= fy; } };
-      for (const p of parts) { p.x *= fx; p.y *= fy; if (p.hist) scaleHist(p.hist); }
-      for (const r of rockets) { r.x *= fx; r.y *= fy; r.x0 *= fx; r.y0 *= fy; r.tx *= fx; r.ty *= fy; scaleHist(r.hist); }
-      for (const f of flashes) { f.x *= fx; f.y *= fy; }
+      for (const p of parts) { p.x *= fx; p.y *= fy; p.ox *= fx; p.oy *= fy; p.vx *= fx; p.vy *= fy; p.g *= fy; }
+      for (const r of rockets) { r.x0 *= fx; r.y0 *= fy; r.tx *= fx; r.ty *= fy; r.x *= fx; r.y *= fy; }
+      for (const f of flashes) { f.x *= fx; f.y *= fy; f.r *= fy; }
       for (const l of labels) { l.x *= fx; l.y *= fy; }
       for (const p of paper) { p.x *= fx; p.y *= fy; }
       for (const e of floats) { e.x0 *= fx; e.y *= fy; }
     }
     W = w; H = h; dpr = d; S = H / 1080;
+    // Store skærme: lyslaget i 3/4 opløsning (gløden er blød alligevel — det er dér, fyldraten går).
+    baseRes = W * dpr > 1300 ? 0.75 : 1;
+    if (!fixedLightRes) lightRes = quality < 0.5 ? baseRes * 0.8 : baseRes;
     sizeLight();
     paperCv.width = Math.round(W * dpr);
     paperCv.height = Math.round(H * dpr);
@@ -281,7 +325,6 @@ export function createSky(hostEl, opts = {}) {
     lightDirty = paperDirty = false;
   }
 
-  // Lyslaget kan tegnes i lavere opløsning (gløden er blød alligevel) — det er dér, fyldraten går.
   function sizeLight() {
     const k = dpr * lightRes;
     lightCv.width = Math.max(1, Math.round(W * k));
@@ -315,13 +358,10 @@ export function createSky(hostEl, opts = {}) {
   };
   document.addEventListener('visibilitychange', onVis);
 
-  function alive() {
-    return parts.length || rockets.length || flashes.length || labels.length || paper.length ||
-      floats.length || rains.length || level > 0;
-  }
-
   function wake() {
-    if (destroyed || raf || document.hidden) return;
+    // Kaldes også inde fra frame() (showet affyrer raketter): da må der IKKE startes en ekstra
+    // løkke — ellers kører simulationen flere gange pr. billede og løber løbsk.
+    if (destroyed || raf || inFrame || document.hidden) return;
     if (!W) resize();
     last = performance.now();
     idleFor = 0;
@@ -338,15 +378,20 @@ export function createSky(hostEl, opts = {}) {
     const dt = opts.fixedStep > 0 ? opts.fixedStep : clamp(interval / 1000, 0, 0.05);
     const t0 = performance.now();
 
-    simTime += dt;
-    if (!W) resize();
-    if (W) {
-      if (level > 0) runShow(dt);
-      if (rains.length) runRain(dt);
-      stepLight(dt);
-      drawLight(dt);
-      stepPaper(dt);
-      drawPaper();
+    inFrame = true;
+    try {
+      simTime += dt;
+      if (!W) resize();
+      if (W) {
+        if (level > 0) runShow(dt);
+        if (rains.length) runRain(dt);
+        stepLight(dt);
+        drawLight(dt);
+        stepPaper(dt);
+        drawPaper();
+      }
+    } finally {
+      inFrame = false;
     }
 
     const work = performance.now() - t0;
@@ -367,19 +412,19 @@ export function createSky(hostEl, opts = {}) {
 
   // Adaptiv kvalitet: mål frametiden; skru hurtigt ned, når det hakker, og langsomt op igen.
   function adapt(interval, work) {
-    if (interval <= 0 || interval > 400) return;
-    if (opts.adaptive === false) { emaFrame += (interval - emaFrame) * 0.15; emaWork += (work - emaWork) * 0.15; return; } // første frame / efter pause
+    if (interval <= 0 || interval > 400) return; // første frame / efter pause
     emaFrame += (interval - emaFrame) * 0.15;
     emaWork += (work - emaWork) * 0.15;
+    if (opts.adaptive === false) return;
     sinceAdapt += interval;
     if (sinceAdapt < 400) return;
     if ((emaFrame > 24 || emaWork > 11) && quality > 0.35) {
       quality = Math.max(0.35, quality * clamp(19 / emaFrame, 0.6, 0.88));
-      if (quality < 0.5) setLightRes(0.75);
+      if (quality < 0.5) setLightRes(baseRes * 0.8);
       sinceAdapt = 0;
     } else if (emaFrame < 18.5 && emaWork < 6 && quality < 1 && sinceAdapt > 2500) {
       quality = Math.min(1, quality * 1.08);
-      if (quality >= 0.95) setLightRes(1);
+      if (quality >= 0.95) setLightRes(baseRes);
       sinceAdapt = 0;
     } else if (emaFrame <= 24 && sinceAdapt > 2500) {
       sinceAdapt = 0;
@@ -391,44 +436,63 @@ export function createSky(hostEl, opts = {}) {
     return Math.max(0, Math.floor(maxParticles * quality) - parts.length);
   }
 
-  function spawn(kind, x, y, vx, vy, life, size, cidx) {
+  function spawn(kind, x, y, vx, vy, life, d, c) {
     const p = pool.pop() || {};
-    p.kind = kind; p.x = x; p.y = y; p.vx = vx; p.vy = vy;
-    p.age = 0; p.life = life; p.size = size; p.ci = cidx;
-    p.drag = 2.4; p.grav = 160 * S; p.flicker = 0; p.fade = 0.55;
-    p.emit = 0; p.emitAcc = Math.random(); p.emitLife = 0.5; p.emitCi = cidx; p.emitSize = size * 0.5;
-    p.crack = false; p.group = null; p.streak = kind === STAR;
-    p.trail = 0; p.histT = 0;
-    if (p.hist) p.hist.length = 0; else p.hist = [];
+    p.kind = kind; p.ox = p.x = x; p.oy = p.y = y; p.vx = vx; p.vy = vy;
+    p.k = 3; p.g = 0.25 * H;
+    p.age = 0; p.life = life; p.d = d; p.c = c;
+    p.a = 0; p.dc = c; p.dd = d;
+    p.hot = 0; p.fadeAt = 0.6; p.dimAt = 0.7; p.flick = 0; p.strobe = 0; p.sph = 0;
+    p.tail = 0; p.tseg = 0; p.tw = 0;
+    p.emit = 0; p.emitAcc = Math.random(); p.emitLife = 0.5; p.emitC = c; p.emitD = d * 0.4;
+    p.crack = false; p.group = null;
+    if (kind === EMBER) nEmber++;
     parts.push(p);
     return p;
   }
+  function free(i) {
+    const p = parts[i];
+    parts[i] = parts[parts.length - 1];
+    parts.pop();
+    if (p.kind === EMBER) nEmber--;
+    p.group = null;
+    pool.push(p);
+  }
+
+  // Glimmer: små gnister, der hænger, blinker og daler.
+  function ember(x, y, vx, vy, life, d, c) {
+    const q = spawn(EMBER, x, y, vx, vy, life, d, c);
+    q.k = 2.4; q.g = 0.16 * H; q.flick = 0.01; q.fadeAt = 0.35; q.dimAt = 0.5;
+    return q;
+  }
+
+  function rocketPos(r, t) {
+    const u = clamp(t / r.T, 0, 1);
+    const e = 1 - Math.pow(1 - u, 2.2);
+    RP.x = r.x0 + (r.tx - r.x0) * u + Math.sin(t * r.wob) * r.wamp * (1 - u);
+    RP.y = r.y0 + (r.ty - r.y0) * e;
+  }
+  const RP = { x: 0, y: 0 };
 
   function stepLight(dt) {
-    // Raketter
+    // Raketter: let slingrende opstigning med gnistrende hale.
     for (let i = rockets.length - 1; i >= 0; i--) {
       const r = rockets[i];
       r.t += dt;
       if (r.t < 0) continue; // venter på sin tur i en salve
-      const u = Math.min(1, r.t / r.T);
-      const e = 1 - Math.pow(1 - u, 2.2);
-      r.px = r.x; r.py = r.y;
-      r.hist.push(r.x, r.y);
-      if (r.hist.length > 28) r.hist.splice(0, 2);
-      r.x = r.x0 + (r.tx - r.x0) * u + Math.sin(r.t * r.wob) * 3 * S * (1 - u);
-      r.y = r.y0 + (r.ty - r.y0) * e;
-      // Gnisthale
-      r.emitAcc += dt * 70 * quality;
+      const px = r.x, py = r.y;
+      rocketPos(r, r.t);
+      r.x = RP.x; r.y = RP.y;
+      r.emitAcc += dt * r.rate * quality;
       while (r.emitAcc >= 1) {
         r.emitAcc -= 1;
-        if (parts.length >= emberCap) break;
+        if (nEmber >= emberCap || parts.length >= maxParticles) { r.emitAcc = 0; break; }
         const f = Math.random();
-        const p = spawn(EMBER, r.px + (r.x - r.px) * f, r.py + (r.y - r.py) * f,
-          rnd(-40, 40) * S, rnd(30, 140) * S, rnd(0.25, 0.65), rnd(1.3, 2.3) * S * r.size,
-          Math.random() < 0.75 ? CI_GOLD : CI_GOLD_LIGHT);
-        p.drag = 3; p.grav = 260 * S; p.flicker = 0.6;
+        const q = ember(px + (r.x - px) * f, py + (r.y - py) * f, rnd(-45, 45) * S * r.sq, rnd(20, 130) * S,
+          rnd(0.25, 0.7), rnd(7, 11) * S * r.sq, Math.random() < 0.7 ? CI_GOLD : CI_GOLD_LIGHT);
+        q.k = 3; q.g = 0.3 * H; q.flick = 0.3;
       }
-      if (u >= 1) {
+      if (r.t >= r.T) {
         rockets.splice(i, 1);
         explode(r.tx, r.ty, r.colors, r.size, r.shape, r.label);
       }
@@ -441,54 +505,55 @@ export function createSky(hostEl, opts = {}) {
       if (f.age >= f.life) flashes.splice(i, 1);
     }
 
-    // Partikler
+    // Partikler: position fra den lukkede formel, udseende fra alderen.
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
       p.age += dt;
-      if (p.age < 0) continue; // forsinket knitren
+      if (p.age < 0) { p.a = 0; continue; } // forsinket knald
       if (p.age >= p.life) {
         if (p.crack) crackle(p);
-        parts[i] = parts[parts.length - 1];
-        parts.pop();
-        p.group = null;
-        pool.push(p);
+        free(i);
         continue;
       }
-      const d = Math.exp(-p.drag * dt);
-      p.vx *= d;
-      p.vy = p.vy * d + p.grav * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      if (p.trail) {
-        p.histT += dt;
-        if (p.histT >= TRAIL_STEP) {
-          p.histT = 0;
-          p.hist.push(p.x, p.y);
-          if (p.hist.length > p.trail * 2) p.hist.splice(0, 2);
-        }
+      const t = p.age, k = p.k;
+      const f = Math.exp(-k * t), e = (1 - f) / k;
+      p.x = p.ox + p.vx * e;
+      p.y = p.oy + p.vy * e + p.g * (t - e) / k;
+      const u = t / p.life;
+      let a = u < p.fadeAt ? 1 : 1 - (u - p.fadeAt) / (1 - p.fadeAt);
+      let d = p.d, c = p.c;
+      if (p.kind === CRACK) {
+        a = 1 - u * u;
+        d = p.d * (0.45 + 0.75 * Math.sin(Math.min(1, u * 2.5) * Math.PI * 0.5));
+      } else {
+        if (t < p.hot) { c = pal[c].hot; d *= 1.35 - 0.35 * (t / p.hot); }
+        else if (u > p.dimAt) { const w = (u - p.dimAt) / (1 - p.dimAt); if (w > 0.3) c = pal[c].dim; d *= 1 - 0.4 * w; }
+        if (p.strobe && t > 0.4) a *= ((t * p.strobe + p.sph) % 1) < 0.42 ? 1 : 0.05;
+        else if (p.flick && u > p.flick) a *= Math.random() < 0.55 ? 1 : 0.2;
       }
-      if (p.emit > 0 && parts.length < emberCap) {
+      p.a = a; p.dc = c; p.dd = d;
+      if (p.emit > 0) {
         p.emitAcc += p.emit * dt * quality;
+        if (p.emitAcc >= 1 && (nEmber >= emberCap || parts.length >= maxParticles)) p.emitAcc = 0;
         while (p.emitAcc >= 1) {
           p.emitAcc -= 1;
-          const t = p.age / p.life;
-          const q = spawn(EMBER, p.x + rnd(-1, 1) * S, p.y + rnd(-1, 1) * S,
-            p.vx * 0.06 + rnd(-8, 8) * S, p.vy * 0.06 + rnd(0, 18) * S,
-            p.emitLife * rnd(0.6, 1.1) * (1 - t * 0.4), p.emitSize * rnd(0.7, 1.15), p.emitCi);
-          q.drag = 2; q.grav = 50 * S; q.flicker = 0.7; q.fade = 0.15;
+          const gk = p.g / k;
+          ember(p.x + rnd(-1.5, 1.5) * S, p.y + rnd(-1.5, 1.5) * S,
+            p.vx * f * 0.08 + rnd(-12, 12) * S, (gk + (p.vy - gk) * f) * 0.08 + rnd(0, 22) * S,
+            p.emitLife * rnd(0.6, 1.15) * (1 - u * 0.4), p.emitD * rnd(0.75, 1.2), p.emitC);
         }
       }
     }
   }
 
+  // Knitter: stjernen ender i små hvide knald (forskudt i tid, så det knitrer).
   function crackle(p) {
     const n = quality > 0.6 ? 3 : 2;
     for (let k = 0; k < n; k++) {
-      if (parts.length >= maxParticles) return;
-      const c = spawn(CRACK, p.x + rnd(-7, 7) * S, p.y + rnd(-7, 7) * S, rnd(-20, 20) * S, rnd(-20, 20) * S,
-        rnd(0.05, 0.12), rnd(2.2, 3.6) * S, Math.random() < 0.7 ? CI_WHITE : CI_GOLD_LIGHT);
-      c.age = -rnd(0, 0.18);
-      c.drag = 4; c.grav = 0; c.fade = 0;
+      if (parts.length >= maxParticles) break;
+      const c = spawn(CRACK, p.x + rnd(-9, 9) * S, p.y + rnd(-9, 9) * S, 0, 0,
+        rnd(0.06, 0.11), rnd(16, 26) * S * p.crackD, Math.random() < 0.75 ? CI_WHITE : CI_GOLD_LIGHT);
+      c.age = -rnd(0, 0.22); c.g = 0; c.k = 1;
     }
     const g = p.group;
     if (g && !g.sounded) {
@@ -497,20 +562,12 @@ export function createSky(hostEl, opts = {}) {
     }
   }
 
-  function alphaOf(p) {
-    const t = p.age / p.life;
-    let a = t < p.fade ? 1 : 1 - (t - p.fade) / (1 - p.fade);
-    if (p.kind === STAR && t < 0.06) a = 0.6 + t * 6.6; // kort, hvid indtænding
-    if (p.flicker && t > 0.25) a *= 1 - p.flicker * Math.random() * Math.min(1, t * 1.4);
-    return a;
-  }
-
   function drawLight(dt) {
     const hasLight = parts.length || rockets.length || flashes.length;
     if (!hasLight && !lightDirty) return;
 
-    // Udtoning: fjern det meste af det, der står, i stedet for at male sort. Kort efterglød
-    // (de lange haler tegnes eksplicit), så der ikke bliver hængende spøgelsesrester (8-bit-afrunding).
+    // Udtoning: fjern det meste af det, der står, i stedet for at male sort (kort efterglød —
+    // halerne tegnes eksplicit, så der ikke bliver hængende spøgelsesrester ved 8-bit-afrunding).
     lc.globalCompositeOperation = 'destination-out';
     lc.globalAlpha = 1;
     lc.fillStyle = `rgba(0,0,0,${(1 - Math.pow(PERSIST, dt * 60)).toFixed(4)})`;
@@ -519,227 +576,269 @@ export function createSky(hostEl, opts = {}) {
     if (!hasLight) return;
     lightDirty = true;
 
-    // Glimt ved eksplosioner
-    for (const f of flashes) {
-      const t = f.age / f.life;
-      const a = f.peak * (1 - t) * (1 - t);
-      if (a <= 0.003) continue;
-      const d = f.r;
-      lc.globalAlpha = a;
-      lc.drawImage(pal[f.ci].soft, f.x - d, f.y - d, d * 2, d * 2);
+    // Glimt ved eksplosioner — med loft over den samlede styrke, så tekst stadig kan læses.
+    if (flashes.length) {
+      let sum = 0;
+      for (const f of flashes) {
+        const t = f.age / f.life;
+        f.a = f.peak * (f.tint ? (t < 0.15 ? t / 0.15 : (1 - t) * (1 - t) / 0.72) : (1 - t) * (1 - t));
+        sum += f.a;
+      }
+      const cap = sum > 0.75 ? 0.75 / sum : 1;
+      for (const f of flashes) {
+        const a = f.a * cap;
+        if (a <= 0.003) continue;
+        lc.globalAlpha = a;
+        lc.drawImage(softOf(pal[f.c].spr), f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+      }
     }
 
-    // 1) Bevægelsesstreger, samlet pr. farve og alfa-trin (få stroke-kald).
-    for (let b = 0; b < buckets.length; b++) buckets[b].length = 0;
-    const SK = 0.05; // stregens længde i sekunders fart
+    // 1) Haler: stjernens egen bane slået op bagud i tiden, delt i stykker med aftagende lys og
+    //    bredde; samlet pr. farve/bredde/alfa-trin, så det bliver få stroke-kald.
+    for (let i = 0; i < usedB.length; i++) tbuckets[usedB[i]].length = 0;
+    usedB.length = 0;
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
-      if (p.age < 0 || !p.streak) continue;
-      const a = alphaOf(p);
-      p.a = a;
-      if (a < 0.04) continue;
-      buckets[p.ci * 4 + Math.min(3, (a * 4) | 0)].push(p);
-    }
-    lc.lineCap = 'round';
-    for (let b = 0; b < buckets.length; b++) {
-      const list = buckets[b];
-      if (!list.length) continue;
-      lc.globalAlpha = ((b & 3) + 1) * 0.24;
-      lc.strokeStyle = pal[b >> 2].stroke;
-      lc.lineWidth = list[0].size * 0.75;
-      lc.beginPath();
-      for (let k = 0; k < list.length; k++) {
-        const p = list[k];
-        lc.moveTo(p.x - p.vx * SK, p.y - p.vy * SK);
-        lc.lineTo(p.x, p.y);
-      }
-      lc.stroke();
-    }
-
-    // 1b) Haler som polylinjer (willow, palme, peony): delt i stykker med faldende lysstyrke.
-    for (let b = 0; b < tbuckets.length; b++) tbuckets[b].length = 0;
-    // Loft over antal linjestykker pr. frame (det er stregerne, der koster fyldrate).
-    let segBudget = Math.round(3500 * quality);
-    for (let i = 0; i < parts.length && segBudget > 0; i++) {
-      const p = parts[i];
-      if (!p.trail || p.age < 0) continue;
-      const h = p.hist;
-      const n = h.length >> 1;
-      if (n < 2) continue;
-      const a = p.streak ? p.a : alphaOf(p);
-      if (a < 0.05) continue;
-      segBudget -= n;
-      // fire stykker: ældst (svagest) → nyest (stærkest)
-      for (let j = 0; j < 4; j++) {
-        const i0 = Math.floor((j * (n - 1)) / 4), i1 = j === 3 ? n : Math.floor(((j + 1) * (n - 1)) / 4) + 1;
-        if (i1 - i0 < 2 && j < 3) continue;
-        const lv = Math.min(TRAIL_LEVELS - 1, Math.floor(a * TRAIL_W[j] * TRAIL_LEVELS) - 1);
-        if (lv < 0) continue;
-        tbuckets[p.ci * TRAIL_LEVELS + lv].push(p, i0, i1);
+      if (!p.tail || p.a < 0.05 || p.age <= 0.01) continue;
+      if (p.x < -80 || p.x > W + 80 || p.y < -80 || p.y > H + 80) continue;
+      const m = p.tseg, span = Math.min(p.tail, p.age), k = p.k, gk = p.g / k;
+      let x0 = p.x, y0 = p.y;
+      for (let j = 1; j <= m; j++) {
+        const t = p.age - (span * j) / m;
+        const e = (1 - Math.exp(-k * t)) / k;
+        const x1 = p.ox + p.vx * e, y1 = p.oy + p.vy * e + gk * (t - e);
+        const r = (j - 1) / m;
+        const a = p.a * 0.95 * Math.pow(1 - r, 1.35);
+        const lv = Math.min(TAIL_ALV - 1, Math.floor(a * TAIL_ALV));
+        if (lv >= 0 && a > 0.04) {
+          const w = p.tw * (1 - 0.6 * r);
+          let wc = 0;
+          while (wc < TAIL_W.length - 1 && TAIL_W[wc] * 1.18 < w * S * 0 + w) wc++;
+          const c = r < 0.45 ? p.dc : pal[p.c].dim;
+          const b = c * TAIL_PER + wc * TAIL_ALV + lv;
+          const list = tbuckets[b];
+          if (!list.length) usedB.push(b);
+          list.push(x0, y0, x1, y1);
+        }
+        x0 = x1; y0 = y1;
       }
     }
-    for (let b = 0; b < tbuckets.length; b++) {
+    lc.lineCap = 'butt';
+    for (let i = 0; i < usedB.length; i++) {
+      const b = usedB[i];
       const list = tbuckets[b];
-      if (!list.length) continue;
-      lc.globalAlpha = (((b % TRAIL_LEVELS) + 1) / TRAIL_LEVELS) * TRAIL_ALPHA;
-      lc.strokeStyle = pal[(b / TRAIL_LEVELS) | 0].stroke;
-      lc.lineWidth = list[0].size * 0.6;
+      const c = (b / TAIL_PER) | 0, rest = b - c * TAIL_PER;
+      lc.globalAlpha = ((rest % TAIL_ALV) + 0.6) / TAIL_ALV;
+      lc.lineWidth = TAIL_W[(rest / TAIL_ALV) | 0];
+      lc.strokeStyle = pal[c].stroke;
       lc.beginPath();
-      for (let k = 0; k < list.length; k += 3) {
-        const p = list[k], i0 = list[k + 1], i1 = list[k + 2], h = p.hist;
-        lc.moveTo(h[i0 * 2], h[i0 * 2 + 1]);
-        for (let m = i0 + 1; m < i1 && m * 2 < h.length; m++) lc.lineTo(h[m * 2], h[m * 2 + 1]);
-        if (i1 >= (h.length >> 1)) lc.lineTo(p.x, p.y);
+      for (let q = 0; q < list.length; q += 4) {
+        lc.moveTo(list[q], list[q + 1]);
+        lc.lineTo(list[q + 2], list[q + 3]);
       }
       lc.stroke();
     }
 
-    // 2) Glødende kerner — tegnes i enhedspixels med uskalerede sprites
-    const k = dpr * lightRes;
+    // 2) Rakethaler (få — tegnes direkte)
+    for (const r of rockets) {
+      if (r.t <= 0) continue;
+      const tau = Math.min(r.t, 0.13 + 0.07 * r.size);
+      lc.strokeStyle = GOLD_LIGHT;
+      let x0 = r.x, y0 = r.y;
+      for (let j = 1; j <= 5; j++) {
+        rocketPos(r, r.t - (tau * j) / 5);
+        lc.globalAlpha = 0.85 * Math.pow(1 - (j - 1) / 5, 1.5);
+        lc.lineWidth = (1.1 + 1.5 * r.sq) * S * (1 - 0.13 * j);
+        lc.beginPath();
+        lc.moveTo(x0, y0);
+        lc.lineTo(RP.x, RP.y);
+        lc.stroke();
+        x0 = RP.x; y0 = RP.y;
+      }
+    }
+
+    // 3) Glødende hoveder — tegnes i enhedspixels med uskalerede sprites
+    const kk = dpr * lightRes;
     lc.setTransform(1, 0, 0, 1, 0, 0);
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
-      if (p.age < 0) continue;
-      let a, d;
-      if (p.kind === CRACK) {
-        const t = p.age / p.life;
-        a = 1 - t;
-        d = p.size * (4 + 5 * Math.sin(Math.min(1, t * 2) * Math.PI * 0.5));
-      } else {
-        a = p.streak ? p.a : alphaOf(p);
-        d = p.size * (p.kind === STAR ? 5.2 : 4);
-      }
+      const a = p.a;
       if (a < 0.03) continue;
-      lc.globalAlpha = a > 0.9 ? 0.9 : a;
-      const dd = d * k;
-      if (dd > 64) { lc.drawImage(pal[p.ci].sprite, p.x * k - dd * 0.5, p.y * k - dd * 0.5, dd, dd); continue; }
+      const dd = p.dd * kk;
+      const x = p.x * kk, y = p.y * kk;
+      if (x < -dd || y < -dd || x > lightCv.width + dd || y > lightCv.height + dd) continue;
+      lc.globalAlpha = a > 1 ? 1 : a;
+      const spr = pal[p.dc].spr;
+      if (dd > 64) { lc.drawImage(bigOf(spr), x - dd * 0.5, y - dd * 0.5, dd, dd); continue; }
       const mi = MIP_FOR[dd | 0];
       const sz = MIP_SIZES[mi];
-      lc.drawImage(pal[p.ci].mips[mi], Math.round(p.x * k - sz * 0.5), Math.round(p.y * k - sz * 0.5));
+      lc.drawImage(mipOf(spr, mi), Math.round(x - sz * 0.5), Math.round(y - sz * 0.5));
     }
-    lc.setTransform(k, 0, 0, k, 0, 0);
-
-    // 3) Raketternes hoveder
+    // Raketternes hoveder
     for (const r of rockets) {
       if (r.t < 0) continue;
-      const d = 11 * S * r.size;
+      const dd = (16 + 9 * r.sq) * S * kk * (0.9 + 0.2 * Math.random());
       lc.globalAlpha = 1;
-      lc.drawImage(pal[CI_GOLD_LIGHT].sprite, r.x - d, r.y - d, d * 2, d * 2);
-      // Hale: polylinje i tre stykker, svagest bagerst
-      const h = r.hist, n = h.length >> 1;
-      lc.strokeStyle = GOLD_LIGHT;
-      for (let j = 0; j < 3 && n > 3; j++) {
-        const i0 = Math.floor((j * (n - 1)) / 3), i1 = Math.floor(((j + 1) * (n - 1)) / 3);
-        lc.globalAlpha = 0.18 + j * 0.25;
-        lc.lineWidth = (1.2 + j * 0.8) * S * r.size;
-        lc.beginPath();
-        lc.moveTo(h[i0 * 2], h[i0 * 2 + 1]);
-        for (let m = i0 + 1; m <= i1; m++) lc.lineTo(h[m * 2], h[m * 2 + 1]);
-        lc.stroke();
-      }
+      lc.drawImage(bigOf(pal[pal[CI_GOLD_LIGHT].hot].spr), r.x * kk - dd / 2, r.y * kk - dd / 2, dd, dd);
     }
+    lc.setTransform(kk, 0, 0, kk, 0, 0);
     lc.globalAlpha = 1;
   }
 
   // --- eksplosioner -----------------------------------------------------------
+  // Fælles opsætning af en stjerne
+  function star(x, y, vx, vy, life, d, c, o) {
+    const p = spawn(STAR, x, y, vx, vy, life, d, c);
+    p.k = o.k; p.g = o.g; p.hot = o.hot != null ? o.hot : 0.09;
+    p.fadeAt = o.fadeAt; p.dimAt = o.dimAt; p.flick = o.flick || 0;
+    p.tail = o.tail || 0; p.tseg = o.tseg || 0; p.tw = o.tw || 0;
+    if (o.emit) { p.emit = o.emit; p.emitLife = o.emitLife; p.emitC = o.emitC; p.emitD = o.emitD; }
+    return p;
+  }
+
+  // Kugleskal: jævnt fordelte retninger på en kugle (Fibonacci + tilfældig rotation), projiceret til 2D
+  // → naturlig tæthed mod randen. Stjerner, der peger mod os, er en anelse større.
+  function shell(x, y, n, rad, cols, o) {
+    if (n <= 0) return;
+    const m = randomRotation();
+    const v0 = rad * o.k;
+    for (let i = 0; i < n; i++) {
+      const z0 = 1 - (2 * (i + 0.5)) / n;
+      const r0 = Math.sqrt(Math.max(0, 1 - z0 * z0));
+      const th = i * GOLDEN_ANGLE + rnd(-0.12, 0.12);
+      const a = r0 * Math.cos(th), b = r0 * Math.sin(th);
+      const ux = m[0] * a + m[1] * b + m[2] * z0;
+      const uy = m[3] * a + m[4] * b + m[5] * z0;
+      const uz = m[6] * a + m[7] * b + m[8] * z0;
+      const v = v0 * jitter(o.sw);
+      const c = o.accent && Math.random() < o.accent ? CI_GOLD_LIGHT : cols[i % cols.length];
+      const p = star(x, y, ux * v, uy * v - o.lift * v0, rnd(o.life[0], o.life[1]), o.d * (1 + 0.16 * uz) * rnd(0.92, 1.08), c, o);
+      if (o.crack) { p.crack = Math.random() < o.crack; p.group = o.group; p.crackD = o.crackD || 1; }
+      if (o.strobe) { p.strobe = rnd(o.strobe[0], o.strobe[1]); p.sph = Math.random(); }
+    }
+  }
+
+  // Ring i en let hældende plan (3D → 2D)
+  function ring(x, y, n, rad, cols, o) {
+    if (n <= 0) return;
+    const tilt = o.tilt, phi = o.phi;
+    const ct = Math.cos(tilt), cp = Math.cos(phi), sp = Math.sin(phi);
+    const v0 = rad * o.k;
+    for (let i = 0; i < n; i++) {
+      const th = (i / n) * TAU;
+      const a = Math.cos(th), b = Math.sin(th) * ct, z = Math.sin(th) * Math.sin(tilt);
+      const v = v0 * jitter(0.02);
+      star(x, y, (a * cp - b * sp) * v, (a * sp + b * cp) * v, rnd(o.life[0], o.life[1]),
+        o.d * (1 + 0.16 * z), cols[i % cols.length], o);
+    }
+  }
+
   function explode(x, y, colors, size, shape, label) {
     const sz = clamp(size, 0.3, 2.5);
     if (!SHAPES.includes(shape)) shape = 'peony';
-    const R = 0.235 * H * Math.pow(sz, 0.85);           // ønsket radius
-    const main = ci(colors[0]);
-    // Ved lav kvalitet: lidt færre stjerner pr. eksplosion (showet skyder i stedet sjældnere).
-    const n = (base) => Math.max(10, Math.min(Math.round(base * Math.pow(sz, 1.15) * Math.sqrt(quality)), budget()));
+    lastBoomAt = simTime;
+    // Diameter ved 1920×1080: str. 0,5 ≈ 23 %, 1 ≈ 34 %, 1,2 ≈ 37 %, 2 ≈ 50 % af skærmhøjden.
+    const R = 0.17 * H * Math.pow(sz, 0.556);
+    // Adaptiv kvalitet fjerner antal — de færre stjerner bliver lidt større, så bomben stadig ser fyldig ud.
+    const big = Math.pow(1 / Math.max(0.35, quality), 0.22);
+    const dS = 30 * S * Math.pow(sz, 0.2) * big;
+    const take = (want) => { const n = Math.min(Math.round(want * quality), budget()); return n < 6 ? 0 : n; };
+    const cols = colors.map(ci);
+    const c0 = cols[0];
+    const c1 = cols.length > 1 ? cols[1] : null;
+    const gold0 = isGoldish(colors[0]);
+    const contrast = c1 != null ? c1 : gold0 ? CI_WHITE : CI_GOLD_LIGHT;
+    const g = 0.26 * H;
     const group = { size: sz, sounded: false };
-    const starSize = 2.7 * S * Math.pow(sz, 0.5);
-    const colorOf = (k) => ci(colors[k % colors.length]);
 
-    flashes.push({ x, y, age: 0, life: 0.16, r: R * 0.42, peak: 0.34, ci: main });
-    flashes.push({ x, y, age: 0, life: 0.08, r: R * 0.16, peak: 0.85, ci: CI_WHITE });
+    // Lysglimt (radius ≈ 1,2 × bombens) + svag farvetoning af himlen omkring
+    flashes.push({ x, y, age: 0, life: 0.14, r: R * 1.2, peak: 0.42, c: pal[c0].hot, tint: false, a: 0 });
+    flashes.push({ x, y, age: 0, life: 0.6, r: R * 2.4, peak: 0.13, c: c0, tint: true, a: 0 });
 
-    if (shape === 'peony' || shape === 'crackle' || shape === 'double') {
-      const drag = 2.5;
-      const count = n(shape === 'double' ? 100 : 130);
-      const v0 = R * drag;
-      for (let k = 0; k < count; k++) {
-        // Punkt på en kugle, projiceret: tæt ved kanten, som rigtigt fyrværkeri.
-        const z = Math.random() * 2 - 1, th = Math.random() * TAU, r = Math.sqrt(1 - z * z);
-        const v = v0 * rnd(0.88, 1.04);
-        const p = spawn(STAR, x, y, Math.cos(th) * r * v, Math.sin(th) * r * v - 20 * S, rnd(1.5, 2.1),
-          starSize * rnd(0.85, 1.15), shape === 'crackle' ? ci(pick([GOLD, GOLD_LIGHT, colors[0]])) : colorOf(k));
-        p.drag = drag; p.grav = 150 * S; p.fade = rnd(0.45, 0.65); p.flicker = 0.35;
-        if (quality > 0.9) p.trail = Math.round(0.25 / TRAIL_STEP);
-        p.emit = 0; p.emitLife = 0.4; p.emitSize = p.size * 0.55;
-        if (shape === 'crackle') { p.crack = Math.random() < 0.9; p.group = group; p.life = rnd(1.0, 1.35); p.flicker = 0.55; }
+    const base = { k: 4.5, g, fadeAt: 0.55, dimAt: 0.55, flick: 0.66, lift: 0, sw: 0.08, accent: 0 };
+
+    if (shape === 'peony' || shape === 'chrys') {
+      const chrys = shape === 'chrys';
+      const n = take((chrys ? 120 : 140) * Math.pow(sz, 0.55));
+      const shellCols = c1 != null && sz >= 0.9 ? [c0] : cols;
+      shell(x, y, n, R, shellCols, Object.assign({}, base, chrys
+        ? { k: 4, life: [1.9, 2.4], d: dS * 0.92, tail: 0.34, tseg: 4, tw: dS * 0.1, accent: 0.04,
+          emit: 7, emitLife: 0.5, emitC: CI_GOLD_LIGHT, emitD: dS * 0.36, flick: 0.72 }
+        : { life: [1.7, 2.3], d: dS, tail: 0.14, tseg: 3, tw: dS * 0.13, accent: 0.07 }));
+      if (sz >= 0.9) {
+        // Pistil: indre kugle i kontrastfarve (≈ 45 % radius)
+        shell(x, y, take(n * 0.36), R * 0.45, [contrast], Object.assign({}, base,
+          { life: [1.15, 1.55], d: dS * 0.85, tail: 0.09, tseg: 2, tw: dS * 0.11, flick: 0.6, sw: 0.06 }));
       }
-      if (shape === 'double') {
-        const inner = colors.length > 1 ? colors.slice(1) : [GOLD_LIGHT];
-        const c2 = n(60);
-        for (let k = 0; k < c2; k++) {
-          const th = (k / c2) * TAU + rnd(-0.03, 0.03);
-          const v = R * 0.5 * drag * rnd(0.95, 1.03);
-          const p = spawn(STAR, x, y, Math.cos(th) * v, Math.sin(th) * v, rnd(1.3, 1.6),
-            starSize * 0.9, ci(inner[k % inner.length]));
-          p.drag = drag; p.grav = 140 * S; p.fade = 0.5; p.flicker = 0.5;
-        }
+    } else if (shape === 'crackle') {
+      const n = take(125 * Math.pow(sz, 0.5));
+      shell(x, y, n, R * 0.9, [CI_GOLD, c0, CI_GOLD_LIGHT], Object.assign({}, base,
+        { k: 4.2, life: [1.0, 1.35], d: dS * 0.85, tail: 0.11, tseg: 3, tw: dS * 0.11, fadeAt: 0.75, dimAt: 0.7,
+          flick: 0.5, crack: 0.9, crackD: Math.pow(sz, 0.25), group }));
+    } else if (shape === 'ring' || shape === 'double') {
+      const tilt = rnd(0.35, 1.05), phi = rnd(-0.6, 0.6);
+      const o = Object.assign({}, base, { k: 4.3, life: [1.6, 2.0], d: dS, tail: 0.13, tseg: 3, tw: dS * 0.13, flick: 0.7 });
+      if (shape === 'ring') {
+        ring(x, y, take(84 * Math.pow(sz, 0.4)), R, cols, Object.assign(o, { tilt, phi }));
+        shell(x, y, take(24 * Math.pow(sz, 0.5)), R * 0.22, [CI_GOLD_LIGHT], Object.assign({}, base,
+          { life: [0.8, 1.2], d: dS * 0.7, flick: 0.3 }));
+      } else {
+        ring(x, y, take(80 * Math.pow(sz, 0.4)), R, [c0], Object.assign({}, o, { tilt, phi }));
+        ring(x, y, take(64 * Math.pow(sz, 0.4)), R * 0.74, [contrast],
+          Object.assign({}, o, { tilt: rnd(0.35, 1.05), phi: phi + Math.PI / 2 + rnd(-0.35, 0.35), d: dS * 0.9 }));
+        shell(x, y, take(18 * Math.pow(sz, 0.5)), R * 0.18, [CI_GOLD_LIGHT], Object.assign({}, base,
+          { life: [0.8, 1.1], d: dS * 0.7, flick: 0.3 }));
       }
-    } else if (shape === 'ring') {
-      const drag = 2.3;
-      const count = n(80);
-      const tilt = rnd(0, Math.PI), squash = rnd(0.35, 1);
-      const ct = Math.cos(tilt), st = Math.sin(tilt);
-      const v0 = R * drag * 0.95;
-      for (let k = 0; k < count; k++) {
-        const th = (k / count) * TAU;
-        const ux = Math.cos(th), uy = Math.sin(th) * squash;
-        const v = v0 * rnd(0.97, 1.02);
-        const p = spawn(STAR, x, y, (ux * ct - uy * st) * v, (ux * st + uy * ct) * v, rnd(1.5, 1.8),
-          starSize * 1.05, colorOf(k));
-        p.drag = drag; p.grav = 130 * S; p.fade = 0.6; p.flicker = 0.3;
-        p.emit = quality > 0.65 ? 10 : 0; p.emitLife = 0.35; p.emitSize = p.size * 0.5;
-      }
-      // Lille kerne i midten
-      const c2 = n(24);
-      for (let k = 0; k < c2; k++) {
-        const th = Math.random() * TAU, v = R * 0.25 * drag * Math.random();
-        const p = spawn(STAR, x, y, Math.cos(th) * v, Math.sin(th) * v, rnd(0.8, 1.2), starSize * 0.8, CI_GOLD_LIGHT);
-        p.drag = drag; p.flicker = 0.7;
-      }
-    } else if (shape === 'willow') {
-      const drag = 2.6;
-      const count = n(64);
-      const v0 = R * drag * 0.85;
-      for (let k = 0; k < count; k++) {
-        const z = Math.random() * 2 - 1, th = Math.random() * TAU, r = Math.sqrt(1 - z * z);
-        const v = v0 * rnd(0.85, 1.05);
-        const p = spawn(STAR, x, y, Math.cos(th) * r * v, Math.sin(th) * r * v - 30 * S, rnd(2.8, 3.6),
-          starSize * 0.85, colorOf(k));
-        p.drag = drag; p.grav = 150 * S; p.fade = 0.3; p.flicker = 0.5; p.life = rnd(3.0, 3.8);
-        p.trail = Math.round(0.9 / TRAIL_STEP);
-        p.emit = 4; p.emitLife = 1.1; p.emitCi = Math.random() < 0.6 ? CI_GOLD : CI_GOLD_LIGHT; p.emitSize = p.size * 0.7;
-      }
+    } else if (shape === 'willow' || shape === 'kamuro') {
+      // Guldpil: tung luftmodstand + tyngde → lange hængende buer med glimmer langs halerne.
+      // Kamuro: tættere, kortere haler, kraftigere glimmerregn.
+      const kam = shape === 'kamuro';
+      const n = take(kam ? clamp(150 * Math.pow(sz, 0.4), 120, 180) : clamp(105 * Math.pow(sz, 0.4), 90, 130));
+      const wc = gold0 ? cols : cols.concat([CI_GOLD]);
+      shell(x, y, n, R * (kam ? 1 : 1.05), wc, Object.assign({}, base, kam
+        ? { k: 2.9, g: 0.3 * H, life: [3.0, 3.6], d: dS * 0.78, tail: 0.6, tseg: 5, tw: dS * 0.085, fadeAt: 0.45, dimAt: 0.3,
+          flick: 0.28, hot: 0.12, lift: 0.08, sw: 0.1, emit: 9, emitLife: 1.1, emitC: CI_GOLD_LIGHT, emitD: dS * 0.42 }
+        : { k: 2.5, g: 0.32 * H, life: [3.1, 3.9], d: dS * 0.74, tail: 1.0, tseg: 6, tw: dS * 0.08, fadeAt: 0.45, dimAt: 0.35,
+          flick: 0.5, hot: 0.12, lift: 0.1, sw: 0.1, emit: 5, emitLife: 0.95, emitC: CI_GOLD_LIGHT, emitD: dS * 0.38 }));
     } else if (shape === 'palm') {
-      const drag = 1.6;
-      const arms = Math.max(5, Math.round(rnd(7, 11) * Math.min(1, quality + 0.2)));
-      const v0 = R * drag * 1.05;
-      for (let k = 0; k < arms; k++) {
-        const th = -Math.PI / 2 + (k / arms - 0.5) * Math.PI * 1.75 + rnd(-0.08, 0.08);
-        const v = v0 * rnd(0.9, 1.05);
-        const p = spawn(STAR, x, y, Math.cos(th) * v, Math.sin(th) * v, rnd(1.9, 2.3), starSize * 1.6, colorOf(k));
-        p.drag = drag; p.grav = 190 * S; p.fade = 0.55; p.flicker = 0.2;
-        p.trail = Math.round(0.9 / TRAIL_STEP);
-        p.emit = 30; p.emitLife = 0.8; p.emitCi = CI_GOLD; p.emitSize = p.size * 0.5;
+      // 8–14 tykke arme med opdrift, der kaster gnister og bøjer ned som palmeblade
+      const arms = Math.max(6, Math.round((8 + 6 * clamp((sz - 0.5) / 1.5, 0, 1)) * Math.min(1, quality + 0.3)));
+      const v0 = R * 1.6 * 1.08;
+      const rot = rnd(0, TAU);
+      for (let i = 0; i < arms; i++) {
+        if (parts.length >= maxParticles) break;
+        const th = rot + (i / arms) * TAU + rnd(-0.1, 0.1);
+        const v = v0 * rnd(0.86, 1.02);
+        const p = star(x, y, Math.cos(th) * v, Math.sin(th) * v - 0.32 * v0, rnd(1.9, 2.3), dS * 1.45, cols[i % cols.length],
+          { k: 1.6, g: 0.5 * H, fadeAt: 0.6, dimAt: 0.6, flick: 0, hot: 0.14, tail: 0.5, tseg: 5, tw: dS * 0.24,
+            emit: 46, emitLife: 0.6, emitC: CI_GOLD, emitD: dS * 0.4 });
+        p.crack = false;
       }
-      const c2 = n(30);
-      for (let k = 0; k < c2; k++) {
-        const th = Math.random() * TAU, v = R * 0.3 * 2.4 * Math.random();
-        const p = spawn(STAR, x, y, Math.cos(th) * v, Math.sin(th) * v, rnd(0.6, 1), starSize * 0.7, CI_GOLD_LIGHT);
-        p.drag = 2.4; p.flicker = 0.8;
-      }
+      shell(x, y, take(30 * Math.pow(sz, 0.5)), R * 0.28, [CI_GOLD_LIGHT], Object.assign({}, base,
+        { life: [0.7, 1.0], d: dS * 0.7, flick: 0.3 }));
+    } else if (shape === 'strobe') {
+      // Blinkende hvid: hængende stjerner, der strober hver for sig
+      shell(x, y, take(95 * Math.pow(sz, 0.5)), R * 0.85, [CI_WHITE], Object.assign({}, base,
+        { k: 5, g: 0.07 * H, life: [2.3, 2.9], d: dS * 0.9, tail: 0.1, tseg: 2, tw: dS * 0.1, fadeAt: 0.7, dimAt: 0.9,
+          flick: 0, strobe: [8, 13] }));
+      if (!gold0 || colors.length > 1) shell(x, y, take(16 * Math.pow(sz, 0.5)), R * 0.4, [c0], Object.assign({}, base, { life: [1.0, 1.4], d: dS * 0.8 }));
     }
 
     if (label) addLabel(label, x, y, colors[0], sz);
     emitSound('boom', { x: x / W, y: y / H, size: sz, shape });
     wake();
+  }
+
+  // Komet: tung stjerne med lang hale og gnister, skudt fra et hjørne (finalen)
+  function comet(x0, vx, colors) {
+    if (budget() < 10) return;
+    const c = ci(pick(colors));
+    const p = star(x0, H + 10 * S, vx, -rnd(1.05, 1.2) * H, rnd(1.4, 1.7), 40 * S, c,
+      { k: 0.9, g: 0.42 * H, fadeAt: 0.72, dimAt: 0.78, hot: 0.12, tail: 0.5, tseg: 6, tw: 6.5 * S,
+        emit: 55, emitLife: 0.7, emitC: CI_GOLD, emitD: 12 * S });
+    p.crack = true; p.crackD = 1.2; p.group = { size: 1, sounded: false };
+    lastBoomAt = simTime;
+    emitSound('launch', { x: x0 / W, size: 1.4, delay: 0 });
   }
 
   function addLabel(text, x, y, color, sz) {
@@ -751,7 +850,7 @@ export function createSky(hostEl, opts = {}) {
 
   function glimpse(x, y, colors, sz, label) {
     // Reduceret bevægelse: et kort, stille glimt i stedet for partikler.
-    flashes.push({ x, y, age: 0, life: 0.7, r: 0.12 * H * clamp(sz, 0.5, 2), peak: 0.45, ci: ci(colors[0]) });
+    flashes.push({ x, y, age: 0, life: 0.7, r: 0.12 * H * clamp(sz, 0.5, 2), peak: 0.45, c: ci(colors[0]), tint: false, a: 0 });
     if (label) addLabel(label, x, y, colors[0], sz);
     wake();
   }
@@ -859,7 +958,7 @@ export function createSky(hostEl, opts = {}) {
         pc.fillText(l.text, l.x, l.y);
         pc.shadowBlur = 0;
         pc.globalAlpha = a * 0.75;
-        pc.fillStyle = toHex(mixRgb(rgb, [255, 255, 255], 0.55));
+        pc.fillStyle = toHex(mixRgb(rgb, WHITE, 0.55));
         pc.fillText(l.text, l.x, l.y);
       }
       pc.globalAlpha = 1;
@@ -914,35 +1013,90 @@ export function createSky(hostEl, opts = {}) {
   }
 
   // --- show og regn -----------------------------------------------------------
+  function showColors(goldChance) {
+    const r = Math.random();
+    if (r < goldChance) return [GOLD, GOLD_LIGHT];
+    const a = pick(CONFETTI_COLORS);
+    if (r < goldChance + 0.3) { let b = pick(CONFETTI_COLORS); if (b === a) b = GOLD_LIGHT; return [a, b]; }
+    return [a];
+  }
+
   function runShow(dt) {
+    if (level === 3) { runFinale(); return; }
     const cfg = SHOW[level];
     if (!cfg) return;
     showTimer -= dt;
     if (showTimer > 0) return;
     showTimer = rnd(cfg.gap[0], cfg.gap[1]) / Math.pow(quality, 0.8);
     // Hold igen, hvis vi er tæt på loftet (så ingen eksplosion bliver "tynd").
-    if (parts.length > maxParticles * quality * 0.85) { showTimer *= 0.5; return; }
-    const count = Math.round(rnd(cfg.salvo[0], cfg.salvo[1] + 0.99) - 0.49);
-    if (level === 3 && Math.random() < 0.12) {
-      // Guldgardin: en række guldpile på tværs af himlen
-      const k = 5;
-      for (let i = 0; i < k; i++) {
-        launch({ x: 0.12 + (0.76 * i) / (k - 1), y: rnd(0.16, 0.24), color: [GOLD], size: 1.1, shape: 'willow', delay: i * 0.09, silent: i > 0 });
-      }
-      showTimer += 0.35;
-      return;
-    }
-    const salvoColor = Math.random() < cfg.gold ? [GOLD, GOLD_LIGHT] : null;
-    for (let i = 0; i < Math.max(1, count); i++) {
-      const color = salvoColor || (Math.random() < 0.3
-        ? [pick(CONFETTI_COLORS), pick(CONFETTI_COLORS)]
-        : [pick(CONFETTI_COLORS)]);
+    if (parts.length > maxParticles * quality * 0.8) { showTimer *= 0.5; return; }
+    const count = Math.random() < cfg.pair ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      // Niveau 1: aldrig hen over midten, hvor teksten står.
+      const x = cfg.sides ? (Math.random() < 0.5 ? rnd(0.05, 0.2) : rnd(0.8, 0.95)) : rnd(0.08, 0.92);
+      const shape = pick(cfg.shapes);
       launch({
-        x: rnd(0.08, 0.92), y: rnd(0.14, level === 1 ? 0.38 : 0.44), color,
-        size: rnd(cfg.size[0], cfg.size[1]), shape: pick(cfg.shapes), delay: i * rnd(0.05, 0.22),
-        silent: i > 1,
+        x, y: rnd(cfg.y[0], cfg.y[1]),
+        color: shape === 'willow' || shape === 'kamuro' ? [GOLD] : shape === 'strobe' ? [SPARK_WHITE, pick(CONFETTI_COLORS)] : showColors(cfg.gold),
+        size: rnd(cfg.size[0], cfg.size[1]), shape, delay: i * rnd(0.15, 0.35), silent: i > 0,
       });
     }
+  }
+
+  // Finalen: koreograferede bølger, der overlapper; en vagthund sørger for, at himlen aldrig står tom.
+  function cue(at, fn) { cues.push({ at: simTime + at, fn }); }
+  function rocketDueWithin(s) {
+    for (const r of rockets) if (r.T - r.t < s) return true;
+    return false;
+  }
+  function runFinale() {
+    for (let i = 0; i < cues.length; i++) {
+      if (cues[i].at <= simTime) { const c = cues[i]; cues.splice(i, 1); i--; c.fn(); }
+    }
+    if (simTime >= nextWaveAt) {
+      const crowded = parts.length > maxParticles * quality * 0.8;
+      nextWaveAt = simTime + (crowded ? 0.4 : wave(waveNo++ % 4)) / Math.pow(quality, 0.5);
+    }
+    // Vagthund: ingen eksplosion i 0,5 s og ingen raket lige ved at springe → en bombe nu.
+    if (simTime - lastBoomAt > 0.5 && !rocketDueWithin(0.12)) {
+      explode(rnd(0.12, 0.88) * W, rnd(0.14, 0.45) * H, showColors(0.3), rnd(0.8, 1.2), pick(['peony', 'chrys', 'ring', 'crackle']), '');
+    }
+  }
+  // Én bølge; returnerer sekunder til næste bølge.
+  function wave(n) {
+    if (n === 0) {
+      // (a) tre raketter forskudt venstre–midt–højre til forskellig højde → store bomber i samme palet
+      const colors = showColors(0.3);
+      const shape = pick(['peony', 'chrys', 'peony']);
+      const ys = [0.24, 0.13, 0.29];
+      [0.2, 0.5, 0.8].forEach((x, i) => launch({ x: x + rnd(-0.03, 0.03), y: ys[i] + rnd(-0.02, 0.02), color: colors,
+        size: rnd(1.55, 1.85), shape, delay: i * 0.24, silent: i > 0 }));
+      return 1.15;
+    }
+    if (n === 1) {
+      // (b) hurtig salve af fem små knitre-bomber lavt
+      const order = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+      const col = Math.random() < 0.5 ? [GOLD] : [pick(CONFETTI_COLORS)];
+      order.forEach((k, i) => launch({ x: 0.14 + k * 0.18 + rnd(-0.02, 0.02), y: rnd(0.4, 0.5), color: col, size: rnd(0.55, 0.7),
+        shape: 'crackle', delay: i * 0.1, silent: i > 1 }));
+      return 0.9;
+    }
+    if (n === 2) {
+      // (c) kæmpe guldpil/kamuro i midten flankeret af to palmer
+      launch({ x: 0.5, y: 0.17, color: [GOLD], size: 2, shape: Math.random() < 0.5 ? 'kamuro' : 'willow' });
+      const pc2 = [pick(CONFETTI_COLORS)];
+      launch({ x: 0.18, y: 0.3, color: pc2, size: 1.3, shape: 'palm', delay: 0.25, silent: true });
+      launch({ x: 0.82, y: 0.3, color: pc2, size: 1.3, shape: 'palm', delay: 0.25, silent: true });
+      return 1.6;
+    }
+    // (d) kometer fra hjørnerne + en dobbeltring højt oppe
+    const cc = showColors(0.4);
+    for (let i = 0; i < 2; i++) {
+      cue(i * 0.16, () => comet(rnd(0.01, 0.05) * W, rnd(0.7, 0.85) * H, cc));
+      cue(i * 0.16 + 0.08, () => comet(rnd(0.95, 0.99) * W, -rnd(0.7, 0.85) * H, cc));
+    }
+    launch({ x: rnd(0.4, 0.6), y: rnd(0.14, 0.22), color: showColors(0.2), size: 1.5, shape: Math.random() < 0.5 ? 'double' : 'ring', delay: 0.1 });
+    return 1.0;
   }
 
   function runRain(dt) {
@@ -959,26 +1113,25 @@ export function createSky(hostEl, opts = {}) {
     }
   }
 
+  // (Raketter med forsinkelse "venter" ved t < 0 — de flyver først, når t ≥ 0.)
   function launch(o) {
     const colors = colorList(o.color, [GOLD]);
     const size = clamp(num(o.size, 1), 0.3, 2.5);
     const x = clamp(num(o.x, 0.5), 0, 1) * W;
     const y = clamp(num(o.y, rnd(0.15, 0.38)), 0.03, 0.95) * H;
-    const T = rnd(0.95, 1.25) * (0.55 + 0.45 * (1 - y / H)) + 0.15;
+    const T = (rnd(0.95, 1.2) * (0.55 + 0.45 * (1 - y / H)) + 0.15) * (size < 0.8 ? 0.88 : 1);
+    const sq = Math.sqrt(size);
+    const x0 = x + rnd(-0.025, 0.025) * W;
     rockets.push({
-      x0: x + rnd(-0.03, 0.03) * W, y0: H + 12 * S, tx: x, ty: y,
-      x: 0, y: H + 12 * S, px: 0, py: H + 12 * S,
-      t: -num(o.delay, 0), T, hist: [], wob: rnd(9, 15), emitAcc: 0, size, colors,
-      shape: o.shape || pickShape(), label: o.label || '',
+      x0, y0: H + 12 * S, tx: x, ty: y, x: x0, y: H + 12 * S,
+      t: -num(o.delay, 0), T, wob: rnd(7, 12), wamp: rnd(2.5, 4.5) * S * sq, rate: 75 * Math.pow(size, 0.6), sq,
+      emitAcc: 0, size, colors, shape: o.shape || pickShape(), label: o.label || '',
     });
-    const r = rockets[rockets.length - 1];
-    r.x = r.px = r.x0;
     if (!o.silent) emitSound('launch', { x: x / W, size, delay: num(o.delay, 0) });
   }
 
-  // (Raketter med forsinkelse "venter" ved t < 0 — de flyver først, når t ≥ 0.)
   function pickShape() {
-    return pick(['peony', 'peony', 'peony', 'ring', 'willow', 'crackle', 'double', 'palm']);
+    return pick(['peony', 'peony', 'peony', 'chrys', 'chrys', 'ring', 'willow', 'crackle', 'double', 'palm', 'kamuro', 'strobe']);
   }
 
   // --- offentligt API -------------------------------------------------------------
@@ -1061,6 +1214,16 @@ export function createSky(hostEl, opts = {}) {
       const n = clamp(Math.round(num(lv, 0)), 0, 3);
       if (reduced) { level = 0; return; }
       if (n > level) showTimer = 0.15;
+      if (n === 3 && level !== 3) {
+        // Finalen åbner med kometer fra hjørnerne, mens den første bølge stiger til vejrs.
+        cues.length = 0; waveNo = 0; nextWaveAt = simTime;
+        lastBoomAt = simTime;
+        if (W) for (let i = 0; i < 2; i++) {
+          cue(0.05 + i * 0.2, () => comet(rnd(0.01, 0.04) * W, rnd(0.72, 0.85) * H, [GOLD, GOLD_LIGHT]));
+          cue(0.15 + i * 0.2, () => comet(rnd(0.96, 0.99) * W, -rnd(0.72, 0.85) * H, [GOLD, GOLD_LIGHT]));
+        }
+      }
+      if (n !== 3) cues.length = 0;
       level = n;
       if (level) wake();
     },
@@ -1070,6 +1233,8 @@ export function createSky(hostEl, opts = {}) {
       for (const p of parts) pool.push(p);
       for (const p of paper) paperPool.push(p);
       parts.length = rockets.length = flashes.length = labels.length = paper.length = floats.length = rains.length = 0;
+      cues.length = 0;
+      nEmber = 0;
       level = 0;
       if (W) { lc.clearRect(0, 0, W, H); pc.clearRect(0, 0, W, H); }
       lightDirty = paperDirty = false;
@@ -1097,9 +1262,10 @@ export function createSky(hostEl, opts = {}) {
     // Til fejlsøgning og test
     stats() {
       return {
-        running: !!raf, light: parts.length, paper: paper.length, rockets: rockets.length,
-        quality: +quality.toFixed(2), frameMs: +emaFrame.toFixed(2), workMs: +emaWork.toFixed(2),
+        running: !!raf, light: parts.length, paper: paper.length, rockets: rockets.length, embers: nEmber,
+        quality: +quality.toFixed(2), frameMs: +emaFrame.toFixed(2), workMs: +emaWork.toFixed(2), lightRes,
         dpr, width: W, height: H, level, reduced, destroyed, time: +simTime.toFixed(3),
+        max: maxParticles,
       };
     },
   };

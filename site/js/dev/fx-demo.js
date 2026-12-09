@@ -1,7 +1,7 @@
 // Prøveside for fyrværkeri, konfetti og lyd (dev-fx.html).
 // URL-parametre: ?demo=rocket|show1|show2|show3|confetti|confetti3|rain|emoji|<form> (se SHAPES)
 //                ?panel=0 skjuler panelet · ?adaptive=0 fast fuld kvalitet · ?light=0.5 lyslagets opløsning · ?step=60 fast tidsskridt
-//                ?seed=42 fast tilfældighed (sammenlignelige skærmbilleder) · ?next=1 udviklingskopien fireworks.next.js.
+//                ?seed=42 fast tilfældighed (sammenlignelige skærmbilleder).
 import { sound, SOUND_NAMES } from '../fx/sound.js';
 
 const $ = (s) => document.querySelector(s);
@@ -20,8 +20,8 @@ if (params.get('seed')) {
   };
 }
 
-const modUrl = params.get('next') === '1' ? '../fx/fireworks.next.js' : '../fx/fireworks.js';
-import(modUrl).then(start);
+// (Indlæses først her, så et fast frø gælder fra første tilfældige tal.)
+import('../fx/fireworks.js').then(start);
 
 function start({ createSky, CONFETTI_COLORS, GOLD, SHAPES }) {
 

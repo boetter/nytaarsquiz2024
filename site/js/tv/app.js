@@ -10,6 +10,7 @@ import { Button } from '../ui/kit.js';
 import { cx } from '../lib/util.js';
 import { sound } from '../fx/sound.js';
 import { questionById } from '../game/bank.js';
+import { viewMark } from '../game/protocol.js';
 import { LobbyScene, CatsDialog, RemoteDialog } from './scenes/lobby.js';
 import { IntroScene } from './scenes/intro.js';
 import { VoteScene } from './scenes/vote.js';
@@ -29,6 +30,9 @@ const FX_PHASES = ['lobby', 'reveal', 'scores', 'awards', 'podium'];
 const SHOW_LEVEL = { lobby: 1, intro: 1, podium: 1 };
 const PHASE_SOUND = { intro: 'fanfare', vote: 'whoosh', round: 'whoosh', ask: 'whoosh', scores: 'whoosh', wager: 'drum', awards: 'fanfare', lobby: 'pop' };
 const VIEW_EVENTS = { answer: 1, vote: 1, wager: 1, joker: 1, tiebreak: 1 };
+
+/** Så længe efter et sceneskift ignoreres "Videre" (ms). */
+const NEXT_GUARD_MS = 500;
 
 function sceneKey(st) {
   return st.game + ':' + st.phase + ':' + st.step;
@@ -249,10 +253,13 @@ export function App({ rt, back, front, error }) {
     };
   }, []);
 
+  // "Videre" gælder den scene, værten ser: ikke i det første halve sekund efter et sceneskift
+  // (dobbelttryk, hoppende klikker), og altid med mærket for det viste (viewMark), så et tryk
+  // aldrig rammer noget, der først lige er begyndt.
   const next = () => {
     const s = stRef.current;
     if (s.phase === 'lobby') rt.command('start');
-    else if (s.phase !== 'podium') rt.command('next');
+    else if (s.phase !== 'podium' && rt.now() - s.at >= NEXT_GUARD_MS) rt.command('next', { mark: viewMark(s) });
   };
 
   // Taster

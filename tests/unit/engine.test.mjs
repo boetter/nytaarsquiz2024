@@ -2,8 +2,8 @@
 // Tiden styres med et falsk ur (h.t); tilfældigheden er seedet.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEngine, sanitizeValue, SOLO_LEAD_IN, ALL_DONE_MS, CLOSE_FALLBACK } from '../../site/js/game/engine.js';
-import { PHASE, TIMING, LENGTHS, SCORING, PROTO, MAX_PLAYERS, AVATARS } from '../../site/js/game/protocol.js';
+import { createEngine, sanitizeValue, SOLO_LEAD_IN, ALL_DONE_MS, CLOSE_FALLBACK, RESTORE_WAIT } from '../../site/js/game/engine.js';
+import { PHASE, TIMING, LENGTHS, SCORING, PROTO, MAX_PLAYERS, AVATARS, viewMark } from '../../site/js/game/protocol.js';
 import { MECHANICS } from '../../site/js/mechanics/index.js';
 import { fakeValue } from '../../site/js/mechanics/stub.js';
 import { SAMPLES } from '../../site/data/samples.js';
@@ -835,6 +835,79 @@ describe('engine: kommandoer', () => {
     assert.equal(e2.public().phase, 'vote');
   });
 
+  test('"next" med mærke: et forældet tryk (dobbelttryk) springer intet over', () => {
+    const h = setup({ bank: BIG, seed: 31 });
+    const a = h.join('A');
+    h.join('B');
+    h.join('C');
+    h.sync();
+    h.cmd('length', 'kvik');
+    h.cmd('auto', false);
+    h.cmd('start');
+    // Spillerne svarer undervejs (så der også er priser at dele ud til sidst).
+    const rnd = mulberry32(7);
+    const go = (phase) =>
+      h.until((p) => {
+        if (p.phase === phase) return true;
+        if (p.until === null && p.phase !== 'lobby' && p.phase !== 'podium') h.cmd('next');
+        return h.pub().phase === phase;
+      }, 20 * 60 * 1000, 250, () => act(h, rnd, { answerP: 0.6, skill: 0.8 }));
+    go('reveal');
+    const seen = h.pub();
+    // Dobbelttryk på storskærmen: begge tryk bærer mærket for det, værten så. (Uret står stille
+    // i testen — mærket må altså ikke kun bygge på tiden.)
+    h.cmd('next', { mark: viewMark(seen) });
+    const after = h.pub();
+    assert.notEqual(after.phase, 'reveal');
+    h.cmd('next', { mark: viewMark(seen) });
+    h.cmd('next', { mark: viewMark(seen) });
+    assert.equal(viewMark(h.pub()), viewMark(after), 'det forældede tryk gør ingenting');
+    // Fjernbetjeningen er bagud: to tryk fra mobilen med samme mærke → kun ét skridt.
+    go('reveal');
+    const seen2 = h.pub();
+    h.set(a, { ctl: { id: 'n1', cmd: 'next', arg: { mark: viewMark(seen2) }, key: HK } });
+    h.sync();
+    const after2 = h.pub();
+    assert.notEqual(viewMark(after2), viewMark(seen2), 'første tryk virker');
+    h.set(a, { ctl: { id: 'n2', cmd: 'next', arg: { mark: viewMark(seen2) }, key: HK } });
+    h.sync();
+    assert.equal(viewMark(h.pub()), viewMark(after2), 'andet tryk (forældet) ignoreres');
+    // Afstemningen: første tryk afgør, det forældede andet tryk springer ikke resultatet over.
+    go('vote');
+    const v = h.pub();
+    assert.equal(v.vote.winner, null);
+    h.cmd('next', { mark: viewMark(v) });
+    assert.equal(h.pub().phase, 'vote');
+    assert.notEqual(h.pub().vote.winner, null);
+    h.cmd('next', { mark: viewMark(v) });
+    assert.equal(h.pub().phase, 'vote', 'resultatet af afstemningen står stadig');
+    // Finalen: et dobbelttryk i indsats-fasen må ikke lukke finalespørgsmålet uden svar.
+    go('wager');
+    const w = h.pub();
+    h.cmd('next', { mark: viewMark(w) });
+    assert.equal(h.pub().phase, 'ask');
+    h.cmd('next', { mark: viewMark(w) });
+    assert.equal(h.pub().phase, 'ask', 'finalen er stadig åben');
+    // Priserne: ét tryk = én pris.
+    go('awards');
+    const aw = h.pub();
+    assert.ok(aw.awards.length >= 2, 'mindst to priser med tre spillere');
+    h.cmd('next', { mark: viewMark(aw) });
+    h.cmd('next', { mark: viewMark(aw) });
+    assert.equal(h.pub().phase, 'awards');
+    assert.equal(h.pub().awardNo, aw.awardNo + 1, 'kun én pris frem');
+    // Med det rigtige mærke — og helt uden mærke — virker "next" som altid.
+    h.cmd('next', { mark: viewMark(h.pub()) });
+    assert.equal(h.pub().awardNo, aw.awardNo + 2);
+    h.cmd('next');
+    assert.notEqual(viewMark(h.pub()), viewMark(aw));
+    // Et forkert formet mærke er bare forældet (intet kastes, intet sker).
+    const before = viewMark(h.pub());
+    h.cmd('next', { mark: 42 });
+    h.cmd('next', { mark: null });
+    assert.equal(viewMark(h.pub()), before);
+  });
+
   test('kick fjerner spilleren for altid', () => {
     const h = setup();
     const [a, b] = [h.join('A'), h.join('B')];
@@ -1216,6 +1289,13 @@ describe('engine: snapshot og restore', () => {
         let prev = e.public();
         h.t += 1;
         e.tick();
+        if (p.phase === 'ask' || p.phase === 'vote' || p.phase === 'wager') {
+          // Regel 15: uden den første indbakke lukker en tidsfrist ikke (svarene kan ligge på serveren) …
+          assert.equal(e.public().phase, p.phase, 'venter på første indbakke: ' + p.phase);
+          assert.equal(e.public().step, prev.step);
+          // … men så snart den er læst, går showet videre.
+          e.sync(JSON.parse(JSON.stringify(h.docs)), { polledAt: h.t });
+        }
         if (p.phase === 'ask') assert.notEqual(e.public().phase, 'ask', 'en overskredet deadline lukkes');
         if (p.phase !== 'lobby' && p.phase !== 'podium' && p.until !== null) {
           const np = e.public();
@@ -1234,6 +1314,76 @@ describe('engine: snapshot og restore', () => {
       }
       return p.phase === 'podium';
     });
+  });
+
+  test('svar, stemmer og indsatser sendt, mens storskærmen var nede, tælles med efter restore', () => {
+    // ASK: to spillere svarer rigtigt, mens storskærmen er væk; fristen udløber, før den er tilbage.
+    const h = setup({ bank: BIG, seed: 21 });
+    const [a, b] = [h.join('A'), h.join('B')];
+    h.sync();
+    h.cmd('length', 'kvik');
+    h.cmd('auto', false);
+    h.cmd('start');
+    goTo(h, 'ask');
+    const ask = h.pub().ask;
+    const q = h.q(ask.id);
+    const snap = JSON.stringify(h.engine.snapshot());
+    h.t = ask.startsAt + 2000;
+    h.set(a, { ans: { step: ask.step, value: fakeValue(q.type, q, mulberry32(1), 1), t: 2000 } });
+    h.set(b, { ans: { step: ask.step, value: fakeValue(q.type, q, mulberry32(2), 1), t: 2000 } });
+    h.t = ask.endsAt + TIMING.GRACE + 60 * 1000; // storskærmen kommer først tilbage et minut for sent
+    const e = h.make(snap);
+    e.tick();
+    e.tick();
+    assert.equal(e.public().phase, 'ask', 'lukker ikke, før indbakken er læst');
+    e.sync(JSON.parse(JSON.stringify(h.docs)), { polledAt: h.t });
+    assert.equal(e.public().phase, 'reveal');
+    const res = e.public().reveal.results;
+    assert.notEqual(res[a].value, null, 'A\'s svar er talt med');
+    assert.notEqual(res[b].value, null, 'B\'s svar er talt med');
+    assert.ok(res[a].pts > 0 && res[b].pts > 0, 'begge får point');
+
+    // Uden net: efter RESTORE_WAIT lukker fristen alligevel (showet må aldrig hænge).
+    const e2 = h.make(snap);
+    e2.tick();
+    assert.equal(e2.public().phase, 'ask');
+    h.t += RESTORE_WAIT - 1;
+    e2.tick();
+    assert.equal(e2.public().phase, 'ask');
+    h.t += 2;
+    e2.tick();
+    assert.equal(e2.public().phase, 'reveal', 'nødudgangen lukker efter RESTORE_WAIT');
+
+    // VOTE: en stemme afgivet under nedetiden afgør afstemningen (ikke tilfældigheden).
+    const v = setup({ bank: BIG, seed: 22 });
+    const [x, y] = [v.join('X'), v.join('Y')];
+    v.sync();
+    v.cmd('length', 'kvik');
+    v.cmd('start');
+    goTo(v, 'vote');
+    const vote = v.pub().vote;
+    const vsnap = JSON.stringify(v.engine.snapshot());
+    const want = vote.options[vote.options.length - 1];
+    v.set(x, { vote: { step: vote.step, cat: want } });
+    v.set(y, { vote: { step: vote.step, cat: want } });
+    v.t = v.pub().until + 30 * 1000;
+    const ve = v.make(vsnap);
+    ve.tick();
+    assert.equal(ve.public().vote.winner, null, 'afgør ikke, før indbakken er læst');
+    ve.sync(JSON.parse(JSON.stringify(v.docs)), { polledAt: v.t });
+    assert.equal(ve.public().vote.winner, want);
+
+    // Solo har ingen indbakke og venter ikke.
+    const so = setup({ bank: BIG, seed: 23, mode: 'solo' });
+    so.join('Mig');
+    so.sync();
+    so.cmd('start');
+    goTo(so, 'ask');
+    const ssnap = JSON.stringify(so.engine.snapshot());
+    so.t = so.pub().ask.endsAt + 1;
+    const se = so.make(ssnap);
+    se.tick();
+    assert.equal(se.public().phase, 'reveal');
   });
 
   test('ugyldigt snapshot eller andet rum ignoreres', () => {

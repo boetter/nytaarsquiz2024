@@ -9,7 +9,7 @@
 import { html, render, useState, useEffect, useRef, useMemo } from '../vendor/preact-htm.js';
 import { api, clock, createInputSender, createStatePoller } from '../net/api.js';
 import { getJSON, setJSON } from '../lib/storage.js';
-import { STORE } from '../game/protocol.js';
+import { STORE, viewMark } from '../game/protocol.js';
 import { BANK_ID } from '../game/bank.js';
 import { PhoneGame } from './game.js';
 import { JoinScreen, cleanCode } from './screens/join.js';
@@ -335,7 +335,11 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
     control(cmd, arg) {
       if (!ident.hostKey) return;
       const c = { id: uid(), cmd, key: ident.hostKey };
-      if (arg !== undefined) c.arg = arg;
+      // "Videre" gælder den fase, mobilen viser lige nu: mobilen er altid lidt bagud, og motoren
+      // ignorerer et tryk, der hører til en fase, showet allerede har forladt (dobbelttryk).
+      const seen = stateRef.current;
+      if (cmd === 'next' && arg === undefined && seen) c.arg = { mark: viewMark(seen) };
+      else if (arg !== undefined) c.arg = arg;
       update({ ctl: c });
       kickSoon([700, 1500, 2600]);
     },

@@ -20,6 +20,8 @@ import { SoloStart, SoloEnd } from './screens.js';
 const PID = 'solo';
 const RESUME_MAX_AGE = 24 * 3600 * 1000;
 const USED_KEEP = 2000;
+/** Så længe efter et skærmskift ignoreres "Videre" (ms). */
+const NEXT_GUARD_MS = 350;
 
 function loadSolo() {
   const s = getJSON(STORE.SOLO, {});
@@ -140,7 +142,8 @@ function SoloGame({ setup, restore, onDone, celebrate, muted }) {
     fx() {},
     control() {},
     next() {
-      engine.command('next');
+      // Ikke lige efter et skærmskift: et dobbelttryk skal ikke springe den næste skærm over.
+      if (Date.now() - engine.public().at >= NEXT_GUARD_MS) engine.command('next');
     },
   };
 
@@ -153,7 +156,7 @@ function SoloGame({ setup, restore, onDone, celebrate, muted }) {
       const ph = engine.public().phase;
       if (ph === 'intro' || ph === 'round' || ph === 'reveal' || ph === 'scores') {
         e.preventDefault();
-        engine.command('next');
+        if (!e.repeat && Date.now() - engine.public().at >= NEXT_GUARD_MS) engine.command('next');
       }
     };
     window.addEventListener('keydown', on);
