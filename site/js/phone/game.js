@@ -105,6 +105,11 @@ export function PhoneGame({ state, me, actions: acts, local: loc }) {
       rank = solo ? null : r.rank + r.move;
     }
   }
+  // Ingen har scoret endnu: en delt placering uden point er ikke en placering – skjul chippen.
+  if (rank && state) {
+    const before = (p) => p.score - (ph === 'reveal' && !lookDone && state.reveal && state.reveal.results[p.pid] ? state.reveal.results[p.pid].pts || 0 : 0);
+    if (!state.players.some((p) => before(p) > 0)) rank = null;
+  }
   const joker = state && (ph === 'ask' || ph === 'reveal' || ph === 'round') && state.round && !state.round.final && jokerOn(state, me, local);
   const cardPlayer = mePub || { name: me.name, avatar: me.avatar, color: 'gold' };
   const n = state ? state.players.length : 0;

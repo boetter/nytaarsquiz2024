@@ -5,7 +5,7 @@
 import { html, useState } from '../../vendor/preact-htm.js';
 import { Avatar, Button, ConfettiBits } from '../../ui/kit.js';
 import { cx } from '../../lib/util.js';
-import { num } from '../../lib/format.js';
+import { num, plural } from '../../lib/format.js';
 import { line, PODIUM_LINES } from '../lines.js';
 import { shareText, soloUrl } from '../share.js';
 
@@ -45,7 +45,7 @@ export function PodiumScreen({ state, me, mePub, demo }) {
       ? html`<div class="ph-final">
           ${MEDAL[rank] ? html`<span class="ph-final-medal" aria-hidden="true">${MEDAL[rank]}</span>` : null}
           <h1 class="ph-final-place">${rank === 1 ? 'Du vandt!' : html`Du blev nr. ${rank}`}</h1>
-          <p class="ph-final-score"><b>${num(mePub.score)}</b> point · ${rank === 1 ? `af ${num(n)} spillere` : `af ${num(n)}`}</p>
+          <p class="ph-final-score"><b>${num(mePub.score)}</b> point · ${rank === 1 ? `af ${plural(n, 'spiller', 'spillere')}` : `af ${num(n)}`}</p>
           <p class="ph-final-line">${line(PODIUM_LINES[key], state.seed + ':pod' + me.pid)}</p>
         </div>`
       : html`<h1 class="ph-title">Tak for i aften!</h1>`}

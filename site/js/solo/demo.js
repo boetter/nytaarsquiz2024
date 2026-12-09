@@ -42,12 +42,16 @@ function SoloDemo({ P, built }) {
   return html`<${PhoneGame} state=${state} me=${me} actions=${built.actions} local=${local} />`;
 }
 
+// Faser, som solo ikke har (eller ikke kan nå med én spiller), kortlægges til den nærmeste gyldige solo-tilstand.
+const SOLO_ALIASES = { locked: 'ask', look: 'mine', lobby: 'start', join: 'start', awards: 'end', decided: 'vote' };
+
 function Root({ P }) {
-  const demo = P.get('demo');
+  const demo = SOLO_ALIASES[P.get('demo')] || P.get('demo');
   const [built] = useState(() => {
     if (demo === 'start') return null;
     try {
       const p2 = new URLSearchParams(P.toString());
+      p2.set('demo', demo);
       if (demo === 'end') p2.set('demo', 'podium');
       const b = buildDemo(p2, { mode: 'solo' });
       b.actions = demoActions(b.sim, () => b.mePid);

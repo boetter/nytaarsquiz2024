@@ -9,7 +9,8 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
 @media (min-width: 40rem) {
   html.is-solo body { display: flex; justify-content: center; }
   .so-col.k-phone-root {
-    width: 30rem;
+    width: min(36rem, calc(100vw - 2.4rem));
+    max-width: none;
     height: calc(100vh - 2.4rem);
     height: calc(100dvh - 2.4rem);
     margin: 1.2rem auto;
@@ -19,6 +20,9 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
     box-shadow: 0 0 0 0.5rem var(--ink-0), 0 1.2rem 0 var(--shadow-ink);
   }
   .so-col .ph-toast { position: absolute; }
+  /* Er indholdet højere end rammen, ruller scenen i stedet for at blive skjult bag knapper. */
+  .so-col .ph-main { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .so-col .ph-main > .ph-scene:not(.ph-mine) { min-height: min-content; }
 }
 
 /* ---------- Start ---------------------------------------------------------- */
@@ -42,8 +46,8 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
 .so-who { display: flex; align-items: flex-end; gap: 0.8rem; }
 .so-who-av { flex: 0 0 auto; }
 .so-who-name { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-.so-avs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.3rem; }
-.so-avs .ph-av { min-height: 2.3rem; font-size: 1.25rem; }
+.so-avs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.3rem; }
+.so-avs .ph-av { min-height: 44px; font-size: 1.25rem; }
 .so-lens { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
 .so-len {
   display: flex;
@@ -65,7 +69,7 @@ html.is-solo { font-size: clamp(15px, 4.2vw, 19px); }
 .so-len.is-on span, .so-len.is-on small { color: var(--paper-mute); }
 .so-go { margin-top: auto; display: flex; flex-direction: column; gap: 0.6rem; }
 .so-links { display: flex; justify-content: space-between; align-items: center; }
-.so-mute, .so-home { min-height: 2.6rem; display: inline-flex; align-items: center; padding: 0 0.4rem; font-weight: 700; font-size: 0.9rem; color: var(--mist); text-decoration: none; }
+.so-mute, .so-home { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; padding: 0 0.4rem; font-weight: 700; font-size: 0.9rem; color: var(--mist); text-decoration: none; }
 .so-home { color: var(--gold); }
 
 /* ---------- Slut ------------------------------------------------------------ */

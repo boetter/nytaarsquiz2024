@@ -18,7 +18,7 @@ controllere – ingen app, intet login, bare en QR-kode.
 
 1. Åbn forsiden på tv'et eller en bærbar koblet til tv'et, og vælg **Start showet** (`/tv`).
 2. Gæsterne scanner QR-koden med mobilen – eller går ind på forsiden og taster rumkoden på fire bogstaver.
-3. Vælg længde, og tryk **Start**. Showet kører af sig selv; værten kan altid trykke videre.
+3. Vælg længde, og tryk **Start showet**. Showet kører af sig selv; værten kan altid trykke videre.
 
 | Længde   | Runder × spørgsmål | Varer ca. |
 | -------- | ------------------ | --------- |
@@ -65,16 +65,22 @@ samme wifi kan være med. Rummene ligger i hukommelsen og forsvinder, når serve
 **Forbrug på gratisplanen** (Netlifys kreditmodel, læst i deres dokumentation december 2026:
 300 kreditter om måneden, og projektet sættes på pause, hvis de slipper op):
 
-| Hvad                               | Koster                         |
-| ---------------------------------- | ------------------------------ |
-| Hver udgivelse til produktion      | 15 kreditter                   |
-| En times show med 12 mobiler       | ca. 15–20 kreditter (overslag) |
-| Solo og forside (kun statiske filer) | næsten ingenting             |
+| Hvad                                 | Koster                         |
+| ------------------------------------ | ------------------------------ |
+| Hver udgivelse til produktion        | 15 kreditter                   |
+| En times show med 12 mobiler         | ca. 10–20 kreditter (overslag) |
+| En times show med 30 mobiler         | ca. 25–45 kreditter (overslag) |
+| Solo og forside (kun statiske filer) | næsten ingenting               |
 
-Overslaget dækker funktionstid (10 kreditter pr. GB-time), forespørgsler (2 pr. 10.000) og
-trafik (20 pr. GB). Mobilerne spørger kun serveren, når noget kan have ændret sig, og skærme, der
-er slukket, spørger slet ikke. Det er udgivelserne, der koster: saml rettelser, og udgiv dem på én
-gang i stedet for mange små – så rækker en måned til nytårsaften mange gange.
+Overslaget er regnet ud fra, hvor tit skærmene spørger serveren: omkring 25.000 forespørgsler i
+timen med 12 mobiler. Det dækker funktionstid (10 kreditter pr. GB-time), forespørgsler (2 pr.
+10.000) og trafik (20 pr. GB); spændet skyldes, at funktionstiden pr. forespørgsel svinger.
+Mobilerne spørger kun, når noget kan have ændret sig, og skærme, der er slukket, spørger slet
+ikke. Bliver et show stående åbent, sætter storskærmen selv tempoet ned: et glemt faneblad koster
+et par kreditter det første døgn og under én om dagen derefter.
+
+Det er udgivelserne, der koster: saml rettelser, og udgiv dem på én gang i stedet for mange små –
+så rækker en måned til nytårsaften mange gange.
 
 Vil du prøve funktionen lokalt præcis som på Netlify: `npx netlify dev`.
 
@@ -125,6 +131,8 @@ bot-spillere ind med rumkoden:
 node tools/bot-players.mjs --base http://localhost:8888 --code KODE --n 8 --fx
 ```
 
+Med `--quick` svarer botterne med det samme, så en hel aften kan spilles igennem på få minutter.
+
 Hver scene kan også åbnes direkte uden server-rum, fx `tv.html?demo=reveal&players=8` eller
 `spil.html?demo=wager`. `dev.html` viser hver svarform for sig.
 
@@ -157,6 +165,8 @@ selv skriver.
 
 Preact og htm ligger samlet i `site/js/vendor/` (genskabes med `npm run vendor`). Skrifterne
 Fraunces og Bricolage Grotesque er lagt med i `site/fonts/` under SIL Open Font License.
+Danmarkskortet i `site/data/dkmap.js` er bygget af kystlinjerne i GSHHG (© Wessel & Smith, LGPL v3)
+og landegrænsen fra Natural Earth (public domain) med `tools/build-dkmap.mjs`.
 
 ## Quizzen fra 2024
 

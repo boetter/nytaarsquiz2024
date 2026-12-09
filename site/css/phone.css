@@ -36,6 +36,15 @@
 }
 .ph-scene > * { position: relative; z-index: 1; }
 .ph-scene > .k-bits { position: absolute; z-index: 0; }
+/* Pynt må aldrig ligge på tekst: konfettilaget vises kun i en smal rand langs skærmkanten
+   (masken er hele laget minus indholdsboksen). Browsere uden mask-composite viser laget helt, bag teksten. */
+.ph-scene > .k-bits,
+.ph-join > .k-bits {
+  padding: 0.65rem;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
 
 /* ---------- Typografi ------------------------------------------------------ */
 .ph-hero,
@@ -158,17 +167,17 @@
 .ph-card-rank small { font-weight: 700; font-size: 0.78em; color: var(--mist); }
 
 /* ---------- Banner ved udfald -------------------------------------------- */
+/* Et smalt bånd i flowet over bordkortet: har sin egen højde og dækker aldrig navn/point/placering. */
 .ph-banner {
-  position: absolute;
+  position: relative;
   z-index: 40;
-  top: 0.35rem;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  max-width: calc(100% - 1.5rem);
-  padding: 0.35rem 0.85rem;
+  margin: 0.35rem 0.9rem 0;
+  padding: 0.3rem 0.85rem;
   background: var(--bad);
   color: var(--paper-ink);
   border: var(--stroke) solid var(--paper-ink);
@@ -176,11 +185,13 @@
   box-shadow: var(--pop-1);
   font-weight: 800;
   font-size: 0.85rem;
-  white-space: nowrap;
+  line-height: 1.2;
+  text-align: center;
   animation: ph-drop var(--d-med) var(--ease-spring) both;
 }
-.ph-banner-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--paper-ink); animation: k-pulse 1s var(--ease-out) infinite; }
-@keyframes ph-drop { from { transform: translate(-50%, -120%); } to { transform: translate(-50%, 0); } }
+.ph-banner + .ph-card { margin-top: 0.45rem; }
+.ph-banner-dot { flex: 0 0 auto; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--paper-ink); animation: k-pulse 1s var(--ease-out) infinite; }
+@keyframes ph-drop { from { opacity: 0; transform: translateY(-120%); } to { opacity: 1; transform: none; } }
 
 /* ---------- Reaktioner ------------------------------------------------------ */
 .ph-react {
@@ -193,7 +204,7 @@
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  height: 3.3rem;
+  height: max(3.3rem, 44px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -334,7 +345,10 @@
 }
 .ph-host-pick b { font-size: 0.66rem; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.2rem; }
 .ph-host.is-compact { padding-top: 0.7rem; padding-bottom: 0.5rem; }
-.ph-host.is-compact .ph-host-auto { min-height: 2.5rem; }
+.ph-host.is-compact .ph-host-auto { min-height: 44px; }
+/* Trykflader: mindst 44 px, også i liggende og på lave skærme. */
+.k-phone-root .k-btn { min-height: 44px; }
+.ph-host-auto, .ph-host-tab, .ph-host-pick button { min-height: max(3rem, 44px); }
 
 /* ---------- Solo: "Videre" -------------------------------------------------- */
 .ph-next { flex: 0 0 auto; padding: 0.4rem 1.1rem 0.9rem; animation: k-rise-in var(--d-slow) var(--ease-out) both; }
@@ -887,8 +901,14 @@
 .ph-look-arrow { font-family: var(--font-display); font-weight: 900; font-size: 2.4rem; color: var(--gold); line-height: 1; animation: ph-bob 1s var(--ease-out) infinite alternate; }
 @keyframes ph-bob { from { transform: translateY(0.3rem); } to { transform: translateY(-0.4rem); } }
 .ph-mine { padding: 0; gap: 0; }
-.ph-mine-shell { flex: 1 1 auto; min-height: 0; display: flex; }
-.ph-mine-shell > .k-pm { padding-top: 0.6rem; padding-bottom: 0.5rem; }
+.ph-mine-shell {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  /* Bunden toner ud, så man kan se, at kortet kan rulles, når det er højere end skærmen. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent 100%);
+}
+/* Kortet må vokse til sit indhold; er det højere end rammen, ruller skallen i stedet for at klippe. */
+.ph-mine-shell > .k-pm { flex: 1 0 auto; height: auto; overflow: visible; padding-top: 0.6rem; padding-bottom: 1.5rem; }
 .ph-place {
   flex: 0 0 auto;
   align-self: center;
@@ -948,7 +968,7 @@
 .ph-gap { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-style: italic; font-weight: 700; font-size: 1.2rem; text-align: center; color: var(--snow); text-wrap: balance; }
 .ph-strips { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.4rem; }
 .ph-scores:not(.is-solo) { justify-content: center; }
-.ph-scores:not(.is-solo) > .k-timebar { position: absolute; top: 0.9rem; left: 1.1rem; right: 1.1rem; }
+.ph-scores:not(.is-solo) > .k-timebar { position: absolute; top: 0.9rem; left: 1.1rem; right: 1.1rem; width: auto; box-sizing: border-box; }
 .ph-scores > .ph-kicker { text-align: center; }
 .ph-strip {
   display: flex;
@@ -1105,7 +1125,7 @@
   flex-direction: column;
   align-items: center;
   gap: 0.55rem;
-  padding: 2.6rem 1.1rem 1.3rem;
+  padding: 3.5rem 1.1rem 1.3rem;
   margin-top: 2rem;
   background: var(--paper);
   color: var(--paper-ink);
@@ -1140,9 +1160,9 @@
 .ph-rosette::after {
   content: '';
   position: absolute;
-  bottom: -1.6rem;
+  bottom: -1rem;
   width: 1.1rem;
-  height: 2rem;
+  height: 1.5rem;
   background: var(--c-red);
   border: 0.16rem solid var(--paper-ink);
   z-index: -1;
@@ -1158,7 +1178,7 @@
 /* ---------- Podie / slut ---------------------------------------------------- */
 .ph-podium { align-items: center; text-align: center; gap: 0.6rem; }
 .ph-final { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
-.ph-final-medal { font-size: 3.4rem; line-height: 1; animation: k-pop-in var(--d-slow) var(--ease-spring) both; }
+.ph-final-medal { margin-top: 0.7rem; font-size: 3.4rem; line-height: 1.15; animation: k-pop-in var(--d-slow) var(--ease-spring) both; }
 .ph-final-place {
   font-family: var(--font-display);
   font-variation-settings: var(--display-vars);
@@ -1196,7 +1216,7 @@
 .ph-mini-col.is-empty { visibility: hidden; }
 .ph-podium-actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
 .ph-solo-link { text-decoration: none; }
-.ph-podium .ph-foot-line { margin-top: 0; }
+.ph-podium .ph-foot-line { margin-top: 0.3rem; }
 
 /* ---------- Beskeder -------------------------------------------------------- */
 .ph-notice { align-items: center; justify-content: center; text-align: center; gap: 0.8rem; }
@@ -1244,7 +1264,7 @@
   .ph-hero { font-size: 2rem; }
   .ph-title { font-size: 1.7rem; }
   .ph-card { margin-top: 0.45rem; min-height: 2.5rem; }
-  .ph-react-btn { height: 3rem; font-size: 1.4rem; }
+  .ph-react-btn { height: max(3rem, 44px); font-size: 1.4rem; }
   .ph-vcard { min-height: 4rem; }
   .ph-vcard-emoji { width: 3rem; height: 3rem; font-size: 1.7rem; }
   .ph-round-emoji { width: 4.4rem; height: 4.4rem; font-size: 2.4rem; }
@@ -1255,10 +1275,34 @@
   .ph-myplace-no { font-size: 3.8rem; }
   .ph-wager-num { font-size: 3.8rem; }
   .ph-wager-title { font-size: 2.2rem; }
-  .ph-diploma { padding-top: 2.4rem; margin-top: 1.8rem; }
+  .ph-diploma { padding-top: 3.3rem; margin-top: 1.8rem; }
   .ph-diploma-title { font-size: 1.65rem; }
-  .ph-final-medal { font-size: 2.8rem; }
+  .ph-final-medal { margin-top: 0.6rem; font-size: 2.8rem; }
   .ph-rule { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+}
+
+/* Liggende mobil: podiet i to kolonner (overskrift til venstre, podie og knapper til højre). Scenen kan rulle som sikkerhedsnet. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ph-podium {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    column-gap: 1.2rem;
+    row-gap: 0.4rem;
+    align-items: center;
+    justify-items: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .ph-podium > .ph-kicker { grid-column: 1; grid-row: 1; align-self: end; }
+  .ph-podium > .ph-final, .ph-podium > .ph-title { grid-column: 1; grid-row: 2 / span 3; align-self: start; }
+  .ph-podium > .ph-mini { grid-column: 2; grid-row: 1 / span 2; width: 100%; min-height: 9rem; align-self: stretch; }
+  .ph-podium > .ph-podium-actions { grid-column: 2; grid-row: 3; }
+  .ph-podium > .ph-foot-line { grid-column: 2; grid-row: 4; }
+  .ph-final-medal { display: none; }
+  .ph-final-place { font-size: 2.2rem; }
+  .ph-podium.is-champ .ph-final-place { font-size: 2.6rem; }
+  .ph-card { margin-top: 0.3rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

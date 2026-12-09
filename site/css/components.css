@@ -697,6 +697,8 @@
 
 /* ---------- Mobil: efter afsløringen -------------------------------------- */
 .k-pm { gap: 0.7rem; }
+/* Konfettien holder sig omkring stemplet og når aldrig ned over svar og fakta. */
+.k-pm > .k-bits { bottom: auto; height: 10rem; }
 .k-pm-verdict {
   position: relative;
   z-index: 1;
@@ -759,6 +761,21 @@
   .k-pm-line { font-size: 0.95rem; }
   .k-pm .k-points-num { font-size: 2.6rem; }
   .k-pm-fact { padding-top: 0.55rem; }
+  .k-pm > .k-bits { height: 8.4rem; }
+}
+/* Bred, men lav skærm (bærbar, tablet på langs): stempel og point på én linje, så facit kan ses uden at rulle. */
+@media (min-width: 40rem) and (min-height: 521px) and (max-height: 56rem) {
+  .k-pm { gap: 0.5rem; }
+  .k-pm-verdict { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.1rem 1.8rem; padding-top: 0; }
+  .k-pm .k-stamp--xl { font-size: 2.1rem; margin: 0.25rem 0; }
+  .k-pm .k-stamp--xl.is-long { font-size: 1.7rem; }
+  .k-pm-line { order: 3; flex: 0 0 100%; font-size: 0.95rem; }
+  .k-pm .k-points-num { font-size: 2.8rem; }
+  .k-pm > .k-bits { height: 6.2rem; }
+}
+/* Liggende mobil: dommen står i venstre kolonne, så dér bliver konfettien. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .k-pm > .k-bits { right: 52%; height: 11rem; }
 }
 
 /* ---------- TV ----------------------------------------------------------- */
