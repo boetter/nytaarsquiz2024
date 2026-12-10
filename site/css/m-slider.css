@@ -1,0 +1,759 @@
+/* ==========================================================================
+   m-slider.css — "Raketten": affyringsrampen (mobil), skalaen + banerne (TV).
+   Aflæsningspunktet er rakettens næse. Skalaen ligger i .m-slider-scale /
+   .m-slider-tv-pad: fra var(--top) under toppen til var(--rk) over bunden
+   (rummet under er affyringsrampen, hvor raketterne står).
+   ========================================================================== */
+
+/* ---------- Raketten (SVG, fælles) -------------------------------------- */
+.m-slider-rocket { display: block; width: 100%; height: 100%; overflow: visible; }
+.m-slider-rk-stick { fill: var(--paper-2); stroke: var(--paper-ink); stroke-width: 1.2; }
+.m-slider-rk-fin { fill: var(--gold); stroke: var(--paper-ink); stroke-width: 1.8; stroke-linejoin: round; }
+.m-slider-rk-body { fill: var(--rc, var(--c-red)); stroke: var(--paper-ink); stroke-width: 2.2; }
+.m-slider-rk-band { fill: var(--paper); }
+.m-slider-rk-band2 { fill: var(--paper-ink); }
+.m-slider-rk-dot { fill: var(--rc, var(--c-red)); }
+.m-slider-rk-cone { fill: var(--gold); stroke: var(--paper-ink); stroke-width: 2.2; stroke-linejoin: round; }
+.m-slider-rk-fuse { fill: none; stroke: var(--paper-ink); stroke-width: 1.8; stroke-linecap: round; }
+.m-slider-rk-spark { fill: var(--gold-2); opacity: 0; transition: opacity var(--d-med); }
+.m-slider-rocket.is-lit .m-slider-rk-spark {
+  opacity: 1;
+  filter: drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 7px var(--c-orange));
+  animation: m-slider-flicker 380ms steps(2, jump-none) infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+@keyframes m-slider-flicker {
+  from { transform: scale(0.75); }
+  to { transform: scale(1.25); }
+}
+
+/* ---------- Stjernebrag (SVG) ------------------------------------------ */
+.m-slider-star { display: block; overflow: visible; }
+.m-slider-star-rays line { stroke: var(--sc); stroke-width: 3.4; stroke-linecap: round; }
+
+/* ---------- Streger og tal (fælles for mobil og TV) --------------------- */
+.m-slider-tick {
+  position: absolute;
+  right: 0;
+  width: 0.5rem;
+  height: 0.12rem;
+  background: var(--paper-ink);
+  border-radius: 0.1rem 0 0 0.1rem;
+  transform: translateY(50%);
+}
+.m-slider-tick.is-major { width: 0.95rem; height: 0.17rem; }
+.m-slider-label {
+  position: absolute;
+  right: 1.2rem;
+  transform: translateY(50%);
+  color: var(--paper-ink);
+  font-weight: 800;
+  font-size: 0.82rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   MOBIL: Input
+   ========================================================================== */
+.m-slider-in {
+  --top: 1rem;
+  --rk: 6rem;            /* rakettens højde = rampen under skalaen */
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 4.4rem 3.4rem minmax(0, 1fr);
+  column-gap: 0.45rem;
+  outline: none;
+  cursor: ns-resize;
+}
+@media (max-height: 700px) { .m-slider-in { --rk: 4.8rem; --top: 0.8rem; } }
+@media (orientation: landscape) and (max-height: 520px) { .m-slider-in { --rk: 3.6rem; --top: 0.7rem; } }
+.m-slider-in:focus-visible .m-slider-ruler { box-shadow: 0 0 0 0.2rem var(--gold), var(--pop-2); }
+.m-slider-in.is-locked { cursor: default; }
+
+/* Linealen: papirstrimmel med streger og tal */
+.m-slider-ruler {
+  position: relative;
+  margin-bottom: calc(var(--rk) - 1rem);
+  background: var(--paper);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-md);
+  box-shadow: var(--pop-2);
+  transform: rotate(-0.6deg);
+}
+.m-slider-ruler .m-slider-scale {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--top) - var(--stroke));
+  bottom: calc(1rem - var(--stroke));
+}
+
+/* Sporet: rillen, guldsporet og raketten */
+.m-slider-track {
+  position: relative;
+  /* Flyvningen efter 'Fyr af!' klippes til sporet (oppe og nede), så raketten aldrig kører hen over spørgsmålet */
+  clip-path: inset(0 -3rem);
+}
+.m-slider-track .m-slider-scale { position: absolute; left: 0; right: 0; top: var(--top); bottom: var(--rk); }
+.m-slider-groove {
+  position: absolute;
+  left: 50%;
+  top: -0.6rem;
+  bottom: calc(-1 * var(--rk) + 0.2rem);
+  width: 0.8rem;
+  margin-left: -0.4rem;
+  background: var(--ink-2);
+  border: 0.14rem solid var(--ink-4);
+  border-radius: var(--r-pill);
+}
+.m-slider-trail {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  width: 0.4rem;
+  margin-left: -0.2rem;
+  border-radius: var(--r-pill);
+  background: linear-gradient(to top, var(--gold-deep), var(--gold) 60%, var(--gold-2));
+  box-shadow: var(--glow-gold);
+  transform-origin: 50% 100%;
+  transition: transform 160ms var(--ease-out);
+}
+.m-slider-in.is-empty .m-slider-trail { opacity: 0; }
+.m-slider-mark {
+  position: absolute;
+  top: 0;
+  left: -1.6rem;
+  right: -0.6rem;
+  height: 0;
+  border-top: 0.16rem dashed var(--gold);
+  transition: transform 160ms var(--ease-out);
+  pointer-events: none;
+}
+.m-slider-mover {
+  position: absolute;
+  top: -0.12rem;
+  left: 50%;
+  width: calc(var(--rk) * 0.512);
+  height: var(--rk);
+  margin-left: calc(var(--rk) * -0.256);
+  transition: transform 160ms var(--ease-out);
+  will-change: transform;
+  pointer-events: none;
+}
+.m-slider-in.is-dragging .m-slider-mover,
+.m-slider-in.is-dragging .m-slider-trail,
+.m-slider-in.is-dragging .m-slider-mark,
+.m-slider-in.is-dragging .m-slider-tag { transition: none; }
+.m-slider-in.is-dragging .m-slider-rocket { transform: scale(1.08) rotate(-2deg); }
+.m-slider-in .m-slider-rocket { transition: transform var(--d-fast) var(--ease-spring); filter: drop-shadow(0 0.2rem 0 var(--shadow-ink)); }
+.m-slider-in.is-empty .m-slider-rocket { animation: m-slider-wiggle 2.4s var(--ease-out) infinite; }
+@keyframes m-slider-wiggle {
+  0%, 70%, 100% { transform: none; }
+  76% { transform: translateY(-0.35rem) rotate(-3deg); }
+  84% { transform: translateY(0) rotate(2deg); }
+  90% { transform: translateY(-0.15rem) rotate(-1deg); }
+}
+.m-slider-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0.6rem;
+  transform: translateX(-50%);
+  color: var(--gold);
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1;
+  pointer-events: none;
+  animation: m-slider-hint 1.3s var(--ease-out) infinite;
+}
+@keyframes m-slider-hint {
+  0% { opacity: 0; transform: translate(-50%, 0.6rem); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -1.8rem); }
+}
+
+/* Tallet: billet der følger raketten */
+.m-slider-side { position: relative; min-width: 0; }
+.m-slider-tag {
+  position: absolute;
+  top: 0;
+  left: 0.55rem;
+  max-width: calc(100% - 0.55rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.35rem 0.8rem 0.45rem 0.7rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-md);
+  box-shadow: var(--pop-2);
+  transition: transform 160ms var(--ease-out), background var(--d-med), color var(--d-med);
+  will-change: transform;
+  pointer-events: none;
+}
+.m-slider-tag::before {
+  content: '';
+  position: absolute;
+  left: -0.5rem;
+  top: var(--pt, 50%);
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-top: -0.4rem;
+  background: inherit;
+  border-left: var(--stroke) solid var(--paper-ink);
+  border-bottom: var(--stroke) solid var(--paper-ink);
+  transform: rotate(45deg);
+}
+.m-slider-tag-num {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 3.1rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.m-slider-in.is-len-s .m-slider-tag-num { font-size: 4.2rem; }
+.m-slider-in.is-len-m .m-slider-tag-num { font-size: 3.6rem; }
+.m-slider-tag-num.is-q { color: var(--paper-mute); font-style: italic; }
+.m-slider-tag-unit {
+  max-width: 100%;
+  margin-top: 0.12rem;
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--paper-mute);
+  overflow-wrap: anywhere;
+}
+.m-slider-in.is-dragging .m-slider-tag { transform-origin: 0 50%; }
+.m-slider-in.is-locked .m-slider-tag { background: var(--paper-ink); color: var(--paper); border-color: var(--paper); }
+.m-slider-in.is-locked .m-slider-tag::before { border-color: var(--paper); }
+.m-slider-in.is-locked .m-slider-tag-unit { color: var(--mist); }
+.m-slider-in.is-locked.is-empty .m-slider-tag { opacity: 0.5; }
+
+/* − / + */
+.m-slider-foot {
+  position: absolute;
+  left: 0.55rem;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 0.6rem;
+}
+.m-slider-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.4rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-pill);
+  box-shadow: var(--pop-2);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 2.1rem;
+  line-height: 1;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast), opacity var(--d-med);
+}
+.m-slider-btn > span { transform: translateY(-0.06em); }
+.m-slider-btn.is-plus { background: var(--gold); }
+.m-slider-btn:active:not(:disabled) { transform: translateY(0.25rem); box-shadow: 0 0.1rem 0 var(--shadow-ink); }
+.m-slider-btn:disabled { opacity: 0.35; box-shadow: none; }
+.m-slider-btn:focus-visible { outline: 0.2rem solid var(--gold); outline-offset: 0.15rem; }
+
+/* Fyr af! */
+.m-slider-in.is-launched .m-slider-mover {
+  transform: translateY(-140vh) !important;
+  opacity: 0;
+  transition: transform 900ms var(--ease-in), opacity 300ms linear 600ms;
+}
+.m-slider-burst {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.m-slider-lockstar {
+  position: absolute;
+  left: -1.6rem;
+  top: -1.6rem;
+  width: 3.2rem;
+  height: 3.2rem;
+  --sc: var(--gold);
+  filter: drop-shadow(0 0 0.4rem var(--gold-glow));
+  animation: m-slider-starpop 700ms var(--ease-spring) both;
+}
+.m-slider-sparks i {
+  position: absolute;
+  left: -0.2rem;
+  top: -0.2rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--gold-2);
+  box-shadow: 0 0 0.4rem var(--gold);
+  animation: m-slider-spark 700ms var(--ease-out) both;
+  --a: calc(var(--k) * 60deg + 20deg);
+}
+@keyframes m-slider-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1.4); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-2.6rem) scale(0.4); }
+}
+@keyframes m-slider-starpop {
+  0% { opacity: 0; transform: scale(0.2) rotate(-40deg); }
+  60% { opacity: 1; transform: scale(1.2) rotate(8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+/* ==========================================================================
+   MOBIL: Mine
+   ========================================================================== */
+.m-slider-mine {
+  display: flex;
+  align-items: stretch;
+  gap: 1rem;
+  padding: 0.7rem 0.9rem 0.7rem 0.7rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-md);
+  box-shadow: var(--pop-2);
+}
+.m-slider-mine-scale { --rx: 3.5rem; position: relative; flex: 0 0 4.3rem; height: 6.6rem; margin: 0.55rem 0; }
+.m-slider-mine-rail {
+  position: absolute;
+  left: var(--rx);
+  top: 0;
+  bottom: 0;
+  width: 0.5rem;
+  margin-left: -0.25rem;
+  background: var(--paper-2);
+  border: 0.12rem solid var(--paper-ink);
+  border-radius: var(--r-pill);
+}
+.m-slider-mine-tick { position: absolute; left: calc(var(--rx) - 0.45rem); width: 0.9rem; height: 0.1rem; background: var(--paper-ink); transform: translateY(50%); }
+.m-slider-mine-zone { position: absolute; left: calc(var(--rx) - 0.45rem); width: 0.9rem; background: var(--gold); border-radius: 0.2rem; min-height: 0.2rem; }
+.m-slider-mine-facit { position: absolute; left: var(--rx); width: 0; height: 0; }
+.m-slider-mine-facit .m-slider-star { position: absolute; left: -1.05rem; top: -1.05rem; width: 2.1rem; height: 2.1rem; --sc: var(--gold-deep); }
+.m-slider-mine-me { position: absolute; left: var(--rx); width: 0; height: 0; }
+.m-slider-mine-dot {
+  position: absolute;
+  left: -0.55rem;
+  top: -0.55rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--c-red);
+  border: 0.14rem solid var(--paper-ink);
+}
+.m-slider-mine-end {
+  position: absolute;
+  right: calc(100% - var(--rx) + 0.9rem);
+  transform: translateY(50%);
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: var(--paper-mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.m-slider-mine-end.is-max { bottom: 100%; }
+.m-slider-mine-end.is-min { bottom: 0; }
+.m-slider-mine-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.3rem; }
+.m-slider-mine-verdict {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.m-slider-mine.is-bull .m-slider-mine-verdict { color: var(--gold-deep); }
+.m-slider-mine-row { display: flex; align-items: baseline; gap: 0.5rem; font-size: 1rem; line-height: 1.15; min-width: 0; }
+.m-slider-mine-row b { font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.m-slider-mine-key {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper-mute);
+  min-width: 5rem;
+}
+.m-slider-mine-key::before { content: ''; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 0.12rem solid var(--paper-ink); }
+.m-slider-mine-key.is-me::before { background: var(--c-red); }
+.m-slider-mine-key.is-facit::before { background: var(--gold); }
+
+/* ==========================================================================
+   TV: brættet (Stage + Reveal)
+   ========================================================================== */
+.m-slider-board {
+  --top: 2.6rem;
+  --rk: 7.6rem;
+  --rw: 2.7rem;
+  --base: var(--rk);     /* plads under 0-linjen (rampen); i afsløringen er raketterne allerede lettet */
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 8.6rem 17.5rem minmax(0, 1fr);
+}
+.m-slider-board.is-mid { --rk: 5.1rem; --rw: 1.85rem; }
+.m-slider-board.is-dense { --rk: 3.9rem; --rw: 1.4rem; }
+.m-slider-board.is-reveal { --base: 4.4rem; }   /* plads under 0-linjen til tallet under den laveste raket */
+.m-slider-board.is-reveal.is-mid { --base: 3.7rem; }
+.m-slider-board.is-reveal.is-dense { --base: 3.2rem; }
+.m-slider-board.is-reveal .m-slider-tv-pad::after { display: none; }
+
+.m-slider-tv-ruler {
+  position: relative;
+  z-index: 0;
+  margin-bottom: calc(var(--base) - 1.4rem);
+  background: var(--paper);
+  border: 0.2rem solid var(--paper-ink);
+  border-radius: var(--r-lg);
+  box-shadow: var(--pop-3);
+  transform: rotate(-0.8deg);
+  animation: k-pop-in var(--d-slow) var(--ease-spring) both;
+}
+.m-slider-tv-scale { position: absolute; left: 0; right: 0; top: calc(var(--top) - 0.2rem); bottom: calc(1.4rem - 0.2rem); }
+.m-slider-tv-ruler .m-slider-tick { width: 0.9rem; height: 0.16rem; }
+.m-slider-tv-ruler .m-slider-tick.is-major { width: 1.7rem; height: 0.24rem; }
+.m-slider-tv-ruler .m-slider-label { right: 2.2rem; font-size: 1.55rem; }
+
+/* Billet-kolonnen */
+.m-slider-tv-ticketcol { position: relative; z-index: 3; }
+.m-slider-ticket-slot { position: absolute; left: 1.5rem; right: 1.3rem; top: var(--top); bottom: var(--base); }
+.m-slider-ticket-slot > .m-slider-ticket {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) rotate(-1.5deg);
+  transition: top 700ms var(--ease-spring);
+}
+.m-slider-ticket-slot.is-at > .m-slider-ticket { top: clamp(3.8rem, calc((1 - var(--p)) * 100%), calc(100% - 1rem)); }
+.m-slider-ticket {
+  min-width: 11rem;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.6rem 1.3rem 0.8rem 1.2rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.2rem solid var(--paper-ink);
+  border-radius: var(--r-lg);
+  box-shadow: var(--pop-3);
+  animation: k-pop-in var(--d-slow) var(--ease-spring) both;
+}
+.m-slider-ticket::before {
+  content: '';
+  position: absolute;
+  left: -0.75rem;
+  top: 50%;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: -0.6rem;
+  background: inherit;
+  border-left: 0.2rem solid var(--paper-ink);
+  border-bottom: 0.2rem solid var(--paper-ink);
+  transform: rotate(45deg);
+}
+.m-slider-ticket-num {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 5.2rem;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.m-slider-ticket.is-q .m-slider-ticket-num { font-style: italic; color: var(--cat); -webkit-text-stroke: 0.035em var(--paper-ink); paint-order: stroke fill; animation: m-slider-bob 3.2s ease-in-out infinite; }
+.m-slider-ticket.is-long .m-slider-ticket-num { font-size: 3.9rem; }
+.m-slider-ticket-unit {
+  max-width: 100%;
+  margin-top: 0.2rem;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--paper-mute);
+  overflow-wrap: anywhere;
+}
+.m-slider-ticket-kicker { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.16em; text-transform: uppercase; }
+.m-slider-ticket.is-facit { background: var(--gold); box-shadow: var(--glow-gold), var(--pop-3); --pop-rot: 8deg; }
+.m-slider-ticket.is-facit .m-slider-ticket-unit { color: var(--paper-ink); }
+@keyframes m-slider-bob {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  50% { transform: rotate(3deg) translateY(-0.3rem); }
+}
+
+/* Banerne */
+.m-slider-tv-field { position: relative; min-width: 0; margin-left: 0.6rem; }
+.m-slider-tv-grid, .m-slider-tv-pad { position: absolute; left: 0; right: 0; top: var(--top); bottom: var(--base); }
+.m-slider-tv-grid > span { position: absolute; left: 0; right: 0; height: 0; border-top: 0.1rem dashed var(--ink-4); }
+.m-slider-tv-pad { z-index: 2; }
+.m-slider-tv-pad::after {
+  /* affyringsrampen: en papirkant rampen står på */
+  content: '';
+  position: absolute;
+  left: -0.6rem;
+  right: 0;
+  top: calc(100% + var(--rk) - 0.5rem);
+  height: 0.5rem;
+  background: var(--ink-3);
+  border-top: 0.14rem solid var(--ink-4);
+  border-radius: var(--r-pill);
+}
+.m-slider-lane { position: absolute; top: 0; bottom: 0; width: 0; }
+.m-slider-climb {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 0;
+  height: 100%;
+  transition: transform 1300ms cubic-bezier(0.3, 0.75, 0.25, 1);
+  transition-delay: var(--dl, 0ms);
+}
+.m-slider-lane-rocket {
+  position: absolute;
+  top: -0.1rem;
+  left: calc(var(--rw) * -0.5);
+  width: var(--rw);
+  height: var(--rk);
+  filter: drop-shadow(0 0.2rem 0 var(--shadow-ink));
+}
+.is-stage .m-slider-lane-rocket { animation: k-rise-in var(--d-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.is-stage .m-slider-lane.is-lit .m-slider-rocket { animation: m-slider-tremble 900ms ease-in-out infinite; }
+.is-stage .m-slider-lane.is-lit:nth-child(2n) .m-slider-rocket { animation-delay: -450ms; }
+@keyframes m-slider-tremble {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-1.6deg) translateY(-0.06rem); }
+  75% { transform: rotate(1.6deg); }
+}
+
+/* Afsløring: opstigning */
+.m-slider-flame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  height: 34%;
+  margin-left: -23%;
+  border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+  background: radial-gradient(ellipse at 50% 25%, var(--snow) 0%, var(--gold-2) 25%, var(--gold) 50%, var(--c-orange) 75%, transparent 76%);
+  filter: drop-shadow(0 0 0.5rem var(--gold)) drop-shadow(0 0 1.2rem var(--c-orange));
+  opacity: 0;
+  transform-origin: 50% 0;
+}
+.m-slider-board.is-launched .m-slider-flame { opacity: 1; animation: m-slider-flame 120ms linear infinite alternate; transition: opacity 120ms linear var(--dl, 0ms); }
+@keyframes m-slider-flame { from { transform: scaleY(0.8) scaleX(1.05); } to { transform: scaleY(1.25) scaleX(0.9); } }
+.m-slider-board.is-launched .m-slider-climb { transform: translateY(calc(var(--p) * -100%)); }
+.m-slider-board.is-launched .m-slider-lane-rocket { opacity: 0; transition: opacity 160ms linear calc(var(--dl, 0ms) + 1240ms); }
+.m-slider-smoke {
+  position: absolute;
+  bottom: 0;
+  left: -0.14rem;
+  width: 0.28rem;
+  height: calc(var(--p) * 100%);
+  border-radius: var(--r-pill);
+  background: linear-gradient(to top, transparent, var(--pc));
+  opacity: 0.55;
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 1300ms cubic-bezier(0.3, 0.75, 0.25, 1), opacity 600ms;
+  transition-delay: var(--dl, 0ms);
+}
+.m-slider-board.is-launched .m-slider-smoke { transform: scaleY(1); }
+.m-slider-board.is-landed .m-slider-smoke { opacity: 0.32; transition-delay: 0ms; }
+
+.m-slider-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.m-slider-pin-star {
+  position: absolute;
+  left: -2.4rem;
+  top: -2.4rem;
+  width: 4.8rem;
+  height: 4.8rem;
+  opacity: 0;
+}
+.m-slider-board.is-launched .m-slider-pin-star { animation: m-slider-burst 700ms var(--ease-out) both; animation-delay: calc(var(--dl, 0ms) + 1250ms); }
+@keyframes m-slider-burst {
+  0% { opacity: 0; transform: scale(0.2) rotate(-30deg); }
+  30% { opacity: 1; transform: scale(1.15) rotate(0); }
+  100% { opacity: 0; transform: scale(1.5) rotate(12deg); }
+}
+.m-slider-pin-ava { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); opacity: 0; }
+.m-slider-board.is-launched .m-slider-pin-ava { animation: m-slider-ava-in 420ms var(--ease-spring) both; animation-delay: calc(var(--dl, 0ms) + 1300ms); }
+@keyframes m-slider-ava-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  60% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.m-slider-pin-num {
+  position: absolute;
+  left: 0;
+  top: 1.5rem;
+  transform: translateX(-50%);
+  padding: 0.12rem 0.45rem 0.1rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.14rem solid var(--paper-ink);
+  border-radius: var(--r-sm);
+  box-shadow: var(--pop-1);
+  font-weight: 800;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+}
+.is-roomy .m-slider-pin-num { top: 1.75rem; font-size: 1.4rem; }
+.is-dense .m-slider-pin-num { top: 1.1rem; }
+.m-slider-board.is-launched .m-slider-pin-num:not(.is-late) { animation: k-fade-in 300ms both; animation-delay: calc(var(--dl, 0ms) + 1450ms); }
+.m-slider-board.is-badges .m-slider-pin-num.is-late { animation: k-fade-in 300ms both; }
+
+/* Bedømmelsen efter facit */
+.m-slider-board .k-avatar { transition: transform var(--d-med) var(--ease-spring), box-shadow var(--d-med); }
+.m-slider-lane.is-hit .m-slider-pin-ava { box-shadow: 0 0 0 0.22rem var(--gold), var(--glow-gold); }
+.m-slider-lane.is-off .m-slider-pin-ava .k-avatar-emoji { filter: saturate(0.5); }
+.m-slider-lane.is-off .m-slider-pin-num { background: var(--paper-2); color: var(--paper-mute); }
+.m-slider-board.is-facit .m-slider-lane.is-off .m-slider-smoke { opacity: 0.16; }
+
+.m-slider-badge {
+  position: absolute;
+  left: 0;
+  bottom: 1.7rem;
+  transform: translateX(-50%) rotate(-4deg);
+  padding: 0.25rem 0.6rem 0.2rem;
+  border: 0.16rem solid var(--paper-ink);
+  border-radius: var(--r-sm);
+  box-shadow: var(--pop-2);
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: m-slider-badge-in 520ms var(--ease-spring) both;
+}
+.is-roomy .m-slider-badge { bottom: 2rem; }
+.m-slider-badge.is-best { background: var(--gold); color: var(--paper-ink); box-shadow: var(--glow-gold), var(--pop-2); }
+.m-slider-badge.is-worst { background: var(--paper); color: var(--paper-ink); transform: translateX(-50%) rotate(3deg); }
+.m-slider-pin.is-high .m-slider-badge { bottom: auto; top: 4rem; }
+.is-dense .m-slider-pin.is-high .m-slider-badge { top: 3.2rem; }
+@keyframes m-slider-badge-in {
+  0% { opacity: 0; scale: 0.4; }
+  70% { opacity: 1; scale: 1.1; }
+  100% { opacity: 1; scale: 1; }
+}
+.m-slider-lane.is-best .m-slider-pin-ava, .m-slider-lane.is-worst .m-slider-pin-ava { z-index: 1; }
+.m-slider-board.is-badges .m-slider-lane.is-best .k-avatar { transform: scale(1.18); }
+
+/* Facit-linjen og frizonen */
+.m-slider-tv-overlay { position: absolute; left: 0; right: 0; top: var(--top); bottom: var(--base); z-index: 1; pointer-events: none; }
+.m-slider-facit-line {
+  position: absolute;
+  left: -0.6rem;
+  right: 0;
+  height: 0.34rem;
+  margin-bottom: -0.17rem;
+  background: var(--gold);
+  border-radius: var(--r-pill);
+  box-shadow: var(--glow-gold);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 620ms var(--ease-out);
+}
+.m-slider-board.is-line .m-slider-facit-line { transform: scaleX(1); }
+.m-slider-zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 0.3rem;
+  background: var(--gold-glow);
+  border-top: 0.1rem solid var(--gold);
+  border-bottom: 0.1rem solid var(--gold);
+  opacity: 0;
+  transition: opacity var(--d-slow);
+}
+.m-slider-board.is-facit .m-slider-zone { opacity: 1; }
+
+.m-slider-tv-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 38%;
+  z-index: 1;
+  text-align: center;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 2.6rem;
+  color: var(--fog);
+  animation: k-rise-in var(--d-slow) var(--ease-out) 300ms both;
+}
+.m-slider-nobody {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 2rem;
+  color: var(--mist);
+}
+.m-slider-missing {
+  position: absolute;
+  right: 0;
+  top: -0.4rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--fog);
+  font-weight: 700;
+  font-size: 1.2rem;
+  opacity: 0;
+  transition: opacity var(--d-slow);
+}
+.m-slider-missing > span { margin-right: 0.5rem; }
+.m-slider-missing .k-avatar { filter: grayscale(0.6); }
+.m-slider-missing.is-in { opacity: 1; }
+
+/* Mindre bevægelse: spring rejsen over */
+.m-slider-board.is-rm .m-slider-climb, .m-slider-board.is-rm .m-slider-smoke, .m-slider-board.is-rm .m-slider-facit-line,
+.m-slider-board.is-rm .m-slider-ticket-slot > .m-slider-ticket { transition: none; }
+.m-slider-board.is-rm .m-slider-pin-star { display: none; }
+.m-slider-board.is-rm .m-slider-pin-ava, .m-slider-board.is-rm .m-slider-pin-num, .m-slider-board.is-rm .m-slider-lane-rocket { animation: none; opacity: 1; transition: none; }
+.m-slider-board.is-rm .m-slider-lane-rocket { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .m-slider-in .m-slider-rocket, .m-slider-hint, .m-slider-ticket-num { animation: none !important; }
+}

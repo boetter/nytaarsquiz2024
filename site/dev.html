@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0B1026">
+  <title>Nytårsquiz 2026 · harness</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="js/dev/dev.css">
+  <!--
+    UDVIKLINGS-HARNESS
+    Oversigt:    dev.html                 (vælg svarform, spørgsmål, antal spillere, mobilstørrelse)
+    Enkeltvisning (fylder vinduet — til skærmbilleder):
+      dev.html?view=phone&m=mc&q=x-politik-01&t=4      mobil under spørgsmålet (t = sek. inde; negativ = før start)
+      dev.html?view=phone&m=swipe&lead=1                "Gør dig klar" → spørgsmålet (4 s lead-in)
+      dev.html?view=phone&m=mc&locked=1                 allerede låst (lockedValue)
+      dev.html?view=mine&m=mc&ans=wrong                 resultat: ans=right|wrong|close|none, joker=1
+      dev.html?view=tv-ask&m=mc&players=30&t=8          TV under spørgsmålet (lead=1 → splash + 3-2-1)
+      dev.html?view=tv-reveal&m=swipe&players=8&fact=1  TV-afsløring; fact=1 straks, fact=auto efter revealMs
+      dev.html?view=kit                                 UI-kittet i alle tilstande
+    Øvrige: q=long|long-quote|long-emoji (tekster ved LIMITS-grænserne), freeze=1 (stop uret),
+            seed=…, qno=3&qof=5, final=1, joker=1, fx=1 (prøv rigtigt fyrværkeri fra js/fx/fireworks.js).
+    Tast R = afspil visningen igen.
+  -->
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="js/dev/harness.js"></script>
+</body>
+</html>

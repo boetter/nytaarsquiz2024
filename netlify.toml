@@ -1,0 +1,57 @@
+# Nytårsquiz 2026 — Netlify (gratisplanen: statisk site + én Function + Blobs)
+
+[build]
+  publish = "site"
+  command = "npm run build"          # validerer spørgsmålsbanken; ingen frontend-build
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Pæne adresser (status 200 = omskrivning, adressen i browseren bliver stående)
+[[redirects]]
+  from = "/tv"
+  to = "/tv.html"
+  status = 200
+
+[[redirects]]
+  from = "/spil"
+  to = "/spil.html"
+  status = 200
+
+[[redirects]]
+  from = "/solo"
+  to = "/solo.html"
+  status = 200
+
+# Browsere, der spørger blindt efter /favicon.ico, får det lille ikon.
+[[redirects]]
+  from = "/favicon.ico"
+  to = "/img/icon-32.png"
+  status = 200
+
+# Sikkerhed for alle sider. Bemærk: INGEN Permissions-Policy — svarformen
+# "Champagneproppen" bruger DeviceMotion (accelerometer/gyroskop).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+
+# Web-manifestet får sin rigtige filtype (ellers sender Netlify "octet-stream").
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+
+# Ikoner og delingsbillede: en uges cache.
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# Skrifter ændrer sig aldrig under et filnavn → lang cache.
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

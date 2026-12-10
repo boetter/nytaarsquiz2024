@@ -1,0 +1,561 @@
+/* ==========================================================================
+   m-order.css — "Kransekagen": et tårn af ringe med glasur og flag.
+   Tårnets form ligger fast: pladsen (slot) bestemmer bredden (smal top, bred bund),
+   ringen (papirbåndet) bor i pladsen og bærer teksten.
+   ========================================================================== */
+
+/* ---------- Tårnet (fælles) --------------------------------------------- */
+.m-order-stack {
+  --wt: 74%;           /* topringens bredde i forhold til bunden */
+  --gap: 0.3rem;
+  position: relative;
+  min-height: 0;
+}
+.m-order-slot {
+  position: absolute;
+  top: 0;
+  height: calc(100% / var(--n));
+  width: calc(var(--wt) + (100% - var(--wt)) * var(--f));
+  left: calc((100% - var(--wt)) * (1 - var(--f)) / 2);
+  padding: calc(var(--gap) / 2) 0;
+  transform: translateY(calc(var(--slot) * 100% + var(--dy, 0px)));
+  transition: transform 440ms var(--ease-spring), width 440ms var(--ease-spring), left 440ms var(--ease-spring);
+  will-change: transform;
+}
+.m-order-ring {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.25rem 0.42rem 0.55rem;
+  background: var(--gold-deep);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: 1.1rem;
+  box-shadow: var(--pop-2);
+  transition: transform 260ms var(--ease-spring), box-shadow 260ms var(--ease-out), filter var(--d-slow) var(--ease-out);
+}
+/* Bagt underkant + glasur, klippet af ringens runde hjørner */
+.m-order-skin {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: inset 0 -0.3rem 0 var(--shadow-ink);
+}
+.m-order-icing {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0.62rem;
+  background:
+    linear-gradient(var(--snow), var(--snow)) 0 0 / 100% 0.2rem no-repeat,
+    linear-gradient(135deg, var(--snow) 32%, transparent 33%) 0 0.18rem / 0.9rem 0.44rem repeat-x,
+    linear-gradient(225deg, var(--snow) 32%, transparent 33%) 0 0.18rem / 0.9rem 0.44rem repeat-x;
+}
+.m-order-text {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 100%;
+  padding-top: 0.12rem;
+  text-align: center;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* Flaget (dannebrog på en pind) */
+.m-order-flag { position: relative; display: inline-block; flex: 0 0 auto; width: 1.6rem; height: 2.1rem; margin-bottom: -0.25rem; }
+.m-order-flag-pole {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0.2rem;
+  height: 100%;
+  background: var(--paper);
+  border: 0.05rem solid var(--paper-ink);
+  border-radius: 0.1rem;
+}
+.m-order-flag-cloth {
+  position: absolute;
+  left: 0.16rem;
+  top: 0.05rem;
+  width: 1.4rem;
+  height: 1.06rem;
+  border: 0.1rem solid var(--paper-ink);
+  border-radius: 0.12rem;
+  background:
+    linear-gradient(90deg, transparent 30%, var(--snow) 30%, var(--snow) 44%, transparent 44%),
+    linear-gradient(180deg, transparent 41%, var(--snow) 41%, var(--snow) 59%, transparent 59%),
+    var(--c-red);
+  transform-origin: 0 50%;
+  transition: background var(--d-slow), box-shadow var(--d-slow), transform var(--d-slow) var(--ease-spring);
+}
+.m-order-flag.is-wave .m-order-flag-cloth { animation: m-order-wave 2.6s ease-in-out infinite; }
+@keyframes m-order-wave {
+  0%, 100% { transform: skewY(0deg) scaleX(1); }
+  30% { transform: skewY(-7deg) scaleX(0.9); }
+  65% { transform: skewY(4deg) scaleX(0.96); }
+}
+.m-order-flag.is-gold .m-order-flag-cloth {
+  /* Dannebrog forbliver Dannebrog: guldet er lyset omkring flaget */
+  box-shadow: 0 0 0 0.12rem var(--gold), var(--glow-gold);
+}
+
+/* Etiketterne for enderne (q.top / q.bottom) */
+.m-order-end {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem 0.65rem 0.14rem;
+  background: var(--ink-3);
+  color: var(--snow);
+  border: 0.1rem solid var(--ink-4);
+  border-radius: var(--r-pill);
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.m-order-end-arrow { color: var(--cat); font-size: 0.8em; }
+.m-order-head {
+  position: relative;
+  flex: 0 0 auto;
+  height: 2rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.7rem;
+}
+.m-order-head .m-order-end { margin-bottom: 0.2rem; }
+/* Kagefadet: en mørk plade under tårnet med bund-etiketten midt på */
+.m-order-plate {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  padding-top: 0.2rem;
+}
+.m-order-plate::before {
+  content: '';
+  position: absolute;
+  left: -1%;
+  right: -1%;
+  top: 0.62rem;
+  height: 0.36rem;
+  background: var(--ink-4);
+  border-radius: var(--r-pill);
+}
+
+/* ---------- Mobil: Input ----------------------------------------------- */
+.m-order-in {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 0.15rem;
+}
+.m-order-in .m-order-stack { flex: 1 1 0; max-height: calc(var(--n) * 5.6rem); cursor: grab; }
+.m-order-in.is-dragging .m-order-stack { cursor: grabbing; }
+.m-order-in .m-order-text { font-size: 1.2rem; }
+/* Teksten starter under glasuren (0,62rem) og når aldrig knapperne: ringen reserverer plads, FitText fylder resten */
+.m-order-in .m-order-ring { padding-top: 0.78rem; padding-bottom: 0.4rem; }
+.m-order-in .m-order-text { padding-top: 0; padding-bottom: 0.1em; max-height: calc(100% - 0.3rem); }   /* 0,1 em: plads til underlængder (g, j, y) */
+.m-order-in.is-long .m-order-text { font-stretch: 88%; line-height: 1.04; }
+.m-order-in.is-long .m-order-stack { --wt: 84%; }
+.m-order-in .m-order-slot { outline: none; }
+.m-order-in .m-order-slot:focus-visible .m-order-ring { box-shadow: 0 0 0 0.2rem var(--snow), var(--pop-2); }
+/* Ringen løftes: større og hårdere skygge, let drejet — følger fingeren uden forsinkelse */
+.m-order-slot.is-lifted .m-order-ring {
+  transform: scale(1.06) rotate(-1.2deg);
+  box-shadow: 0 0.95rem 0 var(--shadow-ink);
+}
+.m-order-in.is-dragging .m-order-slot.is-lifted {
+  transition: width 300ms var(--ease-out), left 300ms var(--ease-out);
+}
+.m-order-btns {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+  gap: 0.12rem;
+  margin: -0.15rem -0.05rem -0.15rem 0;
+}
+/* Knapperne dækker også ringens øvre luft (glasurpladsen), så de bliver mindst 44 px høje */
+.m-order-in .m-order-btns { margin-top: -0.6rem; }
+.m-order-btn {
+  position: relative;
+  width: 44px;
+  height: 100%;
+  min-height: 1.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: 0.75rem;
+  box-shadow: 0 0.16rem 0 var(--shadow-ink);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast), opacity var(--d-med);
+}
+/* Usynlig udvidelse af trykfladen ind i luften mellem ringene */
+.m-order-btn::after { content: ''; position: absolute; left: 0; right: 0; top: -0.4rem; bottom: -0.4rem; }
+.m-order-btn:active:not(:disabled) { transform: translateY(0.14rem); box-shadow: 0 0.02rem 0 var(--shadow-ink); }
+.m-order-btn:disabled { opacity: 0.3; cursor: default; box-shadow: none; background: transparent; border-style: dashed; }
+.m-order-in.is-locked .m-order-btns { display: none; }
+.m-order-in.is-locked .m-order-ring { padding-right: 0.8rem; }
+.m-order-in.is-locked .m-order-stack { cursor: default; }
+
+/* Små skærme: mindre luft omkring tårnet */
+@media (max-height: 700px) {
+  .m-order-in .m-order-head { height: 1.7rem; }
+  .m-order-in .m-order-flag { height: 1.8rem; }
+  .m-order-in .m-order-stack { --gap: 0.2rem; }
+  .m-order-in .m-order-ring { padding-top: 0.74rem; padding-bottom: 0.36rem; padding-left: 0.45rem; }
+}
+
+/* Lav ramme (.k-pa.is-short, målt af skallen): spørgsmålet må fylde mindre, så tårnet får plads.
+   FitText skrumper spørgsmålet ned mod sin mindste størrelse først. */
+.k-pa.is-short.k-pa--order .k-pa-q { max-height: 6.3rem; }
+.k-pa.is-short .m-order-in .m-order-head { height: 1.5rem; }
+.k-pa.is-short .m-order-in .m-order-flag { height: 1.6rem; }
+.k-pa.is-tiny.k-pa--order .k-pa-q { max-height: 5.2rem; }
+
+/* Lave ringe (sat af Input, når der er under 3,8 rem pr. ring, eller tårnet er meget smalt): smal glasur og mindre luft,
+   lidt bredere top, så også de længste tekster kan stå der i to linjer uden at blive klippet. */
+.m-order-in.is-tight .m-order-stack,
+.m-order-in.is-tight.is-long .m-order-stack { --gap: 0.16rem; --wt: 88%; }
+.m-order-in.is-tight .m-order-icing {
+  height: 0.36rem;
+  background:
+    linear-gradient(var(--snow), var(--snow)) 0 0 / 100% 0.12rem no-repeat,
+    linear-gradient(135deg, var(--snow) 32%, transparent 33%) 0 0.1rem / 0.6rem 0.26rem repeat-x,
+    linear-gradient(225deg, var(--snow) 32%, transparent 33%) 0 0.1rem / 0.6rem 0.26rem repeat-x;
+}
+.m-order-in.is-tight .m-order-skin { box-shadow: inset 0 -0.2rem 0 var(--shadow-ink); }
+.m-order-in.is-tight .m-order-ring { padding-top: 0.4rem; padding-bottom: 0.26rem; border-radius: 0.85rem; }
+/* overflow synlig: kan to linjer ikke være der selv i mindste skrift (fem ringe på en 320 px bred telefon),
+   må teksten hellere gå et par pixel ud over glasuren end blive skåret over */
+.m-order-in.is-tight .m-order-text { line-height: 1.03; max-height: 100%; overflow: visible; }
+.m-order-in.is-tight .m-order-btns { margin-top: -0.22rem; margin-bottom: -0.1rem; }
+
+/* ---------- Mobil: Mine ------------------------------------------------- */
+.m-order-mine {
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr);
+  column-gap: 0.6rem;
+  row-gap: 0.24rem;
+  align-items: stretch;
+}
+.m-order-mine-label {
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mist);
+  white-space: nowrap;
+}
+.m-order-mine-label:first-child { text-align: center; }
+.m-order-mini-cell { position: relative; display: flex; align-items: center; justify-content: center; }
+.m-order-mini-ring {
+  width: calc(66% + 34% * var(--f));
+  height: 1.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.15rem 0.25rem 0.1rem 0.5rem;
+  background: var(--gold-deep);
+  color: var(--paper-ink);
+  border: 0.12rem solid var(--paper-ink);
+  border-radius: 0.6rem;
+  box-shadow: inset 0 0.22rem 0 var(--snow), 0 0.12rem 0 var(--shadow-ink);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.m-order-mini-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.3rem; height: 1.3rem;
+  border-radius: 50%;
+  border: 0.1rem solid var(--paper-ink);
+  font-family: var(--font-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.m-order-mini-ring.is-ok .m-order-mini-mark { background: var(--ok); color: var(--ok-ink); }
+.m-order-mini-ring.is-bad .m-order-mini-mark { background: var(--bad); color: var(--paper-ink); }
+.m-order-mini-ring.is-none { justify-content: center; filter: saturate(0.3) brightness(0.6); }
+.m-order-facit-row {
+  min-height: 1.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.16rem 0.5rem 0.16rem 0.3rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.12rem solid var(--paper-ink);
+  border-radius: var(--r-sm);
+  box-shadow: 0 0.12rem 0 var(--shadow-ink);
+  font-weight: 700;
+  font-size: 0.84rem;
+  line-height: 1.12;
+}
+.m-order-facit-row.is-ok { border-left: 0.4rem solid var(--ok); }
+.m-order-facit-row.is-bad { border-left: 0.4rem solid var(--bad); }
+.m-order-facit-num {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.25rem; height: 1.25rem;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 0.1rem solid var(--paper-ink);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 0.78rem;
+  line-height: 1;
+}
+.m-order-facit-text { min-width: 0; overflow-wrap: break-word; }
+.m-order-facit-note { color: var(--paper-mute); font-weight: 800; white-space: nowrap; }
+.m-order-facit-note::before { content: '· '; }
+.m-order-mine.is-many .m-order-facit-row { font-size: 0.8rem; }
+
+/* ---------- TV: brættet -------------------------------------------------- */
+.m-order-board {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.m-order-tower {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 62rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.m-order-board .m-order-stack { flex: 0 1 calc(var(--n) * 6.6rem); --wt: 68%; --gap: 0.55rem; }
+.m-order-board .m-order-ring {
+  gap: 1rem;
+  padding: 0.75rem 1.6rem 0.7rem;
+  border-width: 0.2rem;
+  border-radius: 1.7rem;
+  box-shadow: var(--pop-3);
+}
+.m-order-board .m-order-skin { box-shadow: inset 0 -0.5rem 0 var(--shadow-ink); }
+.m-order-board .m-order-icing {
+  height: 0.85rem;
+  background:
+    linear-gradient(var(--snow), var(--snow)) 0 0 / 100% 0.28rem no-repeat,
+    linear-gradient(135deg, var(--snow) 32%, transparent 33%) 0 0.26rem / 1.4rem 0.6rem repeat-x,
+    linear-gradient(225deg, var(--snow) 32%, transparent 33%) 0 0.26rem / 1.4rem 0.6rem repeat-x;
+}
+.m-order-board .m-order-text { font-size: 2.3rem; padding-top: 0.3rem; line-height: 1.06; }
+.m-order-board.is-long .m-order-text { font-stretch: 92%; }
+.m-order-board .m-order-head { height: 3.6rem; gap: 1.2rem; }
+.m-order-board .m-order-head .m-order-end { margin-bottom: 0.45rem; }
+.m-order-board .m-order-flag { width: 3rem; height: 3.9rem; margin-bottom: -0.45rem; }
+.m-order-board .m-order-flag-pole { width: 0.34rem; border-width: 0.08rem; }
+.m-order-board .m-order-flag-cloth { left: 0.28rem; width: 2.6rem; height: 1.97rem; border-width: 0.16rem; border-radius: 0.2rem; }
+.m-order-board .m-order-end { font-size: 1.3rem; padding: 0.25rem 1.1rem 0.22rem; border-width: 0.14rem; gap: 0.6rem; }
+.m-order-board .m-order-plate { padding-top: 0.5rem; }
+.m-order-board .m-order-plate::before { top: 1.25rem; height: 0.6rem; left: -3%; right: -3%; }
+
+/* Stage: lavt felt → enderne står ud for top- og bundringen, flaget på toppen */
+.m-order-board.is-stage .m-order-tower { width: 58rem; }
+.m-order-board.is-stage .m-order-stack { flex: 1 1 0; max-height: calc(var(--n) * 6.8rem); --gap: 0.45rem; }
+.m-order-board.is-stage .m-order-head { height: 2.9rem; }
+.m-order-board.is-stage .m-order-plate { height: 1.2rem; padding: 0; }
+.m-order-board.is-stage .m-order-plate::before { top: 0.4rem; }
+.m-order-board.is-stage .m-order-ring { padding-top: 0.45rem; padding-bottom: 0.5rem; }
+.m-order-board.is-stage.is-long .m-order-tower { width: 64rem; }
+.m-order-board.is-long .m-order-stack { --wt: 76%; }
+.m-order-side {
+  position: absolute;
+  height: calc(100% / var(--n));
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.m-order-side.is-top { top: 0; right: calc(100% - (100% - var(--wt)) / 2 + 1.4rem); }
+.m-order-side.is-bottom { bottom: 0; right: calc(100% + 1.4rem); }
+
+/* Stage: ringene popper ind fra toppen; flaget vajer */
+.m-order-board:not(.is-reveal) .m-order-ring {
+  animation: k-pop-in var(--d-slow) var(--ease-spring) both;
+  animation-delay: calc(var(--slot) * var(--stagger));
+}
+
+/* ---------- TV: afsløringen ---------------------------------------------- */
+.m-order-board.is-reveal { align-items: flex-start; padding-left: 15rem; }
+.m-order-board.is-reveal .m-order-tower { width: 52rem; }
+.m-order-board.is-reveal .m-order-stack { --wt: 66%; }
+.m-order-board.is-reveal .m-order-text { font-size: 2.2rem; }
+.m-order-slot.is-dim .m-order-ring { filter: saturate(0.45) brightness(0.6); }
+.m-order-slot.is-set .m-order-ring { animation: m-order-settle 520ms var(--ease-spring) both; }
+@keyframes m-order-settle {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.045) translateY(-0.4rem); }
+  100% { transform: scale(1); }
+}
+.m-order-board.is-reveal .m-order-slot.is-lifted .m-order-ring { transform: scale(1.05) rotate(-0.8deg); box-shadow: 0 1.3rem 0 var(--shadow-ink); }
+
+/* Noten: et papirflag på en pind, stukket ind i ringens venstre ende */
+.m-order-note {
+  position: absolute;
+  right: calc(100% - 1.4rem);
+  top: 50%;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.5);
+  transform-origin: 100% 50%;
+}
+.m-order-note.is-in { animation: m-order-note-in 460ms var(--ease-spring) both; }
+@keyframes m-order-note-in {
+  0% { opacity: 0; transform: translateY(-50%) scale(0.4) rotate(8deg); }
+  60% { opacity: 1; transform: translateY(-50%) scale(1.08) rotate(-2deg); }
+  100% { opacity: 1; transform: translateY(-50%) scale(1) rotate(-2deg); }
+}
+.m-order-note-tag {
+  order: 1;
+  width: max-content;
+  max-width: 12.5rem;
+  padding: 0.35rem 0.8rem 0.32rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.18rem solid var(--paper-ink);
+  border-radius: 0.5rem;
+  box-shadow: var(--pop-2);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1.05;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+.m-order-note-pick {
+  order: 2;
+  width: 2.6rem;
+  height: 0.3rem;
+  background: var(--paper);
+  border: 0.08rem solid var(--paper-ink);
+  border-radius: 0.15rem;
+}
+
+/* Avatarerne for dem, der havde netop den ring på rette plads */
+.m-order-tray-head {
+  position: absolute;
+  left: calc(100% + 1.4rem);
+  bottom: calc(100% + 0.5rem);
+  padding-left: 0.1rem;
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mist);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--d-slow);
+}
+.m-order-tray-head.is-in { opacity: 1; }
+.m-order-tray {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 1.4rem);
+  width: 21rem;
+  height: calc(100% / var(--n));
+  transform: translateY(calc(var(--slot) * 100%));
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  padding-left: 0.6rem;
+  row-gap: 0.2rem;
+}
+.m-order-tray .k-avatar { margin-left: -0.55rem; }
+.m-order-ava { animation: k-pop-in 420ms var(--ease-spring) both; }
+.m-order-count {
+  margin-left: 0.7rem;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--snow);
+  font-variant-numeric: tabular-nums;
+  animation: k-pop-in 420ms var(--ease-spring) both;
+}
+.m-order-count.is-zero { margin-left: 0.2rem; font-style: italic; font-weight: 700; font-size: 1.5rem; color: var(--fog); }
+.m-order-more { margin-left: 0.3rem; font-weight: 800; font-size: 1.3rem; color: var(--mist); }
+
+/* Finalen: tårnet står, flaget bliver til guld */
+.m-order-board.is-final .m-order-flag-wrap .m-order-flag-cloth { transform: scale(1.35); }
+.m-order-flag-wrap { display: inline-flex; }
+.m-order-board.is-final .m-order-slot .m-order-ring { animation: m-order-hop 620ms var(--ease-spring) both; animation-delay: calc(var(--slot) * 70ms); }
+@keyframes m-order-hop {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-0.6rem); }
+  100% { transform: translateY(0); }
+}
+
+.m-order-verdict {
+  flex: 0 0 auto;
+  align-self: stretch;
+  min-height: 3.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.9rem;
+  margin-left: -15rem;
+  padding-top: 0.6rem;
+  opacity: 0;
+  transform: translateY(0.8rem);
+  transition: opacity var(--d-slow), transform var(--d-slow) var(--ease-spring);
+}
+.m-order-verdict.is-in { opacity: 1; transform: none; }
+.m-order-verdict-label {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 2rem;
+  color: var(--gold);
+}
+.m-order-verdict-p { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 800; font-size: 1.6rem; color: var(--snow); }
+.m-order-missing { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 1.4rem; color: var(--fog); font-weight: 700; font-size: 1.2rem; }
+.m-order-missing > span { margin-right: 0.3rem; }
+.m-order-missing .k-avatar { opacity: 0.6; filter: grayscale(0.6); }
+
+/* Mindre bevægelse: ingen vajen, hop eller fjedre */
+@media (prefers-reduced-motion: reduce) {
+  .m-order-flag.is-wave .m-order-flag-cloth,
+  .m-order-board.is-final .m-order-slot .m-order-ring,
+  .m-order-slot.is-set .m-order-ring { animation: none; }
+  .m-order-slot { transition-duration: 1ms; }
+}

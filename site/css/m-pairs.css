@@ -1,0 +1,357 @@
+/* ==========================================================================
+   m-pairs.css — "Serpentinerne": to kolonner papirbrikker, bundet sammen af
+   krøllede papirbånd (SVG) i hver sin konfettifarve. Facit ruller ud i guld.
+   ========================================================================== */
+
+/* ---------- Brættet (fælles) ------------------------------------------- */
+.m-pairs-board {
+  --gw: 3.6rem;               /* luften mellem kolonnerne, hvor serpentinerne hænger */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--gw) minmax(0, 1fr);
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  row-gap: 0.6rem;
+  min-height: 0;
+}
+.m-pairs-titles {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.6rem minmax(0, 1fr);
+}
+.m-pairs-title {
+  min-width: 0;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mist);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-pairs-title:last-child { grid-column: 3; }
+
+.m-pairs-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.35rem 0.75rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: var(--stroke) solid var(--paper-ink);
+  border-radius: var(--r-md);
+  box-shadow: var(--pop-2);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  transition: transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out),
+              background var(--d-med), color var(--d-med), filter var(--d-slow);
+}
+.m-pairs-tile.is-left { grid-column: 1; padding-left: 0.5rem; padding-right: 0.85rem; }
+.m-pairs-tile.is-right { grid-column: 3; padding-left: 0.85rem; padding-right: 0.5rem; }
+.m-pairs-text {
+  max-height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  overflow-wrap: normal;
+  word-break: normal;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  text-wrap: balance;
+}
+/* Kan kolonnens fælles skrift ikke rumme et langt ord, deles ordet hellere end at krympe kortet alene */
+.m-pairs-text.is-break { -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere; }
+/* Knuden: hvor serpentinen bindes */
+.m-pairs-knot {
+  position: absolute;
+  top: 50%;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: -0.575rem;
+  border-radius: 50%;
+  background: var(--pc, var(--ink-3));
+  border: var(--stroke) solid var(--paper-ink);
+  transition: background var(--d-med), transform var(--d-med) var(--ease-spring);
+}
+.m-pairs-tile.is-left .m-pairs-knot { right: -0.6rem; }
+.m-pairs-tile.is-right .m-pairs-knot { left: -0.6rem; }
+/* Forbundet: en stribe i serpentinens farve langs knudesiden */
+.m-pairs-tile.is-linked.is-left { box-shadow: inset -0.42rem 0 0 var(--pc), var(--pop-2); }
+.m-pairs-tile.is-linked.is-right { box-shadow: inset 0.42rem 0 0 var(--pc), var(--pop-2); }
+
+/* Serpentinerne */
+.m-pairs-svg { position: absolute; left: 0; top: 0; z-index: 3; overflow: visible; pointer-events: none; }
+.m-pairs-ribbon path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.m-pairs-rib-shadow { stroke: var(--shadow-ink); stroke-width: 0.66rem; transform: translateY(0.2rem); }
+.m-pairs-rib-ink { stroke: var(--paper-ink); stroke-width: 0.66rem; }
+.m-pairs-rib-band { stroke: var(--rc); stroke-width: 0.38rem; }
+.m-pairs-ribbon.is-draw path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: m-pairs-draw 300ms var(--ease-out) forwards; }
+@keyframes m-pairs-draw { to { stroke-dashoffset: 0; } }
+.m-pairs-pin {
+  fill: var(--rc);
+  stroke: var(--paper-ink);
+  stroke-width: 0.16rem;
+  animation: m-pairs-pin-in 300ms var(--ease-spring) both;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+@keyframes m-pairs-pin-in { 0% { transform: scale(0.2); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+/* ---------- Mobil: Input ----------------------------------------------- */
+.m-pairs-in {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 0.35rem 0.2rem;
+}
+.m-pairs-in .m-pairs-board { flex: 1 1 0; max-height: 22rem; }
+.m-pairs-in .m-pairs-tile { font-size: 1.15rem; cursor: pointer; animation: k-rise-in var(--d-slow) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.m-pairs-in .m-pairs-tile.is-right { animation-delay: calc((var(--i, 0) + 2) * var(--stagger)); }
+.m-pairs-in.is-long .m-pairs-text { font-stretch: 90%; }
+.m-pairs-in .m-pairs-tile:focus { outline: none; }
+.m-pairs-in .m-pairs-tile:focus-visible { outline: 0.2rem solid var(--gold); outline-offset: 0.2rem; z-index: 2; }
+.m-pairs-tile.is-picked {
+  z-index: 1;
+  background: var(--paper-ink);
+  color: var(--paper);
+  border-color: var(--paper);
+  transform: translateY(-0.18rem) rotate(-0.8deg);
+  box-shadow: inset 0 0 0 0.2rem var(--pc, var(--paper-ink)), var(--pop-3);
+}
+.m-pairs-tile.is-picked .m-pairs-knot { transform: scale(1.3); animation: m-pairs-throb 900ms ease-in-out infinite; }
+@keyframes m-pairs-throb { 50% { transform: scale(1.55); } }
+.m-pairs-tile.is-goal:not(.is-target) { animation: m-pairs-beckon 1.1s ease-in-out infinite; }
+@keyframes m-pairs-beckon { 0%, 100% { transform: none; } 50% { transform: translateY(-0.12rem); } }
+.m-pairs-tile.is-target {
+  transform: scale(1.05);
+  box-shadow: 0 0 0 0.22rem var(--pc, var(--snow)), var(--pop-3);
+}
+.m-pairs-tile.is-target .m-pairs-knot { transform: scale(1.4); }
+.m-pairs-hint {
+  flex: 0 0 auto;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  color: var(--mist);
+  /* fast højde til to linjer: brættet må ikke rykke, når teksten skifter */
+  min-height: 2.4em;
+}
+.m-pairs-hint.is-done { color: var(--gold); font-weight: 800; }
+/* Løsnet: serpentinen ruller sig ind og falder, brikken rykker */
+.m-pairs-ribbon.is-unsnap path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: m-pairs-unsnap 460ms var(--ease-in) forwards; }
+.m-pairs-ribbon.is-unsnap { animation: m-pairs-drop 460ms var(--ease-in) forwards; }
+@keyframes m-pairs-unsnap { to { stroke-dashoffset: -1; } }
+@keyframes m-pairs-drop { to { transform: translateY(0.9rem); opacity: 0; } }
+.m-pairs-tile.is-loosed { animation: k-shake 380ms var(--ease-out) !important; }
+.m-pairs-ribbon.is-loose .m-pairs-rib-band { stroke-width: 0.42rem; }
+.m-pairs-in.is-locked .m-pairs-tile { cursor: default; animation: none; }
+
+@media (max-height: 700px) {
+  .m-pairs-in .m-pairs-board { row-gap: 0.4rem; }
+  .m-pairs-in .m-pairs-tile { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+}
+/* Lav ramme (.k-pa.is-short, målt af skallen): vinket på én linje og et lavere spørgsmålsfelt,
+   så brikkerne har højde til to linjer tekst. */
+.k-pa.is-short .m-pairs-hint { min-height: 1.2em; }
+.k-pa.is-short .m-pairs-hint-more { display: none; }
+.k-pa.is-short.k-pa--pairs .k-pa-q { max-height: 4.7rem; }
+.k-pa.is-short .m-pairs-in { gap: 0.3rem; padding-bottom: 0; }
+.k-pa.is-short .m-pairs-in .m-pairs-tile { padding-top: 0.1rem; padding-bottom: 0.1rem; }
+/* Meget lav liggende skærm (dér sætter skallen ikke is-short): også her står vinket på én linje,
+   så brikkerne har højde til to linjer tekst. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .m-pairs-hint { min-height: 1.2em; }
+  .m-pairs-hint-more { display: none; }
+}
+
+/* ---------- Mobil: Mine ------------------------------------------------- */
+.m-pairs-mine { display: flex; flex-direction: column; gap: 0.35rem; }
+.m-pairs-mrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.6rem minmax(0, 1.15fr) 1.45rem;
+  align-items: center;
+  gap: 0.3rem;
+}
+.m-pairs-mchip {
+  min-width: 0;
+  padding: 0.28rem 0.5rem;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 0.12rem solid var(--paper-ink);
+  border-radius: var(--r-sm);
+  box-shadow: 0 0.12rem 0 var(--shadow-ink);
+  font-weight: 800;
+  font-size: 0.8rem;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+}
+.m-pairs-mchip.is-right { background: var(--gold); }
+.m-pairs-mrow.is-ok .m-pairs-mchip.is-right { background: var(--ok); color: var(--ok-ink); }
+.m-pairs-mine-you {
+  display: block;
+  margin-top: 0.12rem;
+  font-weight: 700;
+  font-size: max(12px, 0.8rem);
+  line-height: 1.15;
+  color: var(--paper-ink);
+  opacity: 0.85;
+}
+.m-pairs-mserp { width: 100%; height: 1.5rem; overflow: visible; }
+.m-pairs-mserp path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.m-pairs-mserp-ink { stroke: var(--paper-ink); stroke-width: 6; }
+.m-pairs-mserp-band { stroke: var(--gold); stroke-width: 3.5; }
+.m-pairs-mrow.is-ok .m-pairs-mserp-band { stroke: var(--ok); }
+.m-pairs-mmark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.4rem; height: 1.4rem;
+  border-radius: 50%;
+  border: 0.12rem solid var(--paper-ink);
+  font-weight: 800;
+  font-size: 0.8rem;
+  background: var(--bad);
+  color: var(--paper-ink);
+}
+.m-pairs-mrow.is-ok .m-pairs-mmark { background: var(--ok); color: var(--ok-ink); }
+
+/* ---------- TV ----------------------------------------------------------- */
+.m-pairs-tv {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.m-pairs-tv .m-pairs-board,
+.m-pairs-tv .m-pairs-titles { --gw: minmax(10rem, 1fr); grid-template-columns: 31rem var(--gw) 31rem; }
+.m-pairs-tv .m-pairs-board { flex: 1 1 auto; row-gap: 1.1rem; }
+.m-pairs-tv .m-pairs-title { font-size: 1.3rem; }
+.m-pairs-tv .m-pairs-tile.is-left,
+.m-pairs-tv .m-pairs-tile.is-right {
+  padding: 0.5rem 1.6rem;
+  border-width: 0.2rem;
+  border-radius: var(--r-lg);
+  box-shadow: var(--pop-3);
+  font-size: 2.3rem;
+  line-height: 1.06;
+  transform: rotate(var(--tilt, 0deg));
+  animation: k-pop-in var(--d-slow) var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+.m-pairs-tv .m-pairs-tile.is-right { animation-delay: calc((var(--i, 0) + 3) * var(--stagger)); }
+.m-pairs-tv .m-pairs-knot { width: 1.9rem; height: 1.9rem; margin-top: -0.95rem; border-width: 0.2rem; }
+.m-pairs-tv .m-pairs-tile.is-left .m-pairs-knot { right: -1rem; }
+.m-pairs-tv .m-pairs-tile.is-right .m-pairs-knot { left: -1rem; }
+.m-pairs-tv .m-pairs-rib-shadow { stroke-width: 1.1rem; transform: translateY(0.32rem); }
+.m-pairs-tv .m-pairs-rib-ink { stroke-width: 1.1rem; }
+.m-pairs-tv .m-pairs-rib-band { stroke-width: 0.66rem; }
+.m-pairs-tv .m-pairs-pin { stroke-width: 0.22rem; }
+.m-pairs-tv.is-stage .m-pairs-tile.is-left { box-shadow: inset -0.6rem 0 0 var(--pc), var(--pop-3); }
+/* Løse serpentin-ender, der vifter let */
+.m-pairs-ribbon.is-wave { transform-box: view-box; animation: m-pairs-wave 3.4s ease-in-out infinite; }
+@keyframes m-pairs-wave {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(9deg); }
+}
+
+/* ---------- TV: afsløringen ---------------------------------------------- */
+.m-pairs-tv.is-reveal.has-trays .m-pairs-board,
+.m-pairs-tv.is-reveal.has-trays .m-pairs-titles { grid-template-columns: 26rem var(--gw) 26rem; margin-right: 17rem; }
+.m-pairs-tv.is-reveal .m-pairs-tile { animation: none; }
+.m-pairs-tile.is-wait { filter: saturate(0.5) brightness(0.62); }
+.m-pairs-tile.is-hit { animation: m-pairs-hit 520ms var(--ease-spring) both !important; }
+@keyframes m-pairs-hit {
+  0% { transform: rotate(var(--tilt, 0deg)) scale(1); }
+  40% { transform: rotate(var(--tilt, 0deg)) scale(1.05); }
+  100% { transform: rotate(var(--tilt, 0deg)) scale(1); }
+}
+.m-pairs-tv .m-pairs-tile.is-hit.is-left { box-shadow: inset -0.6rem 0 0 var(--gold), var(--pop-3); }
+.m-pairs-tv .m-pairs-tile.is-hit.is-right { box-shadow: inset 0.6rem 0 0 var(--gold), var(--pop-3); }
+.m-pairs-ribbon.is-gold { filter: drop-shadow(0 0 0.7rem var(--gold-glow)); }
+.m-pairs-ribbon.is-gold.is-draw path { animation-duration: 640ms; }
+.m-pairs-pin.is-gold { fill: var(--gold); animation-delay: 80ms; }
+.m-pairs-pin.is-gold.is-late { animation-delay: 560ms; }
+
+.m-pairs-thread {
+  fill: none;
+  stroke: var(--tc);
+  stroke-width: 0.24rem;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: m-pairs-draw 700ms var(--ease-out) forwards;
+}
+.m-pairs-tv.is-dense .m-pairs-thread { stroke-width: 0.16rem; }
+.m-pairs-threads { opacity: 0.9; transition: opacity 600ms var(--ease-out); }
+.m-pairs-threads.is-faded { opacity: 0.2; }
+
+.m-pairs-tray {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 1.5rem);
+  width: 16rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  padding-left: 0.6rem;
+  row-gap: 0.2rem;
+  transform: rotate(calc(-1 * var(--tilt, 0deg)));
+}
+.m-pairs-tray .k-avatar { margin-left: -0.55rem; }
+.m-pairs-ava { animation: k-pop-in 420ms var(--ease-spring) both; }
+.m-pairs-count {
+  margin-left: 0.7rem;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--snow);
+  font-variant-numeric: tabular-nums;
+  animation: k-pop-in 420ms var(--ease-spring) both;
+}
+.m-pairs-count.is-zero { margin-left: 0.2rem; font-style: italic; font-weight: 700; font-size: 1.5rem; color: var(--fog); }
+.m-pairs-more { margin-left: 0.3rem; font-weight: 800; font-size: 1.3rem; color: var(--mist); }
+
+.m-pairs-verdict {
+  flex: 0 0 auto;
+  min-height: 3.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.9rem;
+  opacity: 0;
+  transform: translateY(0.8rem);
+  transition: opacity var(--d-slow), transform var(--d-slow) var(--ease-spring);
+}
+.m-pairs-verdict.is-in { opacity: 1; transform: none; }
+.m-pairs-verdict-label {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-vars);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 2rem;
+  color: var(--gold);
+}
+.m-pairs-verdict-p { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 800; font-size: 1.6rem; color: var(--snow); }
+.m-pairs-missing { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 1.4rem; color: var(--fog); font-weight: 700; font-size: 1.2rem; }
+.m-pairs-missing > span { margin-right: 0.3rem; }
+.m-pairs-missing .k-avatar { opacity: 0.6; filter: grayscale(0.6); }
+
+/* Mindre bevægelse: serpentinerne ligger bare der */
+@media (prefers-reduced-motion: reduce) {
+  .m-pairs-ribbon.is-draw path, .m-pairs-thread { animation: none; stroke-dashoffset: 0; }
+  .m-pairs-pin { animation: none; }
+  .m-pairs-ribbon.is-wave, .m-pairs-tile.is-goal:not(.is-target), .m-pairs-tile.is-picked .m-pairs-knot { animation: none; }
+}

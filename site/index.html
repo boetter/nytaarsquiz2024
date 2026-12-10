@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="da" class="is-landing">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nytårsquiz 2026 – året, der gik, som et show i stuen</title>
+  <meta name="description" content="Nytårsquizzen om året 2026 i Danmark: storskærmen er scenen, gæsternes mobiler er controllere. Swipe, træk, drej og ryst jer gennem året – eller spil alene.">
+  <meta name="theme-color" content="#0B1026">
+  <meta name="color-scheme" content="dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="da_DK">
+  <meta property="og:site_name" content="Nytårsquiz 2026">
+  <meta property="og:title" content="Nytårsquiz 2026">
+  <meta property="og:description" content="Året, der gik – som et show på storskærmen, med mobilerne som controllere. Eller spil alene.">
+  <meta property="og:image" content="/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Nytårsquiz 2026 – titel i guld på en nattehimmel med fyrværkeri">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/img/icon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+
+  <link rel="preload" href="fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/landing.css">
+  <script>document.documentElement.classList.add('js');</script>
+  <script type="module" src="js/landing/main.js"></script>
+</head>
+<body>
+  <!-- Fyrværkeriet (fx/fireworks.js lægger sine canvas-lag herind) -->
+  <div class="sky-layer is-back ln-sky" id="ln-sky" aria-hidden="true"></div>
+
+  <div class="ln-page">
+    <main class="ln-main">
+
+      <!-- ===== Plakaten ===== -->
+      <header class="ln-hero">
+        <p class="ln-midnight" id="ln-midnight" hidden>
+          <svg class="ln-dial" viewBox="-50 -50 100 100" aria-hidden="true">
+            <circle r="44" class="ln-dial-face" />
+            <path d="M0 -38v8M38 0h-8M0 38v-8M-38 0h8" class="ln-dial-tick" />
+            <line y2="-22" class="ln-dial-h" id="ln-dial-h" />
+            <line y2="-33" class="ln-dial-m" id="ln-dial-m" />
+            <circle r="5" class="ln-dial-pin" />
+          </svg>
+          <span class="ln-midnight-text" id="ln-midnight-text">Snart nytår</span>
+        </p>
+
+        <div class="ln-bits" aria-hidden="true">
+          <span class="k-bit" style="left:6%;top:18%;--rot:24deg;--s:1.3;--bc:var(--c-red)"></span>
+          <span class="k-bit k-bit--dot" style="left:13%;top:62%;--rot:0deg;--s:1.1;--bc:var(--c-cyan)"></span>
+          <span class="k-bit k-bit--curl" style="left:3%;top:84%;--rot:-20deg;--s:1.4;--bc:var(--c-yellow)"><svg viewBox="0 0 24 18"><path d="M2 10 C 6 2, 10 2, 12 8 S 18 16, 22 8" /></svg></span>
+          <span class="k-bit" style="left:92%;top:30%;--rot:-38deg;--s:1.2;--bc:var(--c-green)"></span>
+          <span class="k-bit k-bit--curl" style="left:95%;top:70%;--rot:30deg;--s:1.5;--bc:var(--c-pink)"><svg viewBox="0 0 24 18"><path d="M2 10 C 6 2, 10 2, 12 8 S 18 16, 22 8" /></svg></span>
+          <span class="k-bit k-bit--dot" style="left:86%;top:92%;--rot:0deg;--s:0.9;--bc:var(--c-violet)"></span>
+          <span class="k-bit" style="left:22%;top:4%;--rot:70deg;--s:0.8;--bc:var(--c-orange)"></span>
+          <span class="k-bit k-bit--dot" style="left:78%;top:6%;--rot:0deg;--s:0.8;--bc:var(--c-yellow)"></span>
+        </div>
+
+        <h1 class="ln-title">
+          <span class="ln-title-word">Nytårsquiz</span>
+          <span class="ln-title-year">2026</span>
+        </h1>
+        <p class="ln-sub">Året, der gik <span class="ln-sub-dash">–</span> <span id="ln-facts">på den sjove måde</span></p>
+      </header>
+
+      <!-- ===== De tre valg ===== -->
+      <section class="ln-choices" aria-labelledby="ln-choices-h">
+        <h2 class="sr-only" id="ln-choices-h">Vælg, hvordan I spiller</h2>
+
+        <article class="ln-card ln-card--tv">
+          <span class="ln-tape" aria-hidden="true"></span>
+          <svg class="ln-ill" viewBox="0 0 140 100" aria-hidden="true">
+            <rect x="14" y="20" width="112" height="68" rx="8" class="shadow" />
+            <rect x="14" y="14" width="112" height="68" rx="8" class="paper2 st" />
+            <rect x="22" y="21" width="96" height="52" rx="4" class="ink" />
+            <path d="M77 47L87 47M75.7 51.1L83.8 57M72.2 53.7L75.3 63.2M67.8 53.7L64.7 63.2M64.3 51.1L56.2 57M63 47L53 47M64.3 42.9L56.2 37M67.8 40.3L64.7 30.8M72.2 40.3L75.3 30.8M75.7 42.9L83.8 37" class="ray-gold" />
+            <path d="M89 53.2L92.8 54.4M81.8 63.2L84.1 66.4M58.2 63.2L55.9 66.4M51 53.2L47.2 54.4M51 40.8L47.2 39.6M58.2 30.8L55.9 27.6M81.8 30.8L84.1 27.6M89 40.8L92.8 39.6" class="ray-pink" />
+            <circle cx="70" cy="47" r="3.5" class="paper" />
+            <circle cx="34" cy="31" r="2" class="cyan" /><circle cx="106" cy="62" r="2" class="green" /><circle cx="104" cy="30" r="1.6" class="paper" />
+            <path d="M58 83L52 94M82 83L88 94M44 95h52" class="st nofill" />
+          </svg>
+          <p class="ln-kicker">Til værten</p>
+          <h3 class="ln-card-title"><a class="ln-card-link" href="/tv">Storskærmen</a></h3>
+          <p class="ln-card-text">Start showet på tv’et eller computeren. Gæsterne spiller med på mobilen.</p>
+          <p class="ln-card-meta">Ingen app – gæsterne scanner bare en <span class="nowrap">QR-kode</span>.</p>
+          <span class="k-btn k-btn--paper ln-card-cta" aria-hidden="true">Start showet <span class="ln-arrow">→</span></span>
+        </article>
+
+        <article class="ln-card ln-card--join" id="vaer-med">
+          <span class="ln-tape" aria-hidden="true"></span>
+          <svg class="ln-ill" viewBox="0 0 140 100" aria-hidden="true">
+            <g transform="rotate(-8 70 50)">
+              <rect x="46" y="12" width="48" height="86" rx="9" class="shadow" />
+              <rect x="46" y="5" width="48" height="86" rx="9" class="paper st" />
+              <rect x="51" y="15" width="38" height="64" rx="3" class="ink" />
+              <rect x="53.5" y="40" width="7" height="10" rx="1.5" class="gold" />
+              <rect x="62" y="40" width="7" height="10" rx="1.5" class="gold" />
+              <rect x="70.5" y="40" width="7" height="10" rx="1.5" class="gold" />
+              <rect x="79" y="40" width="7" height="10" rx="1.5" class="paper" />
+              <path d="M58 62h24" class="st-gold" />
+              <path d="M64 85h12" class="st nofill" />
+            </g>
+            <path d="M104 26q8 8 0 18M112 20q13 14 0 30" class="st nofill" />
+            <path d="M36 26q-8 8 0 18M28 20q-13 14 0 30" class="st nofill" />
+            <circle cx="22" cy="74" r="3" class="pink" /><rect x="112" y="66" width="5" height="9" rx="1" transform="rotate(24 114 70)" class="cyan" />
+          </svg>
+          <p class="ln-kicker">Til gæsterne</p>
+          <h3 class="ln-card-title">Vær med</h3>
+          <form class="ln-join" id="ln-join" action="/spil" method="get" novalidate>
+            <p class="ln-card-text ln-join-lead">Tast rumkoden fra storskærmen.</p>
+            <label class="sr-only" for="ln-code">Rumkode</label>
+            <div class="ln-join-row">
+              <div class="ln-code" id="ln-code-box">
+                <input class="ln-code-input" id="ln-code" name="k" type="text" inputmode="text" enterkeyhint="go"
+                  autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"
+                  maxlength="4" placeholder="KODE" aria-describedby="ln-join-hint">
+                <span class="ln-tiles" aria-hidden="true"><span class="ln-tile"></span><span class="ln-tile"></span><span class="ln-tile"></span><span class="ln-tile"></span></span>
+              </div>
+              <button class="k-btn k-btn--gold k-btn--lg ln-join-go" type="submit">Jeg er med</button>
+            </div>
+            <p class="ln-join-hint" id="ln-join-hint" aria-live="polite">Fire bogstaver – de står på storskærmen.</p>
+          </form>
+        </article>
+
+        <article class="ln-card ln-card--solo">
+          <span class="ln-tape" aria-hidden="true"></span>
+          <svg class="ln-ill" viewBox="0 0 140 100" aria-hidden="true">
+            <g transform="rotate(7 70 50)">
+              <rect x="46" y="12" width="48" height="86" rx="9" class="shadow" />
+              <rect x="46" y="5" width="48" height="86" rx="9" class="paper st" />
+              <rect x="51" y="15" width="38" height="64" rx="3" class="ink" />
+              <polygon points="70,30 73.5,39.1 83.3,39.7 75.7,45.9 78.2,55.3 70,50 61.8,55.3 64.3,45.9 56.7,39.7 66.5,39.1" class="gold st-thin" />
+              <path d="M58 66h24M62 72h16" class="st-paper" />
+              <path d="M64 85h12" class="st nofill" />
+            </g>
+            <rect x="22" y="24" width="6" height="11" rx="1" transform="rotate(-28 25 29)" class="red" />
+            <circle cx="30" cy="64" r="3.5" class="cyan" />
+            <rect x="110" y="30" width="6" height="11" rx="1" transform="rotate(34 113 35)" class="green" />
+            <path d="M104 70c4-6 8-6 9 0s6 6 9 0" class="st-pink nofill" />
+          </svg>
+          <p class="ln-kicker">Til dig alene</p>
+          <h3 class="ln-card-title"><a class="ln-card-link" href="/solo">Spil alene</a></h3>
+          <p class="ln-card-text">Hele quizzen på én skærm – i dit eget tempo.</p>
+          <p class="ln-card-meta">Vælg længden, og slå din egen rekord.</p>
+          <span class="k-btn k-btn--paper ln-card-cta" aria-hidden="true">Spil solo <span class="ln-arrow">→</span></span>
+        </article>
+      </section>
+
+      <!-- ===== Sådan virker det ===== -->
+      <section class="ln-how" aria-labelledby="ln-how-h">
+        <h2 class="ln-h2" id="ln-how-h">Sådan virker det</h2>
+        <ol class="ln-steps">
+          <li class="ln-step">
+            <svg class="ln-step-ill" viewBox="0 0 160 110" aria-hidden="true">
+              <path d="M20 30l-9-5M42 12l-5-9M80 6V-3M118 12l5-9M140 30l9-5" class="st-gold" />
+              <rect x="22" y="26" width="116" height="70" rx="8" class="shadow" />
+              <rect x="22" y="20" width="116" height="70" rx="8" class="paper2 st" />
+              <rect x="30" y="27" width="100" height="54" rx="4" class="ink" />
+              <rect x="40" y="35" width="38" height="38" rx="3" class="paper" />
+              <path d="M44 39h10v10h-10zM64 39h10v10h-10zM44 59h10v10h-10z" class="ink" />
+              <path d="M58 41h3v4h-3zM58 52h6v3h-6zM66 56h3v8h-3zM58 62h4v7h-4zM71 66h3v3h-3z" class="ink" />
+              <path d="M88 44h32M88 52h24" class="st-paper" />
+              <rect x="88" y="60" width="9" height="12" rx="2" class="gold" /><rect x="100" y="60" width="9" height="12" rx="2" class="gold" /><rect x="112" y="60" width="9" height="12" rx="2" class="gold" />
+              <path d="M66 91l-6 12M94 91l6 12M52 104h56" class="st nofill" />
+            </svg>
+            <span class="ln-step-no" aria-hidden="true">1</span>
+            <h3 class="ln-step-title">Tænd storskærmen</h3>
+            <p class="ln-step-text">Åbn quizzen på tv’et eller den bærbare. Den bliver aftenens scene.</p>
+          </li>
+          <li class="ln-step">
+            <svg class="ln-step-ill" viewBox="0 0 160 110" aria-hidden="true">
+              <g transform="rotate(-10 52 58)">
+                <rect x="20" y="30" width="58" height="58" rx="5" class="shadow" />
+                <rect x="20" y="24" width="58" height="58" rx="5" class="paper st" />
+                <path d="M27 31h14v14h-14zM57 31h14v14h-14zM27 61h14v14h-14z" class="ink" />
+                <path d="M46 33h5v6h-5zM46 47h9v5h-9zM60 52h5v12h-5zM46 60h6v10h-6zM62 68h7v7h-7z" class="ink" />
+              </g>
+              <g transform="rotate(8 108 56)">
+                <rect x="84" y="14" width="50" height="90" rx="9" class="shadow" />
+                <rect x="84" y="7" width="50" height="90" rx="9" class="paper st" />
+                <rect x="89" y="17" width="40" height="66" rx="3" class="ink" />
+                <path d="M95 30v-6h6M123 30v-6h-6M95 70v6h6M123 70v6h-6" class="st-paper nofill" />
+                <path d="M93 50h32" class="st-gold" />
+                <path d="M103 92h12" class="st nofill" />
+              </g>
+            </svg>
+            <span class="ln-step-no" aria-hidden="true">2</span>
+            <h3 class="ln-step-title">Scan koden med mobilen</h3>
+            <p class="ln-step-text">Navn, avatar – og du er med. Ingen app, intet login.</p>
+          </li>
+          <li class="ln-step">
+            <svg class="ln-step-ill" viewBox="0 0 160 110" aria-hidden="true">
+              <rect x="55" y="18" width="50" height="90" rx="9" class="shadow" />
+              <rect x="55" y="11" width="50" height="90" rx="9" class="paper st" />
+              <rect x="60" y="21" width="40" height="66" rx="3" class="ink" />
+              <rect x="66" y="34" width="28" height="38" rx="4" class="paper" transform="rotate(12 80 53)" />
+              <path d="M73 50l5 5 9-10" class="st nofill" transform="rotate(12 80 53)" />
+              <path d="M74 96h12" class="st nofill" />
+              <path d="M44 60H16M24 51l-9 9 9 9" class="st-cyan nofill" />
+              <path d="M116 60h28M136 51l9 9-9 9" class="st-pink nofill" />
+              <path d="M58 6a34 34 0 0 1 44 0" class="st-gold nofill" /><path d="M95 -1l7 7-9 3" class="st-gold nofill" />
+              <path d="M40 30l-8-4M40 90l-8 4M120 30l8-4M120 90l8 4" class="st-paper2" />
+            </svg>
+            <span class="ln-step-no" aria-hidden="true">3</span>
+            <h3 class="ln-step-title">Swipe, træk, drej og ryst jer gennem året</h3>
+            <p class="ln-step-text">Hver slags spørgsmål har sin egen måde at svare på. Hurtigt giver flest point.</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- ===== Svarformer og kategorier (fyldes fra data af js/landing/main.js) ===== -->
+      <section class="ln-mechs" aria-labelledby="ln-mechs-h" id="ln-mechs" hidden>
+        <h2 class="ln-h2" id="ln-mechs-h">Måder at svare på</h2>
+        <p class="ln-lead">Hver slags spørgsmål har sin egen bevægelse. Det er dér, stuen griner.</p>
+        <ul class="ln-mech-list" id="ln-mech-list"></ul>
+      </section>
+
+      <section class="ln-cats" aria-labelledby="ln-cats-h" id="ln-cats" hidden>
+        <h2 class="ln-h2" id="ln-cats-h">Kategorier</h2>
+        <p class="ln-lead">Der stemmes om dem undervejs. Sidstepladsen afgør stemmelighed.</p>
+        <ul class="ln-cat-list" id="ln-cat-list"></ul>
+      </section>
+    </main>
+
+    <footer class="ln-foot">
+      <svg class="ln-serp" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M4 20 C 24 8, 44 8, 60 20 C 70 28, 86 34, 84 24 S 74 14, 80 22 S 100 32, 116 20 C 136 8, 156 8, 172 20 C 182 28, 198 34, 196 24 S 186 14, 192 22 S 212 32, 228 20 C 248 8, 268 8, 284 20 C 294 28, 310 34, 308 24 S 298 14, 304 22 S 324 32, 340 20 C 356 8, 376 8, 396 20" class="ln-serp-ink" />
+        <path d="M4 20 C 24 8, 44 8, 60 20 C 70 28, 86 34, 84 24 S 74 14, 80 22 S 100 32, 116 20 C 136 8, 156 8, 172 20 C 182 28, 198 34, 196 24 S 186 14, 192 22 S 212 32, 228 20 C 248 8, 268 8, 284 20 C 294 28, 310 34, 308 24 S 298 14, 304 22 S 324 32, 340 20 C 356 8, 376 8, 396 20" class="ln-serp-band" />
+      </svg>
+      <p class="ln-foot-facts">Alle spørgsmål er faktatjekket mod åbne kilder – kilden står på facitkortet efter hvert svar.</p>
+      <p class="ln-foot-links"><a href="/2024/">Gensyn med quizzen fra 2024</a> <span aria-hidden="true">·</span> <span>Ingen cookies, ingen sporing. Bare quiz.</span></p>
+    </footer>
+  </div>
+</body>
+</html>
