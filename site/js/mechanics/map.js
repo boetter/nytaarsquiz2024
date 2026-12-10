@@ -64,6 +64,34 @@ const FAR_LINES = ['men flot land!', 'god tur hjem!', 'det er også Danmark.', '
 // ---------------------------------------------------------------------------
 // Fælles: kortets størrelse (fyld beholderen med fast højde/bredde-forhold)
 // ---------------------------------------------------------------------------
+/** Den synlige ramme om mobilens visning: kolonnen (.k-phone-root klipper sit indhold) – ellers hele vinduet. */
+function frameOf(el) {
+  const root = el && el.closest ? el.closest('.k-phone-root') : null;
+  if (!root) return { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+  const r = root.getBoundingClientRect();
+  const left = r.left + root.clientLeft;
+  const top = r.top + root.clientTop;
+  return { left, top, right: left + root.clientWidth, bottom: top + root.clientHeight };
+}
+
+/**
+ * Fri plads på hver side af el inden for rammen. Måles i layoutet (offsetLeft) og ikke med getBoundingClientRect:
+ * scenens indgangsanimation skalerer og drejer indholdet, mens der måles, og så bliver rektanglerne for smalle.
+ */
+function sideRoom(el) {
+  const root = el.closest ? el.closest('.k-phone-root') : null;
+  let x = 0;
+  let n = el;
+  while (n && n !== root) {
+    x += n.offsetLeft;
+    n = n.offsetParent;
+    if (n && n !== root) x += n.clientLeft;
+  }
+  if (root && n === root) return Math.max(0, Math.min(x, root.clientWidth - x - el.offsetWidth));
+  const r = el.getBoundingClientRect();
+  return Math.max(0, Math.min(r.left, window.innerWidth - r.right));
+}
+
 function useFit(ref, bleed = false) {
   const [size, setSize] = useState(null);
   useLayoutEffect(() => {
@@ -75,8 +103,8 @@ function useFit(ref, bleed = false) {
       if (!w || !h) return;
       if (bleed) {
         // mobil: havet er gennemsigtigt, så kortet må gerne gå helt ud til skærmkanten
-        const r = el.getBoundingClientRect();
-        w += 2 * Math.max(0, Math.min(r.left, window.innerWidth - r.right));
+        // (på tablet og computer: til kanten af kolonnen – længere ude bliver det klippet)
+        w += 2 * sideRoom(el);
       }
       let bw = w;
       let bh = w / ASPECT;
@@ -215,10 +243,9 @@ function Input({ q, value, onChange, locked, ctx }) {
       cyp = fy - D * 0.2;
       cxp = fx + (fx < rect.width / 2 ? 1 : -1) * (D / 2 + gap + 18);
     }
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    cxp = clamp(cxp, 6 - rect.left + D / 2, vw - 6 - rect.left - D / 2);
-    cyp = clamp(cyp, 6 - rect.top + D / 2, vh - 6 - rect.top - D / 2);
+    const f = d.frame;
+    cxp = clamp(cxp, f.left + 6 - rect.left + D / 2, f.right - 6 - rect.left - D / 2);
+    cyp = clamp(cyp, f.top + 6 - rect.top + D / 2, f.bottom - 6 - rect.top - D / 2);
     lp.style.transform = `translate3d(${(cxp - D / 2).toFixed(1)}px, ${(cyp - D / 2).toFixed(1)}px, 0)`;
     const z = LOUPE_ZOOM;
     lens.style.transform = `translate3d(${(D / 2 - pt.current.x * s * z).toFixed(1)}px, ${(D / 2 - pt.current.y * s * z).toFixed(1)}px, 0)`;
@@ -281,7 +308,7 @@ function Input({ q, value, onChange, locked, ctx }) {
         if (Math.hypot(fx - px, fy - py) < Math.max(34, rect.width * 0.09)) mode = 'grab';
       }
       if (mode === 'place') setPoint(fx / s, fy / s);
-      st.current = { rect, fx, fy, x0: pt.current.x, y0: pt.current.y };
+      st.current = { rect, frame: frameOf(box), fx, fy, x0: pt.current.x, y0: pt.current.y };
       if (!has) setHas(true);
       setDragging(true);
       ctx.buzz(8);

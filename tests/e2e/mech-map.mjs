@@ -5,9 +5,11 @@
 // kortets kanter (Skagen, Gedser, Blåvand, Rønne i Bornholm-rammen) og 0 konsolfejl i alle visninger.
 // Små skærme: samme touch-flow på 375×520 (lav, is-short) og 375×440 (meget lav, is-short + is-tiny) for natur-03, kultur-02 og skaevt-04 –
 // med krav om klasserne, samme facit-resultat, at kort/knap/trykpunkter ligger inde i skærmen og ikke er dækket, og 0 konsolfejl.
+// Bred skærm: på tablet og computer står mobilens visning (og solo) som en kolonne – kortet og luppen skal blive inden for den.
 //
 // Kør:  node tools/dev-server.mjs --port 8113 --quiet &   og så   node tests/e2e/mech-map.mjs
-// (BASE_URL=… for en anden server; SHOTS=/sti for at gemme skærmbilleder midt i trækket)
+// (BASE_URL=… for en anden server; SHOTS=/sti for at gemme skærmbilleder midt i trækket;
+//  SECTIONS=bred,kanter kører kun de nævnte afsnit: facit, smaa, kanter, tastatur, bred, afsloering, visninger)
 import { createRequire } from 'node:module';
 import { judge, distanceKm } from '../../site/js/game/judge.js';
 import { QUESTIONS } from '../../site/data/questions.js';
@@ -221,6 +223,59 @@ async function keyboardAndMouse(browser) {
   await ctx.close();
 }
 
+/**
+ * Bred skærm: på tablet og computer står mobilens visning som en kolonne (.k-phone-root), der klipper sit indhold.
+ * Kortet må brede sig ud til kolonnens kant, men ikke længere, og luppen skal blive inden for den under træk.
+ */
+async function wideColumn(browser) {
+  for (const [where, w, h] of [['spil', 1024, 1366], ['solo', 1024, 1366], ['spil', 2560, 1440], ['spil', 768, 1024]]) {
+    const tag = `${where} ${w}×${h}`;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const bag = { errors: [], locks: [] };
+    watch(page, bag);
+    await page.goto(`${BASE}/${where}.html?demo=ask&type=map&freeze=1`);
+    await page.waitForSelector('.m-map-in .m-map-box');
+    await page.waitForTimeout(1200);
+    const measure = () => page.evaluate(() => {
+      const root = document.querySelector('.k-phone-root');
+      const rr = root.getBoundingClientRect();
+      const L = rr.left + root.clientLeft;
+      const T = rr.top + root.clientTop;
+      const frame = { l: L, t: T, r: L + root.clientWidth, b: T + root.clientHeight };
+      const rect = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+      };
+      return { vw: innerWidth, frame, box: rect('.m-map-in .m-map-box'), hint: rect('.m-map-hint-in'), loupe: rect('.m-map-loupe.is-on') };
+    });
+    const inside = (a, f) => !!a && a.l >= f.l - 0.5 && a.r <= f.r + 0.5 && a.t >= f.t - 0.5 && a.b <= f.b + 0.5;
+    const fmt = (a) => (a ? `${Math.round(a.l)}–${Math.round(a.r)} × ${Math.round(a.t)}–${Math.round(a.b)}` : 'mangler');
+    const before = failures;
+    const m = await measure();
+    if (m.frame.r - m.frame.l > m.vw - 40) fail(`${tag}: visningen står ikke som en kolonne (${Math.round(m.frame.r - m.frame.l)} px bred i et ${m.vw} px bredt vindue)`);
+    if (!inside(m.box, m.frame)) fail(`${tag}: kortet (${fmt(m.box)}) stikker ud over kolonnen (${fmt(m.frame)})`);
+    if (!inside(m.hint, m.frame)) fail(`${tag}: hjælpeteksten (${fmt(m.hint)}) stikker ud over kolonnen (${fmt(m.frame)})`);
+    // træk nålen ud til kortets sider og hjørner: luppen skal følge med uden at forlade kolonnen
+    const b = m.box;
+    await page.mouse.move((b.l + b.r) / 2, (b.t + b.b) / 2);
+    await page.mouse.down();
+    for (const [name, x, y] of [['venstre kant', b.l + 3, (b.t + b.b) / 2], ['øverste venstre hjørne', b.l + 3, b.t + 3], ['øverste højre hjørne', b.r - 3, b.t + 3], ['højre kant', b.r - 3, (b.t + b.b) / 2]]) {
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.waitForTimeout(200);
+      const d = await measure();
+      if (!d.loupe) fail(`${tag}: luppen vises ikke under træk (${name})`);
+      else if (!inside(d.loupe, d.frame)) fail(`${tag}: luppen (${fmt(d.loupe)}) forlader kolonnen (${fmt(d.frame)}) ved ${name}`);
+    }
+    await page.mouse.up();
+    if (bag.errors.length) fail(`${tag}: konsolfejl ${bag.errors.join(' | ')}`);
+    if (failures === before) ok(`${tag}: kortet (${Math.round(b.r - b.l)} px) og luppen holder sig inden for kolonnen (${Math.round(m.frame.r - m.frame.l)} px)`);
+    await ctx.close();
+  }
+}
+
 /** Alle visninger uden konsolfejl. */
 async function views(browser) {
   const list = [];
@@ -280,24 +335,42 @@ async function revealTiming(browser) {
   await ctx.close();
 }
 
+const SECTIONS = (process.env.SECTIONS || '').split(',').filter(Boolean);
+const want = (name) => !SECTIONS.length || SECTIONS.includes(name);
 const browser = await chromium.launch();
 try {
-  console.log('Danmarkskortet – sæt nålen på facit (touch, 390×844):');
-  for (const id of ids) await solveOne(browser, id);
-  console.log('Små skærme – lav (375×520) og meget lav (375×440) ramme:');
-  for (const id of ['natur-03', 'kultur-02', 'skaevt-04']) {
-    if (!ids.includes(id)) { fail(`${id}: findes ikke som map-spørgsmål`); continue; }
-    await solveOne(browser, id, { width: 375, height: 520 }, { tiny: false });
-    await solveOne(browser, id, { width: 375, height: 440 }, { tiny: true });
+  if (want('facit')) {
+    console.log('Danmarkskortet – sæt nålen på facit (touch, 390×844):');
+    for (const id of ids) await solveOne(browser, id);
   }
-  console.log('Kanter og Bornholm (360×640):');
-  await edges(browser);
-  console.log('Tastatur og mus:');
-  await keyboardAndMouse(browser);
-  console.log('Afsløringen:');
-  await revealTiming(browser);
-  console.log('Visninger:');
-  await views(browser);
+  if (want('smaa')) {
+    console.log('Små skærme – lav (375×520) og meget lav (375×440) ramme:');
+    for (const id of ['natur-03', 'kultur-02', 'skaevt-04']) {
+      if (!ids.includes(id)) { fail(`${id}: findes ikke som map-spørgsmål`); continue; }
+      await solveOne(browser, id, { width: 375, height: 520 }, { tiny: false });
+      await solveOne(browser, id, { width: 375, height: 440 }, { tiny: true });
+    }
+  }
+  if (want('kanter')) {
+    console.log('Kanter og Bornholm (360×640):');
+    await edges(browser);
+  }
+  if (want('tastatur')) {
+    console.log('Tastatur og mus:');
+    await keyboardAndMouse(browser);
+  }
+  if (want('bred')) {
+    console.log('Bred skærm – kolonnen på tablet og computer:');
+    await wideColumn(browser);
+  }
+  if (want('afsloering')) {
+    console.log('Afsløringen:');
+    await revealTiming(browser);
+  }
+  if (want('visninger')) {
+    console.log('Visninger:');
+    await views(browser);
+  }
 } finally {
   await browser.close();
 }
