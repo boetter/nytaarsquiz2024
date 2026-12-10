@@ -5,7 +5,9 @@
 // kortets kanter (Skagen, Gedser, Blåvand, Rønne i Bornholm-rammen) og 0 konsolfejl i alle visninger.
 // Små skærme: samme touch-flow på 375×520 (lav, is-short) og 375×440 (meget lav, is-short + is-tiny) for natur-03, kultur-02 og skaevt-04 –
 // med krav om klasserne, samme facit-resultat, at kort/knap/trykpunkter ligger inde i skærmen og ikke er dækket, og 0 konsolfejl.
-// Bred skærm: på tablet og computer står mobilens visning (og solo) som en kolonne – kortet og luppen skal blive inden for den.
+// Bred skærm: på tablet og computer står mobilens visning (og solo) som en kolonne – kortet og luppen skal blive inden for den
+// og fylde den ud, også når telefonens sikre zone (efterlignet som polstring) gør rammen smallere. På en liggende mobil
+// bruger både mobiludgaven og solo hele skærmen, og «Sæt nålen» skal kunne ses uden at rulle.
 //
 // Kør:  node tools/dev-server.mjs --port 8113 --quiet &   og så   node tests/e2e/mech-map.mjs
 // (BASE_URL=… for en anden server; SHOTS=/sti for at gemme skærmbilleder midt i trækket;
@@ -228,37 +230,81 @@ async function keyboardAndMouse(browser) {
  * Kortet må brede sig ud til kolonnens kant, men ikke længere, og luppen skal blive inden for den under træk.
  */
 async function wideColumn(browser) {
-  for (const [where, w, h] of [['spil', 1024, 1366], ['solo', 1024, 1366], ['spil', 2560, 1440], ['spil', 768, 1024]]) {
-    const tag = `${where} ${w}×${h}`;
+  // fill: kortet er bredde-begrænset og skal fylde kolonnen helt ud (ellers er "inden for" opfyldt af et for lille kort).
+  // pad: efterligner telefonens sikre zone (hak, runde hjørner) som polstring på .k-phone-root – kortet skal blive inden for den.
+  // column: false = liggende mobil, hvor visningen bruger hele skærmen (solo skal opføre sig som mobiludgaven).
+  const cases = [
+    { where: 'spil', w: 1024, h: 1366, fill: true },
+    { where: 'solo', w: 1024, h: 1366, fill: true },
+    { where: 'spil', w: 2560, h: 1440 },
+    { where: 'spil', w: 768, h: 1024 },
+    { where: 'spil', w: 1024, h: 1366, fill: true, pad: '24px 30px 20px 30px' },
+    { where: 'spil', w: 844, h: 390, column: false, pad: '0px 47px 21px 47px' },
+    // en overdrevent bred sikker zone: her er kortet bredde-begrænset, så det kun bliver inde, hvis polstringen er regnet med
+    { where: 'spil', w: 844, h: 390, column: false, pad: '0px 120px' },
+    { where: 'solo', w: 844, h: 390, column: false },
+    { where: 'solo', w: 667, h: 375, column: false },
+  ];
+  for (const c of cases) {
+    const { where, w, h } = c;
+    const tag = `${where} ${w}×${h}${c.pad ? ` med sikker zone (${c.pad})` : ''}`;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const bag = { errors: [], locks: [] };
     watch(page, bag);
+    if (c.pad) {
+      await page.addInitScript((pad) => {
+        const add = () => {
+          const st = document.createElement('style');
+          st.textContent = `.k-phone-root{padding:${pad} !important}`;
+          document.head.appendChild(st);
+        };
+        if (document.head) add();
+        else document.addEventListener('DOMContentLoaded', add);
+      }, c.pad);
+    }
     await page.goto(`${BASE}/${where}.html?demo=ask&type=map&freeze=1`);
     await page.waitForSelector('.m-map-in .m-map-box');
     await page.waitForTimeout(1200);
     const measure = () => page.evaluate(() => {
       const root = document.querySelector('.k-phone-root');
       const rr = root.getBoundingClientRect();
+      const cs = getComputedStyle(root);
+      const px = (v) => parseFloat(v) || 0;
       const L = rr.left + root.clientLeft;
       const T = rr.top + root.clientTop;
-      const frame = { l: L, t: T, r: L + root.clientWidth, b: T + root.clientHeight };
+      // rammen er rodens indre: polstringen er den sikre zone
+      const frame = { l: L + px(cs.paddingLeft), t: T + px(cs.paddingTop), r: L + root.clientWidth - px(cs.paddingRight), b: T + root.clientHeight - px(cs.paddingBottom) };
       const rect = (sel) => {
         const el = document.querySelector(sel);
         if (!el) return null;
         const r = el.getBoundingClientRect();
         return { l: r.left, t: r.top, r: r.right, b: r.bottom };
       };
-      return { vw: innerWidth, frame, box: rect('.m-map-in .m-map-box'), hint: rect('.m-map-hint-in'), loupe: rect('.m-map-loupe.is-on') };
+      const main = document.querySelector('.ph-main');
+      return {
+        vw: innerWidth, vh: innerHeight, frame, rootW: rr.width,
+        box: rect('.m-map-in .m-map-box'), hint: rect('.m-map-hint-in'), loupe: rect('.m-map-loupe.is-on'),
+        lock: rect('.k-pa-foot .k-btn'), pa: rect('.k-pa'),
+        scroll: main ? main.scrollHeight - main.clientHeight : 0,
+      };
     });
     const inside = (a, f) => !!a && a.l >= f.l - 0.5 && a.r <= f.r + 0.5 && a.t >= f.t - 0.5 && a.b <= f.b + 0.5;
     const fmt = (a) => (a ? `${Math.round(a.l)}–${Math.round(a.r)} × ${Math.round(a.t)}–${Math.round(a.b)}` : 'mangler');
     const before = failures;
     const m = await measure();
-    if (m.frame.r - m.frame.l > m.vw - 40) fail(`${tag}: visningen står ikke som en kolonne (${Math.round(m.frame.r - m.frame.l)} px bred i et ${m.vw} px bredt vindue)`);
-    if (!inside(m.box, m.frame)) fail(`${tag}: kortet (${fmt(m.box)}) stikker ud over kolonnen (${fmt(m.frame)})`);
-    if (!inside(m.hint, m.frame)) fail(`${tag}: hjælpeteksten (${fmt(m.hint)}) stikker ud over kolonnen (${fmt(m.frame)})`);
-    // træk nålen ud til kortets sider og hjørner: luppen skal følge med uden at forlade kolonnen
+    const fw = m.frame.r - m.frame.l;
+    if (c.column === false) {
+      // liggende mobil: hele skærmen, intet klippet og intet, der skal rulles frem
+      if (m.rootW < m.vw - 1) fail(`${tag}: visningen bruger ikke hele skærmens bredde (${Math.round(m.rootW)} px af ${m.vw})`);
+      if (!inside(m.pa, m.frame)) fail(`${tag}: spørgsmålsfladen (${fmt(m.pa)}) stikker ud over rammen (${fmt(m.frame)})`);
+      if (!inside(m.lock, m.frame)) fail(`${tag}: knappen «Sæt nålen» (${fmt(m.lock)}) ligger ikke inde i rammen (${fmt(m.frame)})`);
+      if (m.scroll > 1) fail(`${tag}: spørgsmålet skal rulles ${m.scroll} px for at blive set`);
+    } else if (fw > m.vw - 40) fail(`${tag}: visningen står ikke som en kolonne (${Math.round(fw)} px bred i et ${m.vw} px bredt vindue)`);
+    if (!inside(m.box, m.frame)) fail(`${tag}: kortet (${fmt(m.box)}) stikker ud over rammen (${fmt(m.frame)})`);
+    if (!inside(m.hint, m.frame)) fail(`${tag}: hjælpeteksten (${fmt(m.hint)}) stikker ud over rammen (${fmt(m.frame)})`);
+    if (c.fill && m.box && Math.abs(m.box.r - m.box.l - fw) > 1.5) fail(`${tag}: kortet (${Math.round(m.box.r - m.box.l)} px) fylder ikke kolonnen ud (${Math.round(fw)} px)`);
+    // træk nålen ud til kortets sider og hjørner: luppen skal følge med uden at forlade rammen
     const b = m.box;
     await page.mouse.move((b.l + b.r) / 2, (b.t + b.b) / 2);
     await page.mouse.down();
@@ -267,11 +313,11 @@ async function wideColumn(browser) {
       await page.waitForTimeout(200);
       const d = await measure();
       if (!d.loupe) fail(`${tag}: luppen vises ikke under træk (${name})`);
-      else if (!inside(d.loupe, d.frame)) fail(`${tag}: luppen (${fmt(d.loupe)}) forlader kolonnen (${fmt(d.frame)}) ved ${name}`);
+      else if (!inside(d.loupe, d.frame)) fail(`${tag}: luppen (${fmt(d.loupe)}) forlader rammen (${fmt(d.frame)}) ved ${name}`);
     }
     await page.mouse.up();
     if (bag.errors.length) fail(`${tag}: konsolfejl ${bag.errors.join(' | ')}`);
-    if (failures === before) ok(`${tag}: kortet (${Math.round(b.r - b.l)} px) og luppen holder sig inden for kolonnen (${Math.round(m.frame.r - m.frame.l)} px)`);
+    if (failures === before) ok(`${tag}: kortet (${Math.round(b.r - b.l)} px) og luppen holder sig inden for rammen (${Math.round(fw)} px)${c.fill ? ' og fylder den ud' : ''}`);
     await ctx.close();
   }
 }
@@ -335,7 +381,14 @@ async function revealTiming(browser) {
   await ctx.close();
 }
 
-const SECTIONS = (process.env.SECTIONS || '').split(',').filter(Boolean);
+const NAMES = ['facit', 'smaa', 'kanter', 'tastatur', 'bred', 'afsloering', 'visninger'];
+const SECTIONS = (process.env.SECTIONS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+const unknown = SECTIONS.filter((x) => !NAMES.includes(x));
+if (unknown.length) {
+  // et fejlstavet afsnit må ikke ende som en grøn kørsel, der intet har tjekket
+  console.error(`Ukendt afsnit i SECTIONS: ${unknown.join(', ')} (vælg blandt ${NAMES.join(', ')})`);
+  process.exit(2);
+}
 const want = (name) => !SECTIONS.length || SECTIONS.includes(name);
 const browser = await chromium.launch();
 try {

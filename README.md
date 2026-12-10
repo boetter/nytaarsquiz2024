@@ -18,7 +18,8 @@ controllere – ingen app, intet login, bare en QR-kode.
 
 1. Åbn forsiden på tv'et eller en bærbar koblet til tv'et, og vælg **Start showet** (`/tv`).
 2. Gæsterne scanner QR-koden med mobilen – eller går ind på forsiden og taster rumkoden på fire bogstaver.
-   En tablet eller bærbar kan også bruges i stedet for en mobil.
+   En tablet eller bærbar kan også bruges i stedet for en mobil, og mobilen kan holdes både på
+   højkant og på langs.
 3. Vælg længde, og tryk **Start showet**. Showet kører af sig selv; værten kan altid trykke videre.
 
 | Længde   | Runder × spørgsmål | Varer ca. |
@@ -125,8 +126,10 @@ npm run e2e
 ```
 
 Gennemspilninger i en rigtig browser: et helt spil på storskærmen, på mobilen og i solo, forsiden
-og hver svarform for sig – også betjent på små telefoners lave skærme – og et tjek af, at ingen
-tekst bliver klippet på små telefoner i noget spørgsmål. Det hele tager omkring tre kvarter. De
+og hver svarform for sig – også betjent på små telefoners lave skærme, på tablets og på en mobil
+holdt på langs. Dertil et tjek af, at ingen tekst bliver klippet på små telefoner i noget
+spørgsmål, og at hver fase kan være på skærmen på små telefoner – også hos værten, hvor
+fjernbetjeningen tager sin del af pladsen. Det hele tager omkring tre kvarter. De
 kræver Playwright med Chromium, som med vilje ikke står i `package.json`, så en udgivelse ikke
 skal hente det. Hent det én gang:
 

@@ -10,12 +10,30 @@
 //   C  Den rigtige app med værtens fjernbetjening (spil.html?demo=ask&host=1&freeze=1) ved 375x548
 //      for alle ni svarformer: .ph-host helt inde i skærmen, ikke oven i .k-pa, knapper >= 44 px.
 //      Uden host=1: is-short men ikke is-tiny, og .k-pa helt inde i skærmen.
-//   D  Solo-startskærmen (solo.html?demo=start): Start-knappen og linkene på små skærme og laptops,
-//      og at hvert valg kan nås – også dér, hvor formularen må rulle (320x480).
+//   D  Solo-startskærmen (solo.html?demo=start): Start-knappen og linkene på små skærme, laptops (også lave
+//      vinduer, hvor kolonnen kun er 480–760 px høj) og liggende mobiler, og at hvert valg kan nås – også dér,
+//      hvor formularen må rulle (320x480).
+//   E  Liggende mobil (844x390, 740x304, 568x320) og et lavt, bredt vindue (1280x500): tilmeldingen, beskederne og
+//      alle faser i mobiludgaven og solo – også som vært, og med alle ni svarformer både åbne og låste. Visningen
+//      bruger hele skærmen, intet er klippet væk (alt kan ses eller rulles frem), og intet ligger oven i hinanden:
+//      hverken scenens blokke indbyrdes, scenen og bjælkerne omkring den (bordkort, reaktioner, værtens
+//      fjernbetjening) eller svarformens tekster og låseknappen. På 844x390 og 1280x500 kræver ingen scene rulning –
+//      heller ikke hos værten, hvis fjernbetjening deler række med bordkortet, så spørgsmålet får højden (rammen
+//      skal være mindst 17,5 rem høj). Til sidst de smalle, lave vinduer (400x320, 360x330: en mobil på højkant
+//      med tastaturet fremme eller i delt skærm), som også tæller som "liggende": her må der rulles, men intet må
+//      gå tabt.
+//   F  Små telefoner på højkant: iPhone 12–16 i Safari (390x664) og iPhone SE i Safari (375x548) – her skal hver
+//      fase kunne være der uden at rulle, også hos værten, hvor fjernbetjeningen tager sin del af højden. Skallen
+//      måler, om scenen kan være på sin plads, og strammer ét trin ad gangen (.is-low, så .is-tiny), til den kan:
+//      podiet hos værten skal være strammet, mens gæstens lobby skal stå i fuld udgave (ingen stramning uden
+//      grund). En scene, der vokser, efter at den er tegnet, skal blive målt igen, og ny plads skal give fuld udgave
+//      igen. På en helt lille telefon (320x480) og i den laveste kolonne på en bærbar (1000x521) må scenen rulle,
+//      men intet må gå tabt eller ligge oven i hinanden.
 //
 // Kør:  node tests/e2e/run.mjs small-screens
 //  eller  node tools/dev-server.mjs --port 8112 --quiet &   og så   node tests/e2e/small-screens.mjs
-// (BASE_URL=… for en anden server; SHOTS=/sti gemmer skærmbilleder af fejl)
+// (BASE_URL=… for en anden server; SHOTS=/sti gemmer skærmbilleder af fejl; SECTIONS=D,E kører kun de nævnte afsnit;
+//  SCROLLS=1 skriver, hvor meget hver scene i E og F skal rulles; JOBS=1 måler én skærmstørrelse ad gangen i stedet for tre)
 import { createRequire } from 'node:module';
 import { judge } from '../../site/js/game/judge.js';
 import { findQuestion } from '../../site/js/dev/fake.js';
@@ -24,6 +42,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = (process.env.BASE_URL || 'http://localhost:8112').replace(/\/$/, '');
 const SHOTS = process.env.SHOTS || '';
+const SECTIONS = (process.env.SECTIONS || '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean);
+const want = (name) => !SECTIONS.length || SECTIONS.includes(name);
 
 let failures = 0;
 const fail = (msg) => {
@@ -439,6 +459,18 @@ async function sectionD(browser) {
     { w: 320, h: 480, mobile: true, links: false, full: false },
     { w: 1280, h: 800, mobile: false, links: false, full: true, noScroll: true },
     { w: 1280, h: 680, mobile: false, links: false, full: true, noScroll: true },
+    // bærbar med browserens bjælker fremme: kolonnen er lav, men alt skal stadig kunne ses uden at rulle
+    { w: 1440, h: 760, mobile: false, links: true, full: true, noScroll: true },
+    { w: 1280, h: 720, mobile: false, links: true, full: true, noScroll: true },
+    { w: 1366, h: 600, mobile: false, links: true, full: true, noScroll: true },
+    { w: 1280, h: 560, mobile: false, links: true, full: true, noScroll: true },
+    // lavest mulige kolonne: formularen må rulle, men Start klistrer til bunden
+    { w: 1280, h: 521, mobile: false, links: true, full: false, noScroll: true },
+    // liggende mobil: to kolonner på hele skærmen
+    { w: 844, h: 390, mobile: true, links: true, full: true, wide: true },
+    { w: 667, h: 375, mobile: true, links: true, full: true, wide: true },
+    { w: 740, h: 304, mobile: true, links: true, full: true, wide: true },
+    { w: 568, h: 320, mobile: true, links: true, full: true, wide: true },
   ];
   for (const c of cases) {
     const tag = `solo-start ${c.w}x${c.h}`;
@@ -465,10 +497,12 @@ async function sectionD(browser) {
         start: box('.so-start button[type=submit]'),
         mute: box('.so-mute'),
         home: box('.so-home'),
+        root: box('.k-phone-root'),
         scroll: document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight,
         scrollY: window.scrollY,
       };
     });
+    if (c.wide && (!m.root || m.root.r - m.root.l < m.vw - 1)) fail(`${tag}: solo bruger ikke hele skærmens bredde på en liggende mobil (${m.root ? Math.round(m.root.r - m.root.l) : '?'} px af ${m.vw})`);
     const inside = (b) => b && b.vis && b.l >= -0.5 && b.t >= -0.5 && b.r <= m.vw + 0.5 && b.b <= m.vh + 0.5;
     const fmt = (b) => (b ? [b.l, b.t, b.r, b.b].map(Math.round).join(',') : 'mangler');
     if (c.full) {
@@ -517,13 +551,419 @@ async function sectionD(browser) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// E og F. Hele visninger: liggende mobil, lave vinduer og små telefoner på højkant
+// ---------------------------------------------------------------------------
+/**
+ * Måler den viste fase. Køres i siden.
+ *  lost:    synlige tekster, knapper, felter og avatarer, som brugeren ikke kan få at se – klippet af en forfader, der
+ *           ikke kan rulles (overflow: hidden klipper; kun auto/scroll kan rulles med fingeren). Der rulles ikke,
+ *           rækkevidden regnes ud. Inde i svarformen og resultatkortet er pynt bevidst beskåret; dér tjekkes kun de
+ *           bærende elementer (knapper, afsnit, overskrifter).
+ *  overlap: tekster, avatarer og tidslinjer fra to forskellige blokke, der ligger oven i hinanden: scenens blokke
+ *           indbyrdes (en blok er blevet klemt sammen, så dens indhold flyder ud over naboen) og scenen mod
+ *           bjælkerne omkring den (bordkort, besked, reaktioner, solo-knap og værtens fjernbetjening). Spørgsmålet og
+ *           resultatkortet har deres egen ramme og tæller som én blok.
+ *  covered: svarformens tekster, der ligger inde under låseknappen eller beskeden om det låste svar.
+ */
+function measureScene() {
+  const root = document.querySelector('.k-phone-root');
+  const rr = root.getBoundingClientRect();
+  const name = (e) => (e.className && typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : e.tagName.toLowerCase());
+  const label = (e) => `${name(e)} "${(e.textContent || e.placeholder || '').trim().replace(/\s+/g, ' ').slice(0, 22)}"`;
+  const shown = (e) => {
+    const r = e.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    const cs = getComputedStyle(e);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) return false;
+    return !e.closest('[aria-hidden="true"], .k-bits, .sky-layer');
+  };
+  // Grafik, der skal kunne ses, selv om den er pynt for en skærmlæser (aria-hidden): avatarer og tidslinjen
+  const isGraphic = (e) => e.classList.contains('k-avatar') || e.classList.contains('k-timebar');
+  const graphicShown = (e) => {
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    return r.width >= 1 && r.height >= 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && !e.closest('.k-bits, .sky-layer');
+  };
+  const hasText = (e) => Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
+  /** "Blæk": alt det i en blok, der skal kunne ses – elementer med egen tekst, felter, knapper, links og grafik. */
+  const inkOf = (scope) => {
+    const out = [];
+    for (const e of [scope].concat(Array.from(scope.querySelectorAll('*')))) {
+      if (isGraphic(e)) {
+        if (graphicShown(e)) out.push(e);
+        continue;
+      }
+      if (!shown(e)) continue;
+      if (hasText(e) || e.tagName === 'INPUT' || e.tagName === 'BUTTON' || e.tagName === 'A') out.push(e);
+    }
+    return out;
+  };
+
+  const BEARING = ['BUTTON', 'A', 'INPUT', 'P', 'H1', 'H2', 'H3', 'LI', 'B', 'LABEL'];
+  const lost = [];
+  const seen = new Set();
+  for (const e of inkOf(root)) {
+    if (e.closest('.k-pa-input, .k-pm') && !BEARING.includes(e.tagName)) continue;
+    const r = e.getBoundingClientRect();
+    // så langt kan indholdet rulles frem: op/ned og til siderne
+    let up = 0;
+    let down = 0;
+    let toLeft = 0;
+    let toRight = 0;
+    let by = null;
+    for (let n = e.parentElement; n && n !== document.body && !by; n = n.parentElement) {
+      const ns = getComputedStyle(n);
+      if (ns.overflowY === 'auto' || ns.overflowY === 'scroll') {
+        up += Math.max(0, n.scrollHeight - n.clientHeight - n.scrollTop);
+        down += n.scrollTop;
+      }
+      if (ns.overflowX === 'auto' || ns.overflowX === 'scroll') {
+        toLeft += Math.max(0, n.scrollWidth - n.clientWidth - n.scrollLeft);
+        toRight += n.scrollLeft;
+      }
+      const clipY = ns.overflowY !== 'visible';
+      const clipX = ns.overflowX !== 'visible';
+      if (!clipY && !clipX) continue;
+      const nr = n.getBoundingClientRect();
+      const top = nr.top + n.clientTop;
+      const left = nr.left + n.clientLeft;
+      const bottom = top + n.clientHeight;
+      const right = left + n.clientWidth;
+      if (clipX && (Math.max(0, r.right - right) > toLeft + 1.5 || Math.max(0, left - r.left) > toRight + 1.5)) by = name(n) + ' (vandret)';
+      else if (clipY && r.height <= n.clientHeight + 1) {
+        if (Math.max(0, r.bottom - bottom) > up + 1.5 || Math.max(0, top - r.top) > down + 1.5) by = name(n);
+      } else if (clipY) {
+        // højere end rammen: både top og bund skal kunne rulles frem
+        const topSeen = r.top - up <= bottom - 8 && r.top + down >= top - 1.5;
+        const botSeen = r.bottom - up <= bottom + 1.5 && r.bottom + down >= top + 8;
+        if (!topSeen || !botSeen) by = name(n);
+      }
+    }
+    if (!by) continue;
+    const key = name(e) + '|' + by;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lost.push(`${label(e)} er klippet af ${by} (${Math.round(r.top)}–${Math.round(r.bottom)})`);
+  }
+
+  /** Det, der ses af et element: dets ramme, beskåret af alle forfædre, der klipper (rullet scene, kortets egen rulning). */
+  const visible = (e) => {
+    const q = e.getBoundingClientRect();
+    const r = { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
+    for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) {
+      const ns = getComputedStyle(n);
+      const cutY = ns.overflowY !== 'visible';
+      const cutX = ns.overflowX !== 'visible';
+      if (!cutY && !cutX) continue;
+      const nr = n.getBoundingClientRect();
+      if (cutY) {
+        r.top = Math.max(r.top, nr.top);
+        r.bottom = Math.min(r.bottom, nr.bottom);
+      }
+      if (cutX) {
+        r.left = Math.max(r.left, nr.left);
+        r.right = Math.min(r.right, nr.right);
+      }
+    }
+    return r.right - r.left >= 1 && r.bottom - r.top >= 1 ? r : null;
+  };
+
+  // overlap: scenens blokke indbyrdes og mod bjælkerne omkring scenen
+  const overlap = [];
+  const main = root.querySelector('.ph-main');
+  const scene = root.querySelector('.ph-main > .ph-scene, .so-col > .so-start, .so-col > .so-end, .ph-join');
+  if (scene) {
+    const whole = scene.classList.contains('ph-ask') || scene.classList.contains('ph-mine');
+    let blocks;
+    if (whole) blocks = [scene];
+    else if (scene.classList.contains('ph-join')) blocks = [].concat(...Array.from(scene.children).map((c) => (c.classList.contains('ph-join-body') ? Array.from(c.children) : [c])));
+    else blocks = Array.from(scene.children);
+    blocks = blocks.filter((c) => (isGraphic(c) ? graphicShown(c) : shown(c) && getComputedStyle(c).position !== 'absolute'));
+    const shell = root.querySelector('.ph');
+    if (shell) for (const c of Array.from(shell.children)) if (c !== main && shown(c)) blocks.push(c);
+    const inks = [];
+    blocks.forEach((blk, bi) => {
+      for (const e of inkOf(blk)) {
+        if (e.closest('.k-stamp')) continue;
+        const r = visible(e);
+        if (r) inks.push({ bi, r, e });
+      }
+    });
+    for (let i = 0; i < inks.length; i++) {
+      for (let j = i + 1; j < inks.length; j++) {
+        const a = inks[i];
+        const b = inks[j];
+        if (a.bi === b.bi) continue;
+        const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (w > 4 && h > 4) overlap.push(`${label(a.e)} og ${label(b.e)} overlapper ${Math.round(w)}×${Math.round(h)} px`);
+      }
+    }
+  }
+
+  // svarformens tekster må ikke ligge inde under låseknappen eller beskeden om det låste svar
+  // (så er svarformen flydt ud over sin plads i rammen)
+  const covered = [];
+  const input = root.querySelector('.ph-ask .k-pa-input');
+  const foot = root.querySelector('.ph-ask .k-pa-locked, .ph-ask .k-pa-foot');
+  if (input && foot && shown(foot)) {
+    const fr = foot.getBoundingClientRect();
+    for (const e of input.querySelectorAll('*')) {
+      if (!shown(e) || !hasText(e)) continue;
+      const r = e.getBoundingClientRect();
+      const w = Math.min(r.right, fr.right) - Math.max(r.left, fr.left);
+      const h = Math.min(r.bottom, fr.bottom) - Math.max(r.top, fr.top);
+      if (w > 4 && h > 4) covered.push(`${label(e)} ligger ${Math.round(h)} px inde under ${name(foot)}`);
+    }
+  }
+
+  const box = (sel) => {
+    const e = root.querySelector(sel);
+    if (!e || !shown(e)) return null;
+    const r = e.getBoundingClientRect();
+    return { l: r.left, t: r.top, r: r.right, b: r.bottom };
+  };
+  const scroller = main || root.querySelector('.so-start, .so-end') || root.querySelector('.ph-join-body');
+  const pa = root.querySelector('.ph-ask .k-pa');
+  const shellEl = root.querySelector('.ph');
+  const more = root.querySelector('.m-pairs-hint-more');
+  return {
+    vw: innerWidth,
+    vh: innerHeight,
+    rootW: rr.width,
+    rootH: rr.height,
+    scene: scene ? scene.className : '',
+    lost,
+    overlap,
+    covered,
+    scroll: scroller ? scroller.scrollHeight - scroller.clientHeight : 0,
+    // kan scenen rulles med fingeren? (ellers er alt, der rager ud over pladsen, væk)
+    canScroll: scroller ? ['auto', 'scroll'].includes(getComputedStyle(scroller).overflowY) : false,
+    // spørgsmålets ramme i rem – svarformerne skal have en højde, de kan betjenes i
+    askRem: pa ? pa.clientHeight / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) : 0,
+    room: shellEl ? (shellEl.classList.contains('is-tiny') ? 'tiny' : shellEl.classList.contains('is-low') ? 'low' : '') : '',
+    card: box('.ph > .ph-card'),
+    host: box('.ph > .ph-host'),
+    hostLen: box('.ph-host > .ph-host-len'),
+    hostGo: box('.ph-host > .k-btn'),
+    notice: Array.from(root.querySelectorAll('.ph-notice-actions > .k-btn')).map((b) => Math.round(b.getBoundingClientRect().top)),
+    pairsMore: !!more && getComputedStyle(more).display !== 'none',
+  };
+}
+
+/** Kører opgaverne samtidig, højst n ad gangen, og giver resultaterne i opgavernes rækkefølge. */
+async function inPool(jobs, n) {
+  const res = new Array(jobs.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      res[i] = await jobs[i]();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(n, jobs.length)) }, worker));
+  return res;
+}
+const JOBS = Number(process.env.JOBS) || 3;
+
+/**
+ * Åbner hver visning i én skærmstørrelse, måler den og lader check() dømme. Linjerne samles og skrives, når
+ * størrelsen er færdig (størrelserne måles samtidig, så de må ikke skrive oven i hinanden).
+ *   list   [['spil' | 'solo', 'fase&param=…'], …]
+ *   check  (m, ph, bad) => void   – kalder bad(tekst) for hver fejl i visningen
+ */
+async function sizeRun(browser, sz, list, check, summary) {
+  const lines = [];
+  let bad = 0;
+  const ctx = await browser.newContext({ viewport: { width: sz.w, height: sz.h }, deviceScaleFactor: 1, hasTouch: true, isMobile: sz.w < 1000 });
+  const page = await ctx.newPage();
+  const bag = { errors: [], locks: [] };
+  watch(page, bag);
+  for (const [side, ph] of list) {
+    const tag = `${side} ${ph.replace(/&/g, ' ')} ${sz.w}x${sz.h}`;
+    const mark = bad;
+    const fl = (msg) => {
+      bad += 1;
+      failures += 1;
+      lines.push(`  ✗ ${tag}: ${msg}`);
+    };
+    try {
+      await page.goto(`${BASE}/${side}.html?demo=${ph}&freeze=1`);
+      await page.waitForSelector('.k-phone-root .ph-scene, .k-phone-root .so-start, .k-phone-root .ph-join');
+      // Banneret ved udfald kommer først efter godt et sekund og glider ind: vent, til det ligger stille
+      if (/status=(offline|retrying)/.test(ph)) await page.waitForSelector('.k-phone-root .ph-banner');
+      await page.waitForTimeout(1100);
+      const m = await page.evaluate(measureScene);
+      if (sz.column) {
+        if (m.rootW > m.vw + 1 || m.rootH > m.vh + 1) fl(`kolonnen er større end vinduet (${Math.round(m.rootW)}x${Math.round(m.rootH)})`);
+      } else if (m.rootW < m.vw - 1 || m.rootH < m.vh - 1) fl(`visningen bruger ikke hele skærmen (${Math.round(m.rootW)}x${Math.round(m.rootH)})`);
+      for (const line of m.lost.slice(0, 3)) fl(line);
+      for (const line of m.overlap.slice(0, 3)) fl(line);
+      for (const line of m.covered.slice(0, 3)) fl(line);
+      if (m.scroll > 1 && !m.canScroll) fl(`scenen er ${m.scroll} px højere end sin plads og kan ikke rulles`);
+      if (process.env.SCROLLS && m.scroll > 1) lines.push(`    rul ${tag}: ${m.scroll} px${m.room ? ` (${m.room})` : ''}`);
+      check(m, ph, fl);
+    } catch (e) {
+      fl(`kunne ikke måles: ${String(e.message || e).split('\n')[0]}`);
+    }
+    if (bad !== mark) await shot(page, `view-${side}-${ph.replace(/\W+/g, '-')}-${sz.w}x${sz.h}`);
+  }
+  if (bag.errors.length) {
+    bad += 1;
+    failures += 1;
+    lines.push(`  ✗ ${sz.w}x${sz.h}: konsolfejl: ${bag.errors.slice(0, 3).join(' | ')}`);
+  }
+  if (!bad) lines.push(`  ✓ ${sz.w}x${sz.h}: ${list.length} visninger ${summary}`);
+  await ctx.close();
+  console.log(lines.join('\n'));
+}
+
+async function sectionE(browser) {
+  console.log('E. Liggende mobil og lave, brede vinduer');
+  const spil = ['join', 'join&err=1', 'lobby', 'ready', 'intro', 'vote', 'voted', 'decided', 'round', 'ask&type=mc', 'ask&type=map', 'locked', 'look',
+    'mine&type=mc', 'scores', 'scores&rank=1', 'wager', 'wager&answered=1', 'awards', 'awards&rank=1', 'podium', 'podium&rank=1',
+    'lobby&removed=1', 'lobby&status=gone', 'lobby&status=offline'];
+  const host = ['lobby&host=1', 'intro&host=1', 'vote&host=1', 'round&host=1', 'ask&type=mc&host=1', 'ask&type=order&host=1', 'ask&type=pairs&host=1',
+    'look&host=1', 'scores&host=1', 'wager&host=1', 'awards&host=1', 'podium&host=1'];
+  const solo = ['start', 'intro', 'vote', 'round', 'ask&type=mc', 'ask&type=map', 'ask&type=letters', 'mine&type=mc', 'scores', 'wager', 'end', 'end&record=0'];
+  // Alle ni svarformer, åbne og låste, med og uden værtens fjernbetjening (de, der ikke allerede står i listerne ovenfor).
+  const forms = [].concat(
+    TYPES.filter((t) => t !== 'mc' && t !== 'map').map((t) => `ask&type=${t}`),
+    TYPES.map((t) => `locked&type=${t}`),
+    TYPES.filter((t) => t !== 'mc' && t !== 'order' && t !== 'pairs').map((t) => `ask&type=${t}&host=1`),
+    TYPES.map((t) => `locked&type=${t}&host=1`),
+  );
+  // noScroll: på den almindelige liggende mobil og i det lave, brede vindue skal alt kunne ses uden at rulle – også hos
+  //           værten (resultatkortet har sin egen rulning).
+  // forms:    alle ni svarformer, åbne og låste.
+  // narrow:   smalt, lavt vindue – tæller som "liggende", men har kun plads til én kolonne, så her må der rulles.
+  const sizes = [
+    { w: 844, h: 390, noScroll: true, forms: true },
+    { w: 740, h: 304, forms: true },
+    { w: 568, h: 320, forms: true },
+    { w: 1280, h: 500, noScroll: true },
+    { w: 400, h: 320, narrow: true },
+    { w: 360, h: 330, narrow: true },
+  ];
+  await inPool(sizes.map((sz) => () => {
+    const list = [].concat(spil.map((x) => ['spil', x]), host.map((x) => ['spil', x]), sz.forms ? forms.map((x) => ['spil', x]) : [], solo.map((x) => ['solo', x]));
+    const check = (m, ph, bad) => {
+      const isHost = ph.includes('host=1');
+      if (sz.noScroll && !ph.startsWith('mine') && m.scroll > 1) bad(`scenen skal rulles ${m.scroll} px, selv om der burde være plads`);
+      if (m.askRem && m.askRem < 17.4) bad(`spørgsmålets ramme er kun ${m.askRem.toFixed(1)} rem høj – for lav til svarformerne`);
+      if (m.room) bad(`skallen har sat is-${m.room}, men den liggende mobil har sit eget layout`);
+      if (!sz.narrow) {
+        // Værtens fjernbetjening deler række med bordkortet (ellers tager den højden fra scenen) …
+        if (isHost && !ph.startsWith('lobby')) {
+          if (!m.host || !m.card) bad('værtens fjernbetjening eller bordkortet mangler');
+          else if (m.host.t >= m.card.b - 1 || m.host.l < m.card.r - 1) bad(`værtens fjernbetjening deler ikke række med bordkortet (bjælke ${Math.round(m.host.l)},${Math.round(m.host.t)} – kort til ${Math.round(m.card.r)},${Math.round(m.card.b)})`);
+        }
+        // … og i lobbyen står længdevalget og Start side om side
+        if (isHost && ph.startsWith('lobby') && m.hostLen && m.hostGo && m.hostGo.l < m.hostLen.r - 1) bad('længdevalget og Start står ikke side om side i værtens lobby');
+        // beskedernes to knapper side om side
+        if (m.notice.length >= 2 && Math.abs(m.notice[0] - m.notice[1]) > 2) bad(`beskedens knapper står ikke side om side (top ${m.notice.join(' og ')})`);
+      }
+      // meget lav skærm: par-vinket på én linje, så brikkerne får højden
+      if (sz.h <= 340 && ph.includes('type=pairs') && m.pairsMore) bad('par-vinket viser sin lange udgave og tager en linje fra brikkerne');
+    };
+    const what = `(mobil, vært og solo${sz.forms ? ', alle svarformer åbne og låste' : ''}) – hele skærmen i brug, intet klippet, ingen overlap${sz.noScroll ? ', ingen rulning' : ''}`;
+    return sizeRun(browser, sz, list, check, what);
+  }), JOBS);
+}
+
+/**
+ * Skallens måling følger indholdet og ikke en bestemt skærm: vokser scenen, efter at den er tegnet, strammer skallen
+ * (.is-low, så .is-tiny), og kan scenen stadig ikke være der, kan den rulles. Ændrer pladsen sig, begynder scenen
+ * forfra i fuld udgave.
+ */
+async function fitFollowsContent(browser) {
+  const tag = 'spil lobby 390x664';
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  const bag = { errors: [], locks: [] };
+  watch(page, bag);
+  const before = failures;
+  const level = () => page.$eval('.k-phone-root .ph', (el) => (el.classList.contains('is-tiny') ? 'tiny' : el.classList.contains('is-low') ? 'low' : ''));
+  const named = (x) => `"${x || 'fuld udgave'}"`;
+  try {
+    await page.goto(`${BASE}/spil.html?demo=lobby&freeze=1`);
+    await page.waitForSelector('.k-phone-root .ph-scene');
+    await page.waitForTimeout(700);
+    const first = await level();
+    if (first !== '') fail(`${tag}: lobbyen kan være der i fuld udgave, men skallen har strammet den (${named(first)})`);
+    // En blok på 70 % af skærmens højde lægges ind i scenen, uden at appen selv tegner om
+    await page.evaluate(() => {
+      const el = document.createElement('div');
+      el.id = 'fit-probe';
+      el.style.cssText = 'flex: 0 0 auto; height: 70vh;';
+      document.querySelector('.k-phone-root .ph-scene').appendChild(el);
+    });
+    await page.waitForTimeout(400);
+    const grown = await level();
+    if (grown !== 'tiny') fail(`${tag}: scenen voksede ud over sin plads, men skallen strammede ikke helt (${named(grown)})`);
+    const missing = await page.evaluate(() => {
+      const main = document.querySelector('.k-phone-root .ph-main');
+      main.scrollTop = main.scrollHeight;
+      return Math.round(document.getElementById('fit-probe').getBoundingClientRect().bottom - main.getBoundingClientRect().bottom);
+    });
+    if (missing > 1) fail(`${tag}: bunden af den voksede scene kan ikke rulles frem (mangler ${missing} px)`);
+    await page.evaluate(() => document.getElementById('fit-probe').remove());
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.waitForTimeout(500);
+    const again = await level();
+    if (again !== '') fail(`${tag}: pladsen ændrede sig, men scenen begyndte ikke forfra i fuld udgave (${named(again)})`);
+  } catch (e) {
+    fail(`${tag}: kunne ikke måles: ${String(e.message || e).split('\n')[0]}`);
+  }
+  if (bag.errors.length) fail(`${tag}: konsolfejl: ${bag.errors.slice(0, 3).join(' | ')}`);
+  if (failures === before) ok('390x664: en scene, der vokser, bliver strammet og kan rulles – og ny plads giver fuld udgave igen');
+  else await shot(page, 'fit-follows-content');
+  await ctx.close();
+}
+
+async function sectionF(browser) {
+  console.log('F. Små telefoner på højkant – også som vært');
+  const spil = ['lobby', 'ready', 'intro', 'vote', 'voted', 'decided', 'round', 'ask&type=mc', 'locked', 'look', 'mine&type=mc', 'scores', 'scores&rank=1',
+    'wager', 'wager&answered=1', 'awards', 'awards&rank=1', 'podium', 'podium&rank=1', 'podium&rank=5', 'lobby&removed=1', 'lobby&status=gone', 'lobby&status=offline'];
+  const host = ['lobby&host=1', 'intro&host=1', 'vote&host=1', 'round&host=1', 'ask&type=mc&host=1', 'look&host=1', 'scores&host=1', 'scores&rank=1&host=1',
+    'wager&host=1', 'awards&host=1', 'podium&host=1', 'podium&rank=1&host=1'];
+  const solo = ['intro', 'vote', 'round', 'ask&type=mc', 'mine&type=mc', 'scores', 'wager', 'end', 'end&record=0'];
+  // fit:   her skal hver scene kunne være der uden at rulle – også hos værten, hvor fjernbetjeningen tager sin del.
+  // level: det trin, skallen skal have valgt for udvalgte visninger. '' er den fulde udgave: gæstens scener må ikke
+  //        strammes uden grund. Podiet hos værten kan ikke være der i fuld udgave – står det ustrammet, er
+  //        målingen ikke i brug.
+  const tight = ['low', 'tiny'];
+  const sizes = [
+    { w: 390, h: 664, fit: true, level: { lobby: [''], scores: [''], podium: [''], 'podium&host=1': tight }, what: 'iPhone 12–16 i Safari' },
+    { w: 375, h: 548, fit: true, level: { lobby: [''], 'podium&host=1': tight }, what: 'iPhone SE i Safari' },
+    { w: 320, h: 480, what: 'helt lille telefon – her må scenen rulle' },
+    { w: 1000, h: 521, column: true, what: 'den laveste kolonne på en bærbar – her må scenen rulle' },
+  ];
+  const named = (x) => `"${x || 'fuld udgave'}"`;
+  await inPool(sizes.map((sz) => () => {
+    const list = [].concat(spil.map((x) => ['spil', x]), host.map((x) => ['spil', x]), solo.map((x) => ['solo', x]));
+    const check = (m, ph, bad) => {
+      if (sz.fit && m.scroll > 1) bad(`scenen skal rulles ${m.scroll} px, selv om den burde kunne være der`);
+      const expected = sz.level && sz.level[ph];
+      if (expected && !expected.includes(m.room)) bad(`skallen har valgt ${named(m.room)}, forventede ${expected.map(named).join(' eller ')}`);
+    };
+    return sizeRun(browser, sz, list, check, `(${sz.what}) – intet klippet, ingen overlap${sz.fit ? ', ingen rulning' : ''}`);
+  }), JOBS);
+  await fitFollowsContent(browser);
+}
+
+const ALL = { A: sectionA, B: sectionB, C: sectionC, D: sectionD, E: sectionE, F: sectionF };
+const unknown = SECTIONS.filter((x) => !ALL[x]);
+if (unknown.length) {
+  console.error(`Ukendt afsnit i SECTIONS: ${unknown.join(', ')} (vælg blandt ${Object.keys(ALL).join(', ')})`);
+  process.exit(2);
+}
+
 const browser = await chromium.launch();
 try {
   console.log(`Lave skærme – mod ${BASE}`);
-  await sectionA(browser);
-  await sectionB(browser);
-  await sectionC(browser);
-  await sectionD(browser);
+  for (const key of Object.keys(ALL)) if (want(key)) await ALL[key](browser);
 } finally {
   await browser.close();
 }
