@@ -146,7 +146,7 @@ function splitRows(cells, W, minOne) {
 
 /**
  * @returns {{ B:number, scatter:Array<{x:number,y:number,r:number}>, slots:Array<{x:number,y:number}>, dashes:Array<{x:number,y:number}>,
- *   s:number, slotsTop:number, barTop:number, zone:{w:number,h:number,cx:number,cy:number} }}
+ *   s:number, slotsTop:number, barTop:number, slotRows:number, zone:{w:number,h:number,cx:number,cy:number} }}
  */
 function computeLayout({ W, H, px, variant, cells, nBricks, rnd, barH = 0, reserve = 0, final = false }) {
   const S = SIZES[variant];
@@ -155,19 +155,50 @@ function computeLayout({ W, H, px, variant, cells, nBricks, rnd, barH = 0, reser
   const maxS = (final ? S.maxFinal || S.maxSlot : S.maxSlot) * px;
   const rows = splitRows(cells, W - 2 * pad, S.minOne * px);
   const maxUnits = Math.max(...rows.map(unitsOf));
-  const s = Math.max(10, Math.min(maxS, (W - 2 * pad) / maxUnits));
-  const rowGap = s * 0.22;
-  const slotsH = rows.length * s + (rows.length - 1) * rowGap;
   const avail = H - reserve;
-  let slotsTop;
-  let barTop;
-  if (final) {
-    slotsTop = Math.max(0, (avail - slotsH) * 0.7);
-    barTop = slotsTop - gap - barH;
-  } else {
-    slotsTop = avail - (S.padBottom ? S.padBottom * px : pad) - slotsH;
-    barTop = slotsTop - gap - barH;
+
+  // Alt, der følger af feltstørrelsen s: felternes højde og placering, bunkens flade og brikkernes størrelse.
+  const measure = (s) => {
+    const rowGap = s * 0.22;
+    const slotsH = rows.length * s + (rows.length - 1) * rowGap;
+    const slotsTop = final ? Math.max(0, (avail - slotsH) * 0.7) : avail - (S.padBottom ? S.padBottom * px : pad) - slotsH;
+    const barTop = slotsTop - gap - barH;
+    // Spredningen: et gitter med tilfældig forskydning og hældning (seedet).
+    const zoneH = Math.max(40, (barH ? barTop : slotsTop) - gap);
+    // TV: hold bunken samlet om midten (højst ca. 64 % af bredden), så øjet kan gribe ordet.
+    const rowW = maxUnits * s;
+    const zoneW = variant === 'tv' ? Math.min(W, Math.max(W * 0.64, rowW * 1.05)) : W;
+    let bestC = 1;
+    let bestCell = 0;
+    for (let c = 1; c <= nBricks; c += 1) {
+      const r = Math.ceil(nBricks / c);
+      const cell = Math.min(zoneW / c, zoneH / r);
+      if (cell > bestCell + 0.5) { bestCell = cell; bestC = c; }
+    }
+    let B = Math.max(12, Math.min(S.maxBrick * px, bestCell * 0.8));
+    // Trang bunke på mobilen (brikker under 48 px): lad dem fylde lidt mere af deres plads – de hælder så tilsvarende mindre.
+    if (variant === 'phone' && B < 48) B = Math.max(B, Math.min(48, bestCell * 0.86));
+    // Største hældning, hvor en drejet brik stadig kan være i sin plads: B·(cos t + sin t) ≤ pladsen
+    const tilt = clamp((Math.asin(Math.min(1, bestCell / (B * Math.SQRT2))) * 180) / Math.PI - 45, 4, 15);
+    return { rowGap, slotsTop, barTop, zoneH, zoneW, bestC, B, tilt };
+  };
+
+  let s = Math.max(10, Math.min(maxS, (W - 2 * pad) / maxUnits));
+  let M = measure(s);
+  // Lav mobilskærm og langt ord: felter i to rækker tager højden, og brikkerne bliver for små at ramme.
+  // Felterne giver plads (dog aldrig under et ordentligt trykmål), til brikkerne er lige så store som dem.
+  if (variant === 'phone' && !final) {
+    const floor = Math.min(s, S.minOne * px);
+    while (M.B < s && s > floor) {
+      s = Math.max(floor, s - 1);
+      M = measure(s);
+    }
   }
+  const { rowGap, slotsTop, barTop, zoneH, zoneW, B, tilt } = M;
+  const spread = Math.cos((tilt * Math.PI) / 180) + Math.sin((tilt * Math.PI) / 180); // en drejet briks udstrækning
+  let { bestC } = M;
+  const zoneX = (W - zoneW) / 2;
+
   const slots = [];
   const dashes = [];
   rows.forEach((row, ri) => {
@@ -182,20 +213,6 @@ function computeLayout({ W, H, px, variant, cells, nBricks, rnd, barH = 0, reser
     });
   });
 
-  // Spredningen: et gitter med tilfældig forskydning og hældning (seedet).
-  const zoneH = Math.max(40, (barH ? barTop : slotsTop) - gap);
-  // TV: hold bunken samlet om midten (højst ca. 64 % af bredden), så øjet kan gribe ordet.
-  const rowW = maxUnits * s;
-  const zoneW = variant === 'tv' ? Math.min(W, Math.max(W * 0.64, rowW * 1.05)) : W;
-  const zoneX = (W - zoneW) / 2;
-  let bestC = 1;
-  let bestCell = 0;
-  for (let c = 1; c <= nBricks; c += 1) {
-    const r = Math.ceil(nBricks / c);
-    const cell = Math.min(zoneW / c, zoneH / r);
-    if (cell > bestCell + 0.5) { bestCell = cell; bestC = c; }
-  }
-  const B = Math.max(12, Math.min(S.maxBrick * px, bestCell * 0.8));
   // Er brikkerne alligevel kappet af maxBrick, så vælg flere rækker: det ligner mere en eksplosion.
   for (let c = bestC; c >= 1; c -= 1) {
     const r = Math.ceil(nBricks / c);
@@ -215,15 +232,15 @@ function computeLayout({ W, H, px, variant, cells, nBricks, rnd, barH = 0, reser
     const off = (cols - inRow) / 2 + (inRow === cols && rowsN > 1 ? (row % 2 ? 0.22 : -0.22) * Math.min(1, (cellW - B) / B) : 0);
     const jx = rnd() * 2 - 1;
     const jy = rnd() * 2 - 1;
-    const rot = (rnd() * 2 - 1) * 15;
-    const slackX = Math.max(0, (cellW - 1.22 * B) / 2) + 0.06 * B;
-    const slackY = Math.max(0, (cellH - 1.22 * B) / 2) + 0.06 * B;
+    const rot = (rnd() * 2 - 1) * tilt;
+    const slackX = Math.max(0, (cellW - spread * B) / 2) + 0.06 * B;
+    const slackY = Math.max(0, (cellH - spread * B) / 2) + 0.06 * B;
     const half = B * 0.62;
     const x = clamp((col + off + 0.5) * cellW + jx * slackX, half, zoneW - half);
     const y = clamp((row + 0.5) * cellH + jy * slackY, half, Math.max(half, zoneH - half));
     scatter.push({ x: x + zoneX, y, r: rot });
   }
-  return { B, s, scatter, slots, dashes, slotsTop, barTop, zone: { w: zoneW, h: zoneH, cx: zoneX + zoneW / 2, cy: zoneH / 2 } };
+  return { B, s, scatter, slots, dashes, slotsTop, barTop, slotRows: rows.length, zone: { w: zoneW, h: zoneH, cx: zoneX + zoneW / 2, cy: zoneH / 2 } };
 }
 
 const rootPx = () => (typeof document !== 'undefined' ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 16);
@@ -340,7 +357,10 @@ function Board({ q, seed, variant, assign, onTap, disabled, final, gold, wrong =
     return bricks.map(() => Math.round(r() * 110));
   }, [bricks.length, seed, q.id]);
 
-  return html`<div ref=${setRef} class=${cx('m-letters-board', `is-${variant}`, final && 'is-final', gold && 'is-gold', wrong > 0 && (wrong % 2 ? 'is-shake-a' : 'is-shake-b'), bob && 'is-bob', disabled && 'is-disabled')}
+  // is-stacked: felterne står i to rækker (langt svar eller smal skærm) – på lave mobilskærme giver spørgsmålet
+  // så plads (m-letters.css). Afhænger kun af fladens bredde, så det kan ikke svinge frem og tilbage.
+  const stacked = variant === 'phone' && !!L && L.slotRows > 1;
+  return html`<div ref=${setRef} class=${cx('m-letters-board', `is-${variant}`, final && 'is-final', gold && 'is-gold', wrong > 0 && (wrong % 2 ? 'is-shake-a' : 'is-shake-b'), bob && 'is-bob', disabled && 'is-disabled', stacked && 'is-stacked')}
       style=${L ? { '--s': L.s + 'px', '--B': L.B + 'px' } : null}>
     ${L ? html`
       ${boom && !reduced ? html`<div class="m-letters-boom" style=${{ left: L.zone.cx + 'px', top: L.zone.cy + 'px', '--bz': Math.min(L.zone.w, L.zone.h * 1.6) + 'px' }} aria-hidden="true">

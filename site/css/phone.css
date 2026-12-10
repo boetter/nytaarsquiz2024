@@ -859,6 +859,8 @@
 /* ---------- Spørgsmål / "Kig op!" / mit resultat --------------------------- */
 .ph-ask { padding: 0; gap: 0; }
 .ph-ask .k-pa { padding-top: 0.7rem; }
+/* Meget lav ramme (værtens mobil på en lille telefon): samme stramme top som i selve spørgsmålskortet */
+.ph-ask .k-pa.is-tiny { padding-top: 0.5rem; }
 .ph-look { align-items: center; justify-content: center; text-align: center; gap: 0.7rem; }
 .ph-look-screen { position: relative; width: 9rem; height: 7rem; margin-bottom: 0.4rem; }
 .ph-look-tv {
@@ -1260,6 +1262,36 @@
   animation: k-rise-in var(--d-med) var(--ease-out) both;
 }
 .ph-fatal { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; padding: 2rem; text-align: center; color: var(--snow); font-family: var(--font-text); font-size: 1.1rem; }
+
+/* ---------- Bred skærm (tablet eller bærbar) -------------------------------- */
+/* Mobilens visning står som en smal, indrammet kolonne midt på himlen – ligesom solo –
+   i stedet for at blive strakt ud i hele vinduets bredde. Skriften følger vinduets højde. */
+@media (min-width: 40rem) and (min-height: 521px) {
+  html.is-phone:not(.is-solo) { font-size: clamp(15px, 2.1vh, 19px); }
+  html.is-phone:not(.is-solo) .k-phone-root {
+    width: min(36rem, calc(100vw - 2.4rem));
+    height: calc(100vh - 2.4rem);
+    height: calc(100dvh - 2.4rem);
+    margin: 1.2rem auto;
+    border: 0.14rem solid var(--ink-4);
+    border-radius: var(--r-xl);
+    background: radial-gradient(ellipse 120% 70% at 50% 0%, var(--ink-2) 0%, var(--ink-1) 70%);
+    box-shadow: 0 0 0 0.5rem var(--ink-0), 0 1.2rem 0 var(--shadow-ink);
+  }
+  html.is-phone:not(.is-solo) .ph-toast { position: absolute; }
+  /* Tastaturet er oppe på en tablet: formularen følger det synlige område, men bliver i kolonnens bredde.
+     Den får sin egen bund og sidekanter, så den dækker rammens top bagved – ellers går rammens kant gennem titlen. */
+  html.is-phone:not(.is-solo) .ph-join.is-kb {
+    left: 50%;
+    right: auto;
+    width: min(36rem, calc(100vw - 2.4rem));
+    transform: translateX(-50%);
+    border: 0 solid var(--ink-4);
+    border-width: 0 0.14rem;
+    background: radial-gradient(ellipse 120% 70% at 50% 0%, var(--ink-2) 0%, var(--ink-1) 70%);
+    box-shadow: 0 0 0 0.5rem var(--ink-0);
+  }
+}
 
 /* ---------- Lave skærme (fx 360 × 640 med browserbjælker) ------------------ */
 @media (max-height: 700px) {

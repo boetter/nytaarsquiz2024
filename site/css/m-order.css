@@ -249,7 +249,9 @@
 }
 .m-order-in.is-tight .m-order-skin { box-shadow: inset 0 -0.2rem 0 var(--shadow-ink); }
 .m-order-in.is-tight .m-order-ring { padding-top: 0.4rem; padding-bottom: 0.26rem; border-radius: 0.85rem; }
-.m-order-in.is-tight .m-order-text { line-height: 1.03; max-height: 100%; }
+/* overflow synlig: kan to linjer ikke være der selv i mindste skrift (fem ringe på en 320 px bred telefon),
+   må teksten hellere gå et par pixel ud over glasuren end blive skåret over */
+.m-order-in.is-tight .m-order-text { line-height: 1.03; max-height: 100%; overflow: visible; }
 .m-order-in.is-tight .m-order-btns { margin-top: -0.22rem; margin-bottom: -0.1rem; }
 
 /* ---------- Mobil: Mine ------------------------------------------------- */

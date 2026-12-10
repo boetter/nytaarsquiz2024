@@ -5,6 +5,10 @@
    ========================================================================== */
 
 .m-letters-in, .m-letters-tv { position: relative; width: 100%; height: 100%; }
+/* Felterne står i to rækker (.is-stacked: langt svar eller smal skærm) på en lav mobilskærm: spørgsmålet
+   nøjes med mindre plads – ellers bliver brikkerne for små at ramme. (Uden :has() i browseren: som før.) */
+.k-pa.is-short:has(.m-letters-board.is-stacked) .k-pa-q { max-height: 5.6rem; }
+.k-pa.is-tiny:has(.m-letters-board.is-stacked) .k-pa-q { max-height: 5.2rem; }
 .m-letters-board {
   position: absolute;
   inset: 0;

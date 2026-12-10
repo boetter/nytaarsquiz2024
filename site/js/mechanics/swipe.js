@@ -102,10 +102,14 @@ function Input({ q, value, onChange, onSubmit, locked, ctx }) {
   // Tastatur (computer/solo): ← = skrøne, → = sandt. Ingen fortryd: ét kort ad gangen, som med fingeren.
   const decideRef = useRef(decide);
   decideRef.current = decide;
+  const liveRef = useRef(false);
+  liveRef.current = !locked && !done;
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      // Er bunken låst eller tom, er piletasterne ikke vores – lad dem være
+      if (!liveRef.current) return;
       const t = e.target;
       if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], [role="slider"]')) return;
       e.preventDefault();
