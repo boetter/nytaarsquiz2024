@@ -166,6 +166,12 @@
 .k-pa.is-short.k-pa--pairs .k-pa-q { max-height: 4.7rem; }
 .k-pa.is-short .m-pairs-in { gap: 0.3rem; padding-bottom: 0; }
 .k-pa.is-short .m-pairs-in .m-pairs-tile { padding-top: 0.1rem; padding-bottom: 0.1rem; }
+/* Meget lav liggende skærm (dér sætter skallen ikke is-short): også her står vinket på én linje,
+   så brikkerne har højde til to linjer tekst. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .m-pairs-hint { min-height: 1.2em; }
+  .m-pairs-hint-more { display: none; }
+}
 
 /* ---------- Mobil: Mine ------------------------------------------------- */
 .m-pairs-mine { display: flex; flex-direction: column; gap: 0.35rem; }

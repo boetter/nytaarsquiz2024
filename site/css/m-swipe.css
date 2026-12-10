@@ -133,6 +133,12 @@
 .m-swipe-empty-head { margin-top: -0.3rem; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fog); }
 .m-swipe-empty-key { max-width: 100%; padding: 0 0.8rem; text-align: center; font-weight: 700; font-size: 0.85rem; line-height: 1.25; color: var(--mist); }
 .m-swipe-empty-key b { font-weight: 800; color: var(--snow); }
+/* Liggende mobil: den tomme bunke er lav, så oversigten over svarene står tættere. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .m-swipe-empty { gap: 0.4rem; }
+  .m-swipe-empty-title { font-size: 1.25rem; }
+  .m-swipe-empty-head { display: none; }
+}
 .m-swipe-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; padding: 0 0.6rem; }
 .m-swipe-chip {
   display: inline-flex; align-items: center; gap: 0.35rem;

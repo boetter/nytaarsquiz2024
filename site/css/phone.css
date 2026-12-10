@@ -974,7 +974,10 @@
 .ph-gap { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-style: italic; font-weight: 700; font-size: 1.2rem; text-align: center; color: var(--snow); text-wrap: balance; }
 .ph-strips { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.4rem; }
 .ph-scores:not(.is-solo) { justify-content: center; }
+/* Tidslinjen ligger frit øverst i scenen. Scenen holder selv pladsen under den fri, så overskriften aldrig kan
+   glide ind under den, når pladsen er knap – og så skallens måling af scenens højde tæller den med. */
 .ph-scores:not(.is-solo) > .k-timebar { position: absolute; top: 0.9rem; left: 1.1rem; right: 1.1rem; width: auto; box-sizing: border-box; }
+.ph .ph-main > .ph-scores:not(.is-solo) { padding-top: 2.3rem; }
 .ph-scores > .ph-kicker { text-align: center; }
 .ph-strip {
   display: flex;
@@ -1184,6 +1187,9 @@
 /* ---------- Podie / slut ---------------------------------------------------- */
 .ph-podium { align-items: center; text-align: center; gap: 0.6rem; }
 .ph-final { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+/* Medalje, placering og point står under hinanden – de to rammer træder først i kraft, når pladsen er knap
+   (.ph.is-low nedenfor), hvor medaljen flytter ind ved siden af overskriften. */
+.ph-final-head, .ph-final-txt { display: contents; }
 .ph-final-medal { margin-top: 0.7rem; font-size: 3.4rem; line-height: 1.15; animation: k-pop-in var(--d-slow) var(--ease-spring) both; }
 .ph-final-place {
   font-family: var(--font-display);
@@ -1318,12 +1324,117 @@
   .ph-rule { padding-top: 0.6rem; padding-bottom: 0.6rem; }
 }
 
-/* Liggende mobil: podiet i to kolonner (overskrift til venstre, podie og knapper til højre). Scenen kan rulle som sikkerhedsnet. */
+/* ---------- Lav plads til scenen ---------------------------------------- */
+/* Skallen måler, om scenen kan være på sin plads (.ph-main), og strammer ét trin ad gangen, til den kan:
+   .is-low og derefter .is-tiny på .ph. Det sker på en lille telefon med browserens bjælker fremme – og hos værten,
+   hvor fjernbetjeningen tager sin del. Målingen følger indholdet (lange navne, flere linjer), ikke en bestemt skærm.
+   Sikkerhedsnet først: en stram scene bliver aldrig klemt sammen, så tekst, avatarer og knapper ligger oven i
+   hinanden – er den stadig højere end pladsen, ruller den. Spørgsmålet og resultatkortet har deres egen ramme,
+   der selv strammer. */
+.ph.is-low:not(.ph--ask):not(.is-mine) > .ph-main { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ph.is-low:not(.ph--ask):not(.is-mine) > .ph-main::-webkit-scrollbar { display: none; }
+.ph.is-low > .ph-main > .ph-scene:not(.ph-ask):not(.ph-mine) { flex-shrink: 0; }
+/* Samme stramning af scenerne som på en lav skærm (max-height: 700px ovenfor) – også når skærmen er høj, men
+   pladsen er taget af værtens fjernbetjening. :where() holder reglerne lige så svage som dér, så resten af
+   arket vinder over dem på samme måde. Bordkortet og reaktionerne røres ikke: de bestemmer selv pladsen. */
+:where(.ph.is-low) .ph-scene:not(.ph-ask):not(.ph-mine) { padding: 0.7rem 1rem 0.8rem; gap: 0.6rem; }
+:where(.ph.is-low) .ph-hero { font-size: 2rem; }
+:where(.ph.is-low) .ph-title { font-size: 1.7rem; }
+:where(.ph.is-low) .ph-vcard { min-height: 4rem; }
+:where(.ph.is-low) .ph-vcard-emoji { width: 3rem; height: 3rem; font-size: 1.7rem; }
+:where(.ph.is-low) .ph-round-emoji { width: 4.4rem; height: 4.4rem; font-size: 2.4rem; }
+:where(.ph.is-low) .ph-round-name { font-size: 2.1rem; }
+:where(.ph.is-low) .ph-joker-card { width: 3.9rem; height: 5.2rem; }
+:where(.ph.is-low) .ph-joker-face { font-size: 2.2rem; }
+:where(.ph.is-low) .ph-look-title { font-size: 3.8rem; }
+:where(.ph.is-low) .ph-myplace-no { font-size: 3.8rem; }
+:where(.ph.is-low) .ph-wager-num { font-size: 3.8rem; }
+:where(.ph.is-low) .ph-wager-title { font-size: 2.2rem; }
+:where(.ph.is-low) .ph-diploma { padding-top: 3.3rem; margin-top: 1.8rem; }
+:where(.ph.is-low) .ph-diploma-title { font-size: 1.65rem; }
+:where(.ph.is-low) .ph-final-medal { margin-top: 0.6rem; font-size: 2.8rem; }
+:where(.ph.is-low) .ph-rule { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+/* Afstemningen: kortene må stadig give sig (ned til deres mindstehøjde), når pladsen er knap */
+.ph.is-low .ph-vcard { flex: 1 1 4rem; max-height: 6.2rem; }
+/* Podiet: medaljen flytter ind ved siden af overskriften, så den ikke koster en linje */
+.ph.is-low .ph-final { margin-top: 0.3rem; }
+.ph.is-low .ph-final-head { display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.ph.is-low .ph-final-txt { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; }
+.ph.is-low .ph-final-medal { margin-top: 0; font-size: 2.7rem; line-height: 1; }
+/* … og på en helt smal telefon står de to knapper stadig side om side */
+@media (max-width: 350px) {
+  .ph.is-low .ph-podium-actions { flex-wrap: nowrap; gap: 0.4rem; }
+  .ph.is-low .ph-podium-actions .k-btn { padding: 0 0.85em; font-size: 0.92rem; white-space: nowrap; }
+}
+/* Midnatsfinalen: tallet lidt mindre, og linjen om loftet udgår (det står allerede under skyderen) */
+.ph.is-low .ph-wager-num { font-size: 3.1rem; }
+.ph.is-low .ph-wager-ctl { gap: 0.55rem; }
+.ph.is-low .ph-wager .ph-foot-line { display: none; }
+/* Lobbyen: lidt mindre raket, og ventelinjen udgår ("Vi venter på værten" står allerede under velkomsten) */
+.ph.is-low .ph-rocket, .ph.is-low .ph-rocket-fly { width: 4.1rem; height: 7.4rem; }
+.ph.is-low .ph-rocket-fly { margin-left: -2.05rem; }
+.ph.is-low .ph-lobby-wait { display: none; }
+
+/* Meget lav plads (iPhone SE som vært, eller en helt lille telefon): alt det, der kan undværes, udgår */
+.ph.is-tiny .ph-scene:not(.ph-ask):not(.ph-mine) { gap: 0.45rem; padding-top: 0.5rem; padding-bottom: 0.55rem; }
+.ph.is-tiny .ph-main > .ph-scores:not(.is-solo) { padding-top: 1.9rem; }
+.ph.is-tiny .ph-scores:not(.is-solo) > .k-timebar { top: 0.5rem; }
+/* "Vært"-mærkatet stikker op over fjernbetjeningen og ville ligge oven på scenens nederste linje, når scenen går
+   helt til kanten eller ruller. Den stiplede ramme viser stadig, hvad der er værtens. */
+.ph.is-tiny.is-host > .ph-host > .ph-host-label { display: none; }
+.ph.is-tiny .ph-hero { font-size: 1.7rem; }
+.ph.is-tiny .ph-lobby { gap: 0.4rem; }
+.ph.is-tiny .ph-lobby .ph-sub { display: none; }
+.ph.is-tiny .ph-rocket, .ph.is-tiny .ph-rocket-fly { width: 3.4rem; height: 6.2rem; }
+.ph.is-tiny .ph-rocket-fly { margin-left: -1.7rem; }
+.ph.is-tiny .ph-toy { min-height: 0; }
+.ph.is-tiny .ph-toy-pad { width: 6.5rem; height: 1rem; }
+.ph.is-tiny .ph-toy-hint { min-height: 0; margin-top: 0.4rem; font-size: 0.85rem; line-height: 1.2; }
+.ph.is-tiny .ph-cheer { min-height: 2.9rem; }
+.ph.is-tiny .ph-vcard { min-height: 3.4rem; padding-top: 0.35rem; padding-bottom: 0.35rem; }
+.ph.is-tiny .ph-vcard-emoji { width: 2.6rem; height: 2.6rem; font-size: 1.5rem; }
+.ph.is-tiny .ph-vote-list { gap: 0.45rem; }
+.ph.is-tiny .ph-myplace { padding: 0.35rem 0.9rem 0.45rem; }
+.ph.is-tiny .ph-myplace-no { font-size: 3rem; }
+.ph.is-tiny .ph-myplace-text b { font-size: 1.35rem; }
+.ph.is-tiny .ph-gap { font-size: 1.05rem; }
+.ph.is-tiny .ph-strips { gap: 0.35rem; margin-top: 0.15rem; }
+.ph.is-tiny .ph-strip { min-height: 2.5rem; padding-top: 0.15rem; padding-bottom: 0.15rem; }
+.ph.is-tiny .ph-wager-title { font-size: 1.8rem; }
+.ph.is-tiny .ph-wager-num { font-size: 2.9rem; }
+.ph.is-tiny .ph-wager-ctl { gap: 0.45rem; }
+.ph.is-tiny .ph-final { margin-top: 0; }
+.ph.is-tiny .ph-final-place { font-size: 2.3rem; }
+.ph.is-tiny .ph-podium.is-champ .ph-final-place { font-size: 2.6rem; }
+.ph.is-tiny .ph-mini-block { padding-top: 0.2rem; }
+.ph.is-tiny .ph-mini-block b { font-size: 1.3rem; }
+.ph.is-tiny .ph-mini-col.is-1 .ph-mini-block { height: 4.2rem; }
+.ph.is-tiny .ph-mini-col.is-2 .ph-mini-block { height: 3.5rem; }
+.ph.is-tiny .ph-mini-col.is-3 .ph-mini-block { height: 2.9rem; }
+.ph.is-tiny .ph-podium .ph-foot-line { margin-top: 0; }
+.ph.is-tiny .ph-podium-actions { flex-wrap: nowrap; gap: 0.4rem; }
+.ph.is-tiny .ph-podium-actions .k-btn { padding: 0 0.85em; font-size: 0.92rem; white-space: nowrap; }
+
+/* ---------- Liggende mobil (eller et lavt, bredt vindue) --------------------- */
+/* Først det, der gælder enhver lav skærm, der er bredere end høj – også en smal en (en stående telefon med
+   tastaturet fremme eller delt skærm): scenen kan rulle, og podiet står i to kolonner. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* Sikkerhedsnet: er en scene højere end den lave skærm (fx 740 × 300 med browserens bjælker fremme),
+     ruller den i stedet for at blive klemt sammen, så tekst og knapper ligger oven i hinanden eller uden for skærmen.
+     Spørgsmålet (.ph-ask) passer sig selv ind, og resultatkortet og podiet har deres egen rulning. */
+  .ph-main { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .ph-main::-webkit-scrollbar { display: none; }
+  .ph-main > .ph-scene:not(.ph-ask):not(.ph-mine):not(.ph-podium) { flex-shrink: 0; }
+  /* Spørgsmålet bliver aldrig lavere, end svarformerne kan betjenes i – så ruller det hellere et par pixel. */
+  .ph-main > .ph-ask { min-height: 17.5rem; }
+  /* "Vært"-mærkatet stikker op over fjernbetjeningen og ville ligge oven på scenens nederste linje, når scenen
+     ruller. Lobbyen, hvor værten møder bjælken første gang, beholder det. */
+  .ph.is-host:not(.ph--lobby) > .ph-host > .ph-host-label { display: none; }
   .ph-podium {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    /* Podiets række må ikke blive lavere end podiet selv – er skærmen for lav, ruller scenen i stedet for at lægge knapperne oven på det. */
+    grid-template-rows: auto minmax(min-content, 1fr) auto auto;
     column-gap: 1.2rem;
     row-gap: 0.4rem;
     align-items: center;
@@ -1333,13 +1444,211 @@
   }
   .ph-podium > .ph-kicker { grid-column: 1; grid-row: 1; align-self: end; }
   .ph-podium > .ph-final, .ph-podium > .ph-title { grid-column: 1; grid-row: 2 / span 3; align-self: start; }
-  .ph-podium > .ph-mini { grid-column: 2; grid-row: 1 / span 2; width: 100%; min-height: 9rem; align-self: stretch; }
+  .ph-podium > .ph-mini { grid-column: 2; grid-row: 1 / span 2; width: 100%; min-height: 0; align-self: end; }
+  .ph-mini-col.is-1 .ph-mini-block { height: 4.5rem; }
+  .ph-mini-col.is-2 .ph-mini-block { height: 3.8rem; }
+  .ph-mini-col.is-3 .ph-mini-block { height: 3.2rem; }
+  .ph-podium-actions { gap: 0.45rem; }
   .ph-podium > .ph-podium-actions { grid-column: 2; grid-row: 3; }
   .ph-podium > .ph-foot-line { grid-column: 2; grid-row: 4; }
   .ph-final-medal { display: none; }
   .ph-final-place { font-size: 2.2rem; }
   .ph-podium.is-champ .ph-final-place { font-size: 2.6rem; }
   .ph-card { margin-top: 0.3rem; }
+}
+
+/* Den egentlige liggende mobil (mindst 480 px bred): hver scene står i to kolonner, så den kan være der i den
+   lave højde. På en smallere skærm beholder scenerne den stående opsætning og ruller, hvis de er for høje. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 30rem) {
+  /* Podiets knapper på én linje. */
+  .ph-podium-actions { flex-wrap: nowrap; }
+  .ph-podium-actions .k-btn { padding: 0 1em; font-size: 0.95rem; white-space: nowrap; }
+
+  /* Lobby: velkomst, skål og deltagere til venstre – raketten til højre. */
+  .ph-lobby {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-rows: auto auto auto;
+    column-gap: 1.2rem;
+    row-gap: 0.6rem;
+    align-content: center;
+    align-items: center;
+  }
+  .ph-lobby > .ph-lobby-head { grid-column: 1; grid-row: 1; }
+  .ph-lobby > .ph-lobby-cheer { grid-column: 1; grid-row: 2; }
+  .ph-lobby > .ph-lobby-foot { grid-column: 1; grid-row: 3; }
+  .ph-lobby > .ph-toy { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+
+  /* Intro: de tre regler side om side; overskrift og regler samlet midt på skærmen. */
+  .ph-intro > .ph-title { margin-top: auto; text-align: center; }
+  .ph-intro > .ph-kicker-line { margin-bottom: auto; }
+  .ph-rules { flex-direction: row; align-items: stretch; }
+  .ph-rule {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    align-items: center;
+    column-gap: 0.55rem;
+    row-gap: 0.35rem;
+    padding: 0.6rem 0.75rem 0.7rem;
+  }
+  .ph-rule-text { grid-column: 1 / -1; }
+
+  /* Afstemning: de tre kategorier som kort side om side. */
+  .ph-vote:not(.is-result) > .ph-vote-head { margin-top: auto; }
+  .ph-vote:not(.is-result) > .ph-foot-line { margin-bottom: auto; }
+  .ph-vote-list { flex: 0 0 auto; flex-direction: row; align-items: stretch; }
+  .ph-vcard {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.7rem 0.6rem 0.8rem;
+    text-align: center;
+  }
+  .ph-vcard-text { flex: 0 0 auto; align-items: center; }
+  .ph-vcard-check { top: -0.5rem; right: -0.3rem; }
+  /* … og vinderen med tegnet til venstre for navnet. */
+  .ph-vote-win {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: 1.1rem;
+    row-gap: 0.25rem;
+    width: auto;
+    max-width: 100%;
+    padding: 0.8rem 1.5rem 0.9rem 1.1rem;
+    text-align: left;
+  }
+  .ph-vote-win-emoji { grid-column: 1; grid-row: 1 / span 3; font-size: 3.6rem; }
+  .ph-vote-win-name, .ph-vote-win-tag, .ph-vote-win .ph-vote-stamp { grid-column: 2; }
+  .ph-vote-win .ph-vote-stamp { margin-top: 0.2rem; }
+
+  /* Rundeintro: kategorien til venstre, jokeren til højre. */
+  .ph-round {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto minmax(0, 1fr);
+    column-gap: 1.2rem;
+    row-gap: 0.35rem;
+    align-items: center;
+  }
+  .ph-round > .k-timebar { grid-column: 1 / -1; grid-row: 1; }
+  .ph-round > .ph-round-head { grid-column: 1; grid-row: 3 / span 2; }
+  .ph-round > .ph-joker { grid-column: 2; grid-row: 3; }
+  .ph-round > .ph-foot-line { grid-column: 2; grid-row: 4; }
+
+  /* Stillingen: min plads til venstre, toppen af listen til højre. */
+  .ph-scores:not(.is-solo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+    column-gap: 1.3rem;
+    row-gap: 0.4rem;
+    align-items: center;
+  }
+  .ph .ph-main > .ph-scores:not(.is-solo) { padding-top: 0.7rem; }
+  .ph-scores:not(.is-solo) > .k-timebar { position: relative; top: auto; left: auto; right: auto; grid-column: 1 / -1; grid-row: 1; }
+  .ph-scores:not(.is-solo) > .ph-kicker { grid-column: 1; grid-row: 3; align-self: end; }
+  .ph-scores:not(.is-solo) > .ph-myplace { grid-column: 1; grid-row: 4; }
+  .ph-scores:not(.is-solo) > .ph-gap { grid-column: 1; grid-row: 5; align-self: start; }
+  .ph-scores:not(.is-solo) > .ph-strips { grid-column: 2; grid-row: 3 / span 3; margin-top: 0; }
+  .ph-strip { min-height: 2.7rem; }
+  /* Solo: rundens tre tal på én række. */
+  .ph-scores.is-solo .ph-sum { flex-wrap: nowrap; margin: 0.4rem 0; }
+  .ph-scores.is-solo .ph-sum-cell { flex: 1 1 0; padding: 0.6rem 0.5rem 0.7rem; }
+  .ph-scores.is-solo .ph-sum-cell.is-total { flex: 1.3 1 0; }
+  .ph-scores.is-solo .ph-sum-cell.is-total b { font-size: 2.6rem; }
+
+  /* Finalens indsats: beløbet til venstre, skyder og lås til højre. */
+  .ph-wager {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+    column-gap: 1.4rem;
+    row-gap: 0.3rem;
+    align-items: center;
+  }
+  .ph-wager > .k-timebar { grid-column: 1 / -1; grid-row: 1; }
+  .ph-wager > .ph-wager-head { grid-column: 1; grid-row: 3; }
+  .ph-wager > .ph-wager-amount { grid-column: 1; grid-row: 4 / span 2; }
+  .ph-wager > .ph-wager-ctl,
+  .ph-wager > .ph-wager-done { grid-column: 2; grid-row: 3 / span 2; }
+  .ph-wager > .ph-foot-line { grid-column: 2; grid-row: 5; }
+  .ph-wager-ctl { gap: 0.55rem; }
+
+  /* «Kig op!»: skærmen med øjnene til venstre, opråbet til højre. */
+  .ph-look {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    justify-content: center;
+    align-content: center;
+    align-items: center;
+    column-gap: 1.8rem;
+    row-gap: 0.2rem;
+    text-align: left;
+  }
+  .ph-look > .ph-look-screen { grid-column: 1; grid-row: 1 / span 2; margin-bottom: 0; }
+  .ph-look > .ph-look-title { grid-column: 2; grid-row: 1; align-self: end; margin-bottom: 0; font-size: 3.4rem; }
+  .ph-look > .ph-sub { grid-column: 2; grid-row: 2; align-self: start; }
+  .ph-look > .ph-look-arrow { display: none; }
+
+  /* Priser: rosetten sidder på diplomets venstre kant, så kortet bliver lavt og bredt. */
+  .ph-diploma { align-items: flex-start; margin-top: 0; padding: 0.9rem 1.2rem 0.9rem 6.2rem; text-align: left; }
+  .ph-rosette { top: 50%; left: 0.9rem; margin: -2.4rem 0 0; }
+
+  /* Kom ind: rumkode og navn til venstre – alle avatarerne til højre, så de kan ses uden at rulle.
+     De tomme rækker øverst og nederst holder felterne midt på skærmen, men giver sig, hvis der ikke er plads. */
+  .ph-join-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    column-gap: 1.2rem;
+    row-gap: 0.5rem;
+  }
+  /* I et lavt, bredt vindue bliver formularen ikke strakt ud over hele bredden. */
+  .ph-join > .ph-join-body, .ph-join > .ph-join-foot { width: 100%; max-width: 56rem; margin-left: auto; margin-right: auto; }
+  .ph-join-body > .ph-field { grid-column: 1; }
+  .ph-join-body > .ph-field:nth-child(1) { grid-row: 2; align-self: end; }
+  .ph-join-body > .ph-field:nth-child(2) { grid-row: 3; align-self: start; }
+  .ph-join-body > .ph-field--grow { grid-column: 2; grid-row: 2 / span 2; align-self: center; }
+  .ph-avatars { grid-template-rows: repeat(4, 2.6rem); }
+  /* Tastaturet er oppe: felterne står øverst, lige under hinanden. */
+  .ph-join.is-kb .ph-join-body > .ph-field:nth-child(1) { align-self: start; }
+  .ph-join.is-kb .ph-join-body > .ph-field--grow { align-self: start; }
+
+  /* Beskeder: de to knapper side om side. */
+  .ph-notice { gap: 0.55rem; }
+  .ph-notice-actions { flex-direction: row; align-items: center; max-width: 32rem; margin-top: 0.3rem; }
+  .ph-notice-actions > .k-btn { flex: 1 1 0; min-width: 0; }
+
+  /* Værtens lobby-bjælke: længdevalget og Start side om side, så velkomsten ovenover får højden. */
+  .ph--lobby > .ph-host { flex-direction: row; align-items: stretch; }
+  .ph--lobby > .ph-host > .ph-host-len { flex: 1.5 1 0; min-width: 0; }
+  .ph--lobby > .ph-host > .k-btn { flex: 1 1 0; width: auto; min-width: 0; }
+
+}
+
+/* Værten på en liggende mobil: fjernbetjeningen deler række med bordkortet i stedet for at tage en hel række
+   selv – så får spørgsmålet højden (på 740 × 300 med browserens bjælker fremme var der ellers under 200 px
+   tilbage). Lobbyens bjælke (længdevalg og Start) bliver nederst. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 30rem) {
+  .ph.is-host:not(.ph--lobby) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .ph.is-host:not(.ph--lobby) > .ph-banner { grid-column: 1 / -1; grid-row: 1; }
+  .ph.is-host:not(.ph--lobby) > .ph-card { grid-column: 1; grid-row: 2; align-self: center; margin-right: 0.5rem; }
+  .ph.is-host:not(.ph--lobby) > .ph-host { grid-column: 2; grid-row: 2; align-self: center; margin: 0.35rem 0.7rem 0 0; padding: 0; background: none; border: 0; }
+  .ph.is-host:not(.ph--lobby) > .ph-main { grid-column: 1 / -1; grid-row: 3; }
+  .ph.is-host:not(.ph--lobby) > .ph-react { grid-column: 1 / -1; grid-row: 4; }
 }
 
 @media (prefers-reduced-motion: reduce) {

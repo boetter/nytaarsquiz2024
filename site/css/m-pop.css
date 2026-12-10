@@ -231,6 +231,11 @@
 .m-pop-in.is-tight.is-out .m-pop-scene, .m-pop-in.is-tight.is-out .m-pop-poptitle { opacity: 0; visibility: hidden; transition: opacity var(--d-med), visibility 0s var(--d-med); }
 .m-pop-in.is-tight .m-pop-strips { top: 0; gap: 0.45rem; }
 .m-pop-in.is-tight .m-pop-strip { min-height: 56px; }
+/* Liggende mobil: er svaret låst, skal strimlerne ikke længere være trykmål – de giver plads til beskeden
+   nedenunder i stedet for at blive dækket af den. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .m-pop-in.is-locked .m-pop-strip { min-height: 0; }
+}
 
 /* ---------- Strimlen (fælles) ---------------------------------------------- */
 .m-pop-strip {

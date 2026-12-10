@@ -43,9 +43,13 @@ export function PodiumScreen({ state, me, mePub, demo }) {
     <p class="ph-kicker">Godt nytår!</p>
     ${rank
       ? html`<div class="ph-final">
-          ${MEDAL[rank] ? html`<span class="ph-final-medal" aria-hidden="true">${MEDAL[rank]}</span>` : null}
-          <h1 class="ph-final-place">${rank === 1 ? 'Du vandt!' : html`Du blev nr. ${rank}`}</h1>
-          <p class="ph-final-score"><b>${num(mePub.score)}</b> point · ${rank === 1 ? `af ${plural(n, 'spiller', 'spillere')}` : `af ${num(n)}`}</p>
+          <div class="ph-final-head">
+            ${MEDAL[rank] ? html`<span class="ph-final-medal" aria-hidden="true">${MEDAL[rank]}</span>` : null}
+            <div class="ph-final-txt">
+              <h1 class="ph-final-place">${rank === 1 ? 'Du vandt!' : html`Du blev nr. ${rank}`}</h1>
+              <p class="ph-final-score"><b>${num(mePub.score)}</b> point · ${rank === 1 ? `af ${plural(n, 'spiller', 'spillere')}` : `af ${num(n)}`}</p>
+            </div>
+          </div>
           <p class="ph-final-line">${line(PODIUM_LINES[key], state.seed + ':pod' + me.pid)}</p>
         </div>`
       : html`<h1 class="ph-title">Tak for i aften!</h1>`}

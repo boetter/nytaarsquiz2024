@@ -64,14 +64,22 @@ const FAR_LINES = ['men flot land!', 'god tur hjem!', 'det er også Danmark.', '
 // ---------------------------------------------------------------------------
 // Fælles: kortets størrelse (fyld beholderen med fast højde/bredde-forhold)
 // ---------------------------------------------------------------------------
-/** Den synlige ramme om mobilens visning: kolonnen (.k-phone-root klipper sit indhold) – ellers hele vinduet. */
+/** Rodens polstring er telefonens sikre zone (hak, runde hjørner, hjemmestreg): dér regner kortet ikke med plads. */
+function rootPad(root) {
+  const cs = getComputedStyle(root);
+  const px = (v) => parseFloat(v) || 0;
+  return { l: px(cs.paddingLeft), t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom) };
+}
+
+/** Den synlige ramme om mobilens visning: kolonnens indre (.k-phone-root klipper sit indhold) – ellers hele vinduet. */
 function frameOf(el) {
   const root = el && el.closest ? el.closest('.k-phone-root') : null;
   if (!root) return { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
   const r = root.getBoundingClientRect();
+  const pad = rootPad(root);
   const left = r.left + root.clientLeft;
   const top = r.top + root.clientTop;
-  return { left, top, right: left + root.clientWidth, bottom: top + root.clientHeight };
+  return { left: left + pad.l, top: top + pad.t, right: left + root.clientWidth - pad.r, bottom: top + root.clientHeight - pad.b };
 }
 
 /**
@@ -87,7 +95,10 @@ function sideRoom(el) {
     n = n.offsetParent;
     if (n && n !== root) x += n.clientLeft;
   }
-  if (root && n === root) return Math.max(0, Math.min(x, root.clientWidth - x - el.offsetWidth));
+  if (root && n === root) {
+    const pad = rootPad(root);
+    return Math.max(0, Math.min(x - pad.l, root.clientWidth - pad.r - x - el.offsetWidth));
+  }
   const r = el.getBoundingClientRect();
   return Math.max(0, Math.min(r.left, window.innerWidth - r.right));
 }

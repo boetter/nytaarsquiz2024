@@ -14,7 +14,7 @@
 // leverer state og handlinger. Solo genbruger hele laget med local.solo = true.
 // ============================================================================
 
-import { html, useState, useEffect, useMemo } from '../vendor/preact-htm.js';
+import { html, useState, useEffect, useLayoutEffect, useMemo, useRef } from '../vendor/preact-htm.js';
 import { makeCtx } from '../ui/shells.js';
 import { catStyle, Button } from '../ui/kit.js';
 import { cx, buzz } from '../lib/util.js';
@@ -43,6 +43,88 @@ function safeBuzz(p) {
   buzz(p);
 }
 const FUN = { reveal: 1, scores: 1, awards: 1, podium: 1 };
+
+// Kan scenen være på sin plads? På en lille telefon med browserens bjælker fremme – og hos værten, hvor
+// fjernbetjeningen tager sin del – er svaret ikke altid ja. Skallen måler derfor scenens naturlige højde mod
+// pladsen (.ph-main) og strammer ét trin ad gangen (CSS: .ph.is-low, så .ph.is-tiny), til scenen kan være der.
+// Er der stadig ikke plads, ruller scenen i stedet for at blive klemt sammen. Målingen følger indholdet (lange
+// navne, flere spillere, to linjer i stedet for én), ikke en fast skærmstørrelse.
+const LANDSCAPE = '(orientation: landscape) and (max-height: 520px)';
+
+/**
+ * Scenens stramning: '' | 'low' | 'tiny'. <main> skiftes ud med scenen, så hver scene begynder i fuld udgave.
+ * Bordkortet, reaktionerne og fjernbetjeningen må aldrig afhænge af svaret – de bestemmer selv pladsen.
+ */
+function useFit(mainRef, sceneKey) {
+  const [st, setSt] = useState({ key: sceneKey, level: 0 });
+  const level = st.key === sceneKey ? st.level : 0;
+  const live = useRef({});
+  live.current = { key: sceneKey, level };
+
+  const check = () => {
+    const el = mainRef.current;
+    const scene = el && el.firstElementChild;
+    const { key, level: now } = live.current;
+    // Spørgsmålet og resultatkortet har deres egen ramme, der selv strammer; den liggende mobil har sit eget layout
+    if (!scene || !scene.classList.contains('ph-scene') || scene.classList.contains('ph-ask') || scene.classList.contains('ph-mine')) return;
+    if (typeof window.matchMedia === 'function' && window.matchMedia(LANDSCAPE).matches) {
+      if (now) setSt({ key, level: 0 });
+      return;
+    }
+    if (now >= 2 || !el.clientHeight) return;
+    let need;
+    if (now === 0) {
+      // I fuld udgave må scenen give sig; mål, hvad den ville fylde, hvis den ikke måtte
+      const keep = scene.style.flexShrink;
+      scene.style.flexShrink = '0';
+      need = scene.offsetHeight;
+      scene.style.flexShrink = keep;
+    } else {
+      need = scene.offsetHeight; // de stramme udgaver holder selv scenen på dens naturlige højde
+    }
+    if (need > el.clientHeight + 1) setSt({ key, level: now + 1 });
+  };
+
+  // Efter hver gentegning: indholdet kan være vokset, og et strammere trin skal måles igen
+  useLayoutEffect(check);
+
+  // Ændrer pladsen sig (skærmen drejes, et banner kommer til), begynder scenen forfra i fuld udgave
+  useLayoutEffect(() => {
+    const el = mainRef.current;
+    if (!el) return undefined;
+    let alive = true;
+    const again = () => {
+      if (!alive) return;
+      if (live.current.level) setSt({ key: live.current.key, level: 0 });
+      else check();
+    };
+    // Skrifterne kan lande efter første tegning og give teksten en anden højde
+    const fonts = document.fonts;
+    if (fonts && fonts.status === 'loading' && fonts.ready) fonts.ready.then(again, () => {});
+    if (fonts && fonts.addEventListener) fonts.addEventListener('loadingdone', again);
+    // Scenen kan vokse, uden at skallen tegnes om (en besked dukker op, en linje ombrydes): mål igen – men stram kun
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => { if (alive) check(); });
+    if (mo) mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    // Pladsen er rammens ydre mål: en rullebjælke, der kommer og går med stramningen, må ikke sætte målingen i gang igen
+    let w = el.offsetWidth;
+    let h = el.offsetHeight;
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (el.offsetWidth === w && el.offsetHeight === h) return;
+      w = el.offsetWidth;
+      h = el.offsetHeight;
+      again();
+    });
+    if (ro) ro.observe(el);
+    return () => {
+      alive = false;
+      if (fonts && fonts.removeEventListener) fonts.removeEventListener('loadingdone', again);
+      if (mo) mo.disconnect();
+      if (ro) ro.disconnect();
+    };
+  }, [sceneKey]);
+
+  return level === 2 ? 'tiny' : level === 1 ? 'low' : '';
+}
 
 /** Gentegn, når "Kig op!" er slut (state.at + revealMs). */
 function useLookDone(state, local) {
@@ -171,10 +253,13 @@ export function PhoneGame({ state, me, actions: acts, local: loc }) {
     if (label) soloNext = html`<div class="ph-next"><${Button} variant="gold" size="lg" block icon="▶" onClick=${() => actions.next()}>${label}<//></div>`;
   }
 
-  return html`<div class=${cx('ph', 'ph--' + (ph || 'none'), solo && 'is-solo', isHost && 'is-host', ph === 'reveal' && lookDone && 'is-mine')} style=${catStyle(sceneCat(state))}>
+  const mainRef = useRef(null);
+  const room = useFit(mainRef, sceneKey);
+
+  return html`<div class=${cx('ph', 'ph--' + (ph || 'none'), solo && 'is-solo', isHost && 'is-host', ph === 'reveal' && lookDone && 'is-mine', room && 'is-low', room === 'tiny' && 'is-tiny')} style=${catStyle(sceneCat(state))}>
     <${Banner} status=${local.status} />
     ${special && !state ? null : html`<${TableCard} player=${cardPlayer} score=${score} rank=${rank} of=${rank ? n : 0} tag=${joker ? '×2' : ''} />`}
-    <main class="ph-main" key=${sceneKey}>${screen}</main>
+    <main class="ph-main" key=${sceneKey} ref=${mainRef}>${screen}</main>
     ${showReact ? html`<${Reactions} onSend=${(e) => actions.fx('emoji', e)} />` : null}
     ${soloNext}
     ${isHost && state && !special ? html`<${HostBar} state=${state} onControl=${actions.control} compact=${ph === 'ask' || ph === 'wager'} />` : null}
