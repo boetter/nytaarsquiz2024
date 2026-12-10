@@ -1383,7 +1383,6 @@
    helt til kanten eller ruller. Den stiplede ramme viser stadig, hvad der er værtens. */
 .ph.is-tiny.is-host > .ph-host > .ph-host-label { display: none; }
 .ph.is-tiny .ph-hero { font-size: 1.7rem; }
-.ph.is-tiny .ph-lobby { gap: 0.4rem; }
 .ph.is-tiny .ph-lobby .ph-sub { display: none; }
 .ph.is-tiny .ph-rocket, .ph.is-tiny .ph-rocket-fly { width: 3.4rem; height: 6.2rem; }
 .ph.is-tiny .ph-rocket-fly { margin-left: -1.7rem; }

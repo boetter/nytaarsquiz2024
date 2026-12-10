@@ -932,11 +932,11 @@ async function sectionF(browser) {
   // fit:   her skal hver scene kunne være der uden at rulle – også hos værten, hvor fjernbetjeningen tager sin del.
   // level: det trin, skallen skal have valgt for udvalgte visninger. '' er den fulde udgave: gæstens scener må ikke
   //        strammes uden grund. Podiet hos værten kan ikke være der i fuld udgave – står det ustrammet, er
-  //        målingen ikke i brug.
+  //        målingen ikke i brug. Og der strammes ét trin ad gangen: det, der kan være der som "low", må ikke ende som "tiny".
   const tight = ['low', 'tiny'];
   const sizes = [
     { w: 390, h: 664, fit: true, level: { lobby: [''], scores: [''], podium: [''], 'podium&host=1': tight }, what: 'iPhone 12–16 i Safari' },
-    { w: 375, h: 548, fit: true, level: { lobby: [''], 'podium&host=1': tight }, what: 'iPhone SE i Safari' },
+    { w: 375, h: 548, fit: true, level: { lobby: [''], 'vote&host=1': ['low'], 'wager&host=1': ['low'], 'podium&host=1': tight }, what: 'iPhone SE i Safari' },
     { w: 320, h: 480, what: 'helt lille telefon – her må scenen rulle' },
     { w: 1000, h: 521, column: true, what: 'den laveste kolonne på en bærbar – her må scenen rulle' },
   ];
