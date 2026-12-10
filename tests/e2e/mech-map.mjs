@@ -3,6 +3,8 @@
 // og tjekker value-formatet ({ lat, lon } med højst 4 decimaler) og bedømmelsen mod judge.js.
 // Afprøver også: fat i nålen + relativ flytning, luppen under træk, piletasterne (tastatur), musen,
 // kortets kanter (Skagen, Gedser, Blåvand, Rønne i Bornholm-rammen) og 0 konsolfejl i alle visninger.
+// Små skærme: samme touch-flow på 375×520 (lav, is-short) og 375×440 (meget lav, is-short + is-tiny) for natur-03, kultur-02 og skaevt-04 –
+// med krav om klasserne, samme facit-resultat, at kort/knap/trykpunkter ligger inde i skærmen og ikke er dækket, og 0 konsolfejl.
 //
 // Kør:  node tools/dev-server.mjs --port 8113 --quiet &   og så   node tests/e2e/mech-map.mjs
 // (BASE_URL=… for en anden server; SHOTS=/sti for at gemme skærmbilleder midt i trækket)
@@ -69,23 +71,55 @@ async function touchDrag(cdp, page, from, to, { steps = 12, shot = '' } = {}) {
   return loupe;
 }
 
-async function lockAndRead(page, bag) {
+/** Små skærme: elementet (sel) skal ligge helt inde i viewporten, og dets midte må ikke være dækket af noget uden for samme mekanik/knap. */
+async function checkEl(page, sel, label) {
+  const r = await page.$eval(sel, (e) => {
+    const b = e.getBoundingClientRect();
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    return { l: b.left, t: b.top, r: b.right, b: b.bottom, vw: innerWidth, vh: innerHeight, same: !!hit && (hit === e || e.contains(hit) || hit.contains(e)), hit: hit ? String(hit.className.baseVal ?? hit.className) : null };
+  });
+  const bad = [];
+  if (r.l < 0 || r.t < 0 || r.r > r.vw + 0.5 || r.b > r.vh + 0.5) bad.push(`${label} ligger uden for skærmen (${Math.round(r.l)},${Math.round(r.t)} til ${Math.round(r.r)},${Math.round(r.b)} i ${r.vw}×${r.vh})`);
+  if (!r.same) bad.push(`${label} er dækket i midten af ${r.hit}`);
+  return bad;
+}
+/** Små skærme: et trykpunkt (fingeren) skal ligge inde i viewporten og ramme kortet (eller noget i det), ikke noget der dækker det. */
+async function checkPoint(page, pt, label) {
+  const r = await page.evaluate(({ x, y }) => {
+    const hit = document.elementFromPoint(x, y);
+    return { vw: innerWidth, vh: innerHeight, in: !!hit && !!hit.closest('.m-map-in'), hit: hit ? String(hit.className.baseVal ?? hit.className) : null };
+  }, pt);
+  const bad = [];
+  if (pt.x < 0 || pt.y < 0 || pt.x > r.vw || pt.y > r.vh) bad.push(`${label} (${Math.round(pt.x)},${Math.round(pt.y)}) ligger uden for skærmen ${r.vw}×${r.vh}`);
+  if (!r.in) bad.push(`${label} (${Math.round(pt.x)},${Math.round(pt.y)}) rammer ikke kortet men ${r.hit}`);
+  return bad;
+}
+
+async function lockAndRead(page, bag, small) {
+  if (small) for (const m of await checkEl(page, '.k-pa-foot .k-btn', '"Sæt nålen"-knappen')) fail(`${small.tag}: ${m}`);
   await page.click('.k-pa-foot .k-btn');
   await page.waitForTimeout(250);
   return bag.locks.length ? parseLock(bag.locks[bag.locks.length - 1]) : null;
 }
 
 /** Sæt nålen på facit med touch og lås. */
-async function solveOne(browser, id, viewport = { width: 390, height: 844 }) {
+async function solveOne(browser, id, viewport = { width: 390, height: 844 }, small = null) {
   const q = findQuestion('map', id);
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   const bag = { errors: [], locks: [] };
   watch(page, bag);
+  if (small) small.tag = `${id} @${viewport.width}×${viewport.height}`;
   await page.goto(`${BASE}/dev.html?view=phone&m=map&q=${id}&t=4&freeze=1`);
   await page.waitForSelector('.m-map-in .m-map-box');
   await page.waitForTimeout(400);
   const cdp = await ctx.newCDPSession(page);
+  if (small) {
+    const cls = await page.$eval('.k-pa', (e) => ({ short: e.classList.contains('is-short'), tiny: e.classList.contains('is-tiny') }));
+    if (!cls.short || cls.tiny !== small.tiny) fail(`${small.tag}: .k-pa har is-short=${cls.short}, is-tiny=${cls.tiny} (ventede is-short og is-tiny=${small.tiny})`);
+    else ok(`${small.tag}: .k-pa har is-short${small.tiny ? ' og is-tiny' : ' uden is-tiny'}`);
+    for (const m of await checkEl(page, '.m-map-in .m-map-box', 'kortet')) fail(`${small.tag}: ${m}`);
+  }
   const box = await mapBox(page);
   const target = toScreen(box, q.lat, q.lon);
   // 1) tryk et stykke fra facit, træk derhen (nålen sættes under fingeren og følger relativt)
@@ -94,28 +128,33 @@ async function solveOne(browser, id, viewport = { width: 390, height: 844 }) {
   const sy = target.y < box.y + box.h / 2 ? 34 : -34;
   const start = { x: target.x + sx, y: target.y + sy };
   const shot = SHOTS && id === ids[0] ? `${SHOTS}/e2e-midt-i-traek.png` : '';
+  const pointCheck = async (pt, label) => { if (small) for (const m of await checkPoint(page, pt, label)) fail(`${small.tag}: ${m}`); };
+  await pointCheck(start, 'startpunktet (første tryk)');
   const loupe = await touchDrag(cdp, page, start, target, { shot });
   if (!loupe) fail(`${id}: luppen viste sig ikke under trækket`);
   // 2) fat i nålen og træk den lidt væk og tilbage igen (relativ flytning)
+  await pointCheck(target, 'nålen (fat i nålen)');
   const grabbed = await touchDrag(cdp, page, target, { x: target.x + 20, y: target.y - 15 }, { steps: 6 });
   if (!grabbed) fail(`${id}: luppen viste sig ikke ved fat i nålen`);
+  await pointCheck({ x: target.x + 20, y: target.y - 15 }, 'nålen (anden flytning)');
   await touchDrag(cdp, page, { x: target.x + 20, y: target.y - 15 }, target, { steps: 6 });
-  const v = await lockAndRead(page, bag);
+  const v = await lockAndRead(page, bag, small);
   if (!v || !decimalsOk(v)) fail(`${id}: forkert value ${JSON.stringify(v)}`);
   else {
     const km = distanceKm(v.lat, v.lon, q.lat, q.lon);
     const j = judge(q, v);
     if (km > 2) fail(`${id}: nålen landede ${km.toFixed(2)} km fra facit`);
     else if (!j.correct || j.acc !== 1) fail(`${id}: judge ${JSON.stringify(j)}`);
-    else ok(`${id} (${q.place}): ${km.toFixed(2)} km fra facit → ${j.label}, acc ${j.acc}`);
+    else ok(`${small ? small.tag : id} (${q.place}): ${km.toFixed(2)} km fra facit → ${j.label}, acc ${j.acc}`);
   }
   const locked = await page.$eval('.m-map-in', (el) => el.classList.contains('is-locked'));
   if (!locked) fail(`${id}: kortet er ikke låst efter "Sæt nålen"`);
-  if (bag.errors.length) fail(`${id}: konsolfejl ${bag.errors.join(' | ')}`);
+  if (bag.errors.length) fail(`${small ? small.tag : id}: konsolfejl ${bag.errors.join(' | ')}`);
+  if (small && SHOTS) await page.screenshot({ path: `${SHOTS}/map-e2e-${id}-${viewport.width}x${viewport.height}.png` });
   await ctx.close();
 }
 
-/** Kanterne: Skagen, Gedser, Blåvand, Rønne (Bornholm-rammen) — på den mindste mobil. */
+/** Kanterne: Skagen, Gedser, Blåvand, Rønne (Bornholm-rammen) – på den mindste mobil. */
 async function edges(browser) {
   const pts = [['Skagen', 57.744, 10.633], ['Gedser', 54.575, 11.926], ['Blåvandshuk', 55.558, 8.083], ['Rønne', 55.101, 14.706], ['Christiansø', 55.32, 15.187]];
   const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
@@ -216,7 +255,7 @@ async function views(browser) {
   if (!bad) ok(`${list.length} visninger uden konsolfejl`);
 }
 
-/** Afsløringen er færdig inden revealMs (sidste element — byerne — er sat). */
+/** Afsløringen er færdig inden revealMs (sidste element – byerne – er sat). */
 async function revealTiming(browser) {
   const { MECHANICS } = await import('../../site/js/mechanics/index.js');
   const ms = MECHANICS.map.revealMs;
@@ -243,8 +282,14 @@ async function revealTiming(browser) {
 
 const browser = await chromium.launch();
 try {
-  console.log('Danmarkskortet — sæt nålen på facit (touch, 390×844):');
+  console.log('Danmarkskortet – sæt nålen på facit (touch, 390×844):');
   for (const id of ids) await solveOne(browser, id);
+  console.log('Små skærme – lav (375×520) og meget lav (375×440) ramme:');
+  for (const id of ['natur-03', 'kultur-02', 'skaevt-04']) {
+    if (!ids.includes(id)) { fail(`${id}: findes ikke som map-spørgsmål`); continue; }
+    await solveOne(browser, id, { width: 375, height: 520 }, { tiny: false });
+    await solveOne(browser, id, { width: 375, height: 440 }, { tiny: true });
+  }
   console.log('Kanter og Bornholm (360×640):');
   await edges(browser);
   console.log('Tastatur og mus:');

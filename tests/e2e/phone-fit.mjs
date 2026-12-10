@@ -11,7 +11,8 @@
 // eller tilføjet spørgsmål. Tjekker også, at skallen vælger det rigtige layout til hver ramme.
 //
 // Kør:  node tools/dev-server.mjs --port 8111 --quiet &   og så   node tests/e2e/phone-fit.mjs
-// (BASE_URL=… for en anden server; ONLY=id1,id2 for udvalgte spørgsmål; SIZES=375x502,360x514)
+// (BASE_URL=… for en anden server; ONLY=id1,id2 for udvalgte spørgsmål; SIZES=375x502,320x408 for
+//  udvalgte rammer – også andre end de fire)
 import { createRequire } from 'node:module';
 import { QUESTIONS } from '../../site/data/questions.js';
 
@@ -19,12 +20,19 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = (process.env.BASE_URL || 'http://localhost:8111').replace(/\/$/, '');
 
-const FRAMES = [
+const STANDARD = [
   { w: 390, h: 616, mode: '' },
   { w: 375, h: 502, mode: 'short' },
   { w: 360, h: 514, mode: 'short' },
   { w: 375, h: 434, mode: 'tiny' },
-].filter((f) => !process.env.SIZES || process.env.SIZES.split(',').includes(`${f.w}x${f.h}`));
+];
+// SIZES vælger blandt rammerne ovenfor – eller prøver en helt anden størrelse (så tjekkes layoutvalget ikke)
+const FRAMES = !process.env.SIZES
+  ? STANDARD
+  : process.env.SIZES.split(',').map((s) => {
+      const [w, h] = s.split('x').map(Number);
+      return STANDARD.find((f) => f.w === w && f.h === h) || { w, h, mode: null };
+    });
 
 let items = QUESTIONS.map((q) => ({ id: q.id, type: q.type }));
 if (process.env.ONLY) {
@@ -65,8 +73,10 @@ function findClipped() {
         why = 'skjult';
         break;
       }
-      const ox = as.overflowX !== 'visible';
-      const oy = as.overflowY !== 'visible';
+      // Tilpasset tekst (.k-fit) skal kunne være i sin boks – også dér, hvor den får lov at stikke ud
+      const fit = a.classList.contains('k-fit');
+      const ox = fit || as.overflowX !== 'visible';
+      const oy = fit || as.overflowY !== 'visible';
       if (!ox && !oy) continue;
       if ((as.overflowY === 'auto' || as.overflowY === 'scroll') && a.scrollHeight > a.clientHeight + 1) continue; // kan rulles
       const ar = a.getBoundingClientRect();
@@ -74,8 +84,9 @@ function findClipped() {
       const dh = Math.max(tr.right - ar.right, ar.left - tr.left);
       const fs = parseFloat(cs.fontSize);
       // Linjeboksens luft over og under bogstaverne tæller ikke: 22 % af skriftstørrelsen tåles
-      if (oy && dv > fs * 0.22) why = `klippet lodret ${Math.round(dv)} px af .${String(a.className).split(' ')[0]}`;
-      else if (ox && dh > 1.5) why = `klippet vandret ${Math.round(dh)} px af .${String(a.className).split(' ')[0]}`;
+      const how = (o) => (o === 'visible' ? 'stikker ud af' : 'klippet af');
+      if (oy && dv > fs * 0.22) why = `${Math.round(dv)} px lodret ${how(as.overflowY)} .${String(a.className).split(' ')[0]}`;
+      else if (ox && dh > 1.5) why = `${Math.round(dh)} px vandret ${how(as.overflowX)} .${String(a.className).split(' ')[0]}`;
     }
     if (why && why !== 'skjult') out.push(`“${t.slice(0, 28)}” ${why}`);
   }
@@ -105,7 +116,7 @@ try {
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(1300); // indflyvninger og skrifttilpasning falder til ro
         const r = await page.evaluate(findClipped);
-        if (r.mode !== f.mode) bad.push(`${it.type} ${it.id}: layoutet er "${r.mode || 'almindeligt'}", ventede "${f.mode || 'almindeligt'}"`);
+        if (f.mode !== null && r.mode !== f.mode) bad.push(`${it.type} ${it.id}: layoutet er "${r.mode || 'almindeligt'}", ventede "${f.mode || 'almindeligt'}"`);
         if (r.out.length) bad.push(`${it.type} ${it.id}: ${r.out.slice(0, 3).join(' | ')}${r.out.length > 3 ? ` (+${r.out.length - 3})` : ''}`);
       }
       await page.close();
@@ -117,7 +128,8 @@ try {
       fail(`${size}: ${bad.length} fund i ${items.length} spørgsmål`);
       bad.sort().forEach((l) => console.log('      ' + l));
     } else {
-      ok(`${size}: ingen klippet tekst i ${items.length} spørgsmål (${f.mode === 'tiny' ? 'meget lavt' : f.mode === 'short' ? 'lavt' : 'almindeligt'} layout)`);
+      const lay = f.mode === null ? '' : ` (${f.mode === 'tiny' ? 'meget lavt' : f.mode === 'short' ? 'lavt' : 'almindeligt'} layout)`;
+      ok(`${size}: ingen klippet tekst i ${items.length} spørgsmål${lay}`);
     }
   }
 } finally {

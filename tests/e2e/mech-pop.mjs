@@ -76,21 +76,51 @@ const ids = [...SAMPLES.filter((q) => q.type === 'pop').map((q) => q.id), 'long'
 const qById = (id) => (id === 'long' ? SAMPLES.find((q) => q.type === 'pop') : SAMPLES.concat(QUESTIONS).find((q) => q.id === id));
 const sizes = [[390, 844], [360, 640], [375, 667]];
 
+// Tjek til de lave skærme: elementet ligger helt i viewporten, og intet andet dækker trykpunktet.
+async function checkReach(page, loc, p, label, tag) {
+  const bb = await loc.boundingBox();
+  const vp = page.viewportSize();
+  if (!bb || bb.x < -0.5 || bb.y < -0.5 || bb.x + bb.width > vp.width + 0.5 || bb.y + bb.height > vp.height + 0.5) {
+    fail(`${tag}: ${label} ligger ikke helt i viewporten (${bb ? [bb.x, bb.y, bb.width, bb.height].map(Math.round).join(',') : 'ingen boks'} i ${vp.width}×${vp.height})`);
+    return false;
+  }
+  const hit = await loc.evaluate((el, pt) => {
+    const top = document.elementFromPoint(pt.x, pt.y);
+    return !!top && (el === top || el.contains(top) || top.contains(el)) && !!top.closest('.m-pop-in');
+  }, p);
+  if (!hit) {
+    const what = await page.evaluate((pt) => { const t = document.elementFromPoint(pt.x, pt.y); return t ? t.tagName + '.' + t.className : 'intet'; }, p);
+    fail(`${tag}: ${label} er dækket af ${what} i trykpunktet (${Math.round(p.x)}, ${Math.round(p.y)})`);
+    return false;
+  }
+  return true;
+}
+
 // ---------------------------------------------------------------------------
-console.log('Hammerslag (touch) → proppen springer → vælg');
-for (const [i, id] of ids.entries()) {
+// Ét forløb på telefonen: hammerslag → prop → tryk på strimmel nr. `pick`.
+// `layout`: undefined = normal ramme; 'low' (is-short) eller 'tiny' (is-short + is-tiny) = små skærme.
+async function popPhoneFlow(id, w, h, pick, layout) {
   const q = qById(id);
-  const [w, h] = sizes[i % sizes.length];
+  const tag = `${id} @${w}×${h}`;
+  const errBefore = errors.length;
   const { ctx, page } = await phone(w, h);
   watch(page, `phone ${id}`);
   const locks = lockLog(page);
   await page.goto(`${BASE}/dev.html?view=phone&m=pop&q=${id}&t=1`);
   await page.waitForSelector('.m-pop-in');
   await page.waitForTimeout(400);
-  const box = await page.locator('.m-pop-in').boundingBox();
+  if (layout) {
+    const cls = await page.$eval('.k-pa', (e) => ({ short: e.classList.contains('is-short'), tiny: e.classList.contains('is-tiny') }));
+    const wantTiny = layout === 'tiny';
+    if (!cls.short || cls.tiny !== wantTiny) fail(`${tag}: .k-pa har is-short=${cls.short} is-tiny=${cls.tiny} (ventede is-short og is-tiny=${wantTiny})`);
+  }
+  const area = page.locator('.m-pop-in');
+  const box = await area.boundingBox();
   let taps = 0;
   while (!(await page.$('.m-pop-in.is-popped')) && taps < 40) {
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.4);
+    const p = { x: box.x + box.width / 2, y: box.y + box.height * 0.4 };
+    if (layout && taps === 0 && !(await checkReach(page, area, p, 'hammerfladen (.m-pop-in)', tag))) break;
+    await page.touchscreen.tap(p.x, p.y);
     taps += 1;
     await page.waitForTimeout(90);
   }
@@ -98,16 +128,35 @@ for (const [i, id] of ids.entries()) {
   if (locks.length) fail(`${id}: låste før der var valgt`);
   await page.waitForSelector('.m-pop-in .m-pop-strip');
   await page.waitForTimeout(1000);
-  const minH = await checkStrips(page, `${id} @${w}×${h}`);
-  const pick = i % 4;
-  await (await page.$$('.m-pop-in .m-pop-strip'))[pick].tap();
+  const minH = await checkStrips(page, tag);
+  const strip = page.locator('.m-pop-in .m-pop-strip').nth(pick);
+  if (layout) {
+    const sb = await strip.boundingBox();
+    if (sb) await checkReach(page, strip, { x: sb.x + sb.width / 2, y: sb.y + sb.height / 2 }, `strimmel ${pick + 1}`, tag);
+  }
+  await strip.tap();
   await page.waitForTimeout(300);
   const v = locks[0];
   const want = mcOrder(q, SEED)[pick];
   if (!v || v.choice !== want || typeof v.popMs !== 'number' || v.popMs < 1000 || v.popMs > 9000) fail(`${id}: onLock ${JSON.stringify(v)} (ventede choice ${want})`);
   else if (m.judge(q, v).correct !== (want === q.answer)) fail(`${id}: judge uenig`);
-  else ok(`${id} @${w}×${h}: ${taps} tryk · ${JSON.stringify(v)} → ${m.judge(q, v).label} · strimler ≥ ${minH} px`);
+  else if (locks.length !== 1) fail(`${tag}: onLock kaldt ${locks.length} gange`);
+  else ok(`${tag}: ${taps} tryk · ${JSON.stringify(v)} → ${m.judge(q, v).label} · strimler ≥ ${minH} px`);
+  if (errors.length > errBefore) fail(`${tag}: konsolfejl under forløbet`);
   await ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log('Hammerslag (touch) → proppen springer → vælg');
+for (const [i, id] of ids.entries()) {
+  const [w, h] = sizes[i % sizes.length];
+  await popPhoneFlow(id, w, h, i % 4, undefined);
+}
+
+// ---------------------------------------------------------------------------
+console.log('Små skærme: lav ramme (375×520) og meget lav ramme (375×440)');
+for (const [i, id] of ['politik-01', 'royal-01', 'x-sport-04'].entries()) {
+  for (const [h, layout] of [[520, 'low'], [440, 'tiny']]) await popPhoneFlow(id, 375, h, (i + (h === 440 ? 2 : 0)) % 4, layout);
 }
 
 // ---------------------------------------------------------------------------

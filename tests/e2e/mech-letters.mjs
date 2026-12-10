@@ -2,6 +2,7 @@
 // Kør: node tools/dev-server.mjs --port 8114 --quiet &  BASE_URL=http://localhost:8114 node tests/e2e/mech-letters.mjs
 // Tjekker for hvert spørgsmål af typen (eksempler + lang + hele banken): brikker ≥ 48 px, aldrig i facit-rækkefølge,
 // forkert fuldt ord ryster og låser IKKE, "Ryd" tømmer, rigtigt ord låser straks med { text, solved: true } (judge = rigtigt);
+// små skærme (lav 375×520 og meget lav 375×440, bl.a. de længste svar: klasser is-short/is-tiny, brikker ≥ 46 px, samme låseværdi, trykflader inde i skærmen og ikke dækket);
 // tastatur-alternativet; 14 bogstaver på 360×640; og 0 konsolfejl i alle visninger (mobil, mine, TV-ask, TV-reveal 0/1/8/30).
 import { createRequire } from 'node:module';
 
@@ -40,38 +41,64 @@ function lockLog(page) {
 const bricks = (page) => page.$$eval('.m-letters-brick', (els) => els.map((e) => ({ ch: e.textContent.trim(), placed: e.classList.contains('is-placed') })));
 const minBrick = (page) => page.$$eval('.m-letters-brick:not(.is-placed) .m-letters-face', (els) => Math.min(...els.map((e) => Math.min(e.offsetWidth, e.offsetHeight))));
 
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean); // ONLY=royal-16,skaevt-11 begrænser de to gennemløb af spørgsmål
+const only = (id) => !ONLY.length || ONLY.includes(id);
 const ids = [...SAMPLES.filter((q) => q.type === 'letters').map((q) => q.id), 'long', ...QUESTIONS.filter((q) => q.type === 'letters').map((q) => q.id)];
 const qById = (id) => (id === 'long' ? SAMPLES.find((q) => q.type === 'letters') : SAMPLES.concat(QUESTIONS).find((q) => q.id === id));
 
-// ---------------------------------------------------------------------------
-console.log('Bogstavbomben — svar med rigtige tryk');
-for (const [i, id] of ids.entries()) {
+/** Tjekker at elementet ligger helt inde i skærmen og ikke er dækket af noget andet ved trykpunktet. */
+async function tapCheck(page, el, label, id) {
+  const r = await el.evaluate((e) => {
+    const b = e.getBoundingClientRect();
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    const same = !!hit && (hit === e || e.contains(hit) || hit.contains(e)) && !!hit.closest('.m-letters-in');
+    return { l: b.left, t: b.top, r: b.right, b: b.bottom, vw: innerWidth, vh: innerHeight, same, hit: hit ? hit.className : null, hitRect: hit && hit.closest('.m-letters-brick') ? (({left:a,top:c,width:d,height:f}) => [a,c,d,f].map(Math.round))(hit.closest('.m-letters-brick').getBoundingClientRect()) : null, hitBrick: hit && hit.closest('.m-letters-brick') ? hit.closest('.m-letters-brick').textContent.trim() + (hit.closest('.m-letters-brick').classList.contains('is-placed') ? '(placeret)' : '') : null, own: e.textContent.trim(), ownRect: [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)] };
+  });
+  if (r.l < 0 || r.t < 0 || r.r > r.vw + 0.5 || r.b > r.vh + 0.5) fail(`${id}: ${label} ligger uden for skærmen (${Math.round(r.l)},${Math.round(r.t)} til ${Math.round(r.r)},${Math.round(r.b)} i ${r.vw}×${r.vh})`);
+  if (!r.same) fail(`${id}: ${label} er dækket ved trykpunktet af ${r.hit}${r.hitBrick ? ` (brik ${r.hitBrick} ${r.hitRect})` : ''} · eget felt ${r.own} ${r.ownRect.join(',')}`);
+}
+
+/** Hele telefon-flowet for ét spørgsmål. small = { tiny } tjekker også klasser, trykflader og dækning. */
+async function runPhone(id, w, h, small) {
   const q = qById(id);
-  const [w, h] = i % 2 ? [360, 640] : [390, 844];
   const { ctx, page } = await phone(w, h);
-  watch(page, `phone ${id}`);
+  watch(page, `phone ${id} ${w}×${h}`);
   const locks = lockLog(page);
+  const tap = async (el, label) => {
+    if (small) {
+      await page.waitForTimeout(350); // lad den forrige brik lande i sit felt, så en brik "på vej" ikke tæller som dækning
+      await tapCheck(page, el, label, `${id} @${w}×${h}`);
+    }
+    await el.tap();
+  };
   await page.goto(`${BASE}/dev.html?view=phone&m=letters&q=${id}&t=2`);
   await page.waitForSelector('.m-letters-brick');
   await page.waitForTimeout(1200);
+  if (small) {
+    const cls = await page.$eval('.k-pa', (e) => ({ short: e.classList.contains('is-short'), tiny: e.classList.contains('is-tiny') }));
+    if (!cls.short || cls.tiny !== small.tiny) fail(`${id} @${w}×${h}: .k-pa har is-short=${cls.short}, is-tiny=${cls.tiny} (ventede is-short og is-tiny=${small.tiny})`);
+    else ok(`${id} @${w}×${h}: .k-pa har is-short${small.tiny ? ' og is-tiny' : ' uden is-tiny'}`);
+  }
   const target = Array.from(normalizeLetters(q.answer));
   const list = await bricks(page);
   if (list.length !== target.length) fail(`${id}: ${list.length} brikker, ventede ${target.length}`);
   if (list.map((b) => b.ch).join('') === target.join('')) fail(`${id}: brikkerne ligger i facit-rækkefølge`);
   const min = await minBrick(page);
-  if (min < 48) fail(`${id} @${w}×${h}: mindste brik ${min} px (< 48)`);
+  // I de lave rammer deler felter og brikker højden: ved de længste svar lander begge omkring 47–48 px
+  const need = small ? 46 : 48;
+  if (min < need) fail(`${id} @${w}×${h}: mindste brik ${min} px (< ${need})`);
 
   // forkert fuldt ord (blandet rækkefølge) → ryster, ingen låsning
-  for (let k = 0; k < list.length; k += 1) await (await page.$$('.m-letters-brick:not(.is-placed)'))[0].tap();
+  for (let k = 0; k < list.length; k += 1) await tap((await page.$$('.m-letters-brick:not(.is-placed)'))[0], `brik ${k + 1}`);
   await page.waitForTimeout(150);
   const shook = await page.$('.m-letters-board.is-shake-a, .m-letters-board.is-shake-b');
   if (!shook) fail(`${id}: forkert ord rystede ikke`);
   if (locks.length) fail(`${id}: forkert ord låste svaret`);
   // fjern en brik ved at trykke på feltet, og ryd så alt
-  await (await page.$$('.m-letters-brick.is-placed'))[0].tap();
+  await tap((await page.$$('.m-letters-brick.is-placed'))[0], 'placeret brik');
   await page.waitForTimeout(80);
   if ((await bricks(page)).filter((b) => b.placed).length !== list.length - 1) fail(`${id}: tryk på felt flyttede ikke brikken tilbage`);
-  await page.tap('.m-letters-clear');
+  await tap(await page.$('.m-letters-clear'), '"Ryd"');
   await page.waitForTimeout(450);
   if ((await bricks(page)).some((b) => b.placed)) fail(`${id}: "Ryd" tømte ikke felterne`);
   // rigtigt ord
@@ -79,7 +106,7 @@ for (const [i, id] of ids.entries()) {
   for (const ch of target) {
     const j = list.findIndex((b, x) => b.ch === ch && !used.has(x));
     used.add(j);
-    await (await page.$$('.m-letters-brick'))[j].tap();
+    await tap((await page.$$('.m-letters-brick'))[j], `brik ${ch}`);
     await page.waitForTimeout(40);
   }
   await page.waitForTimeout(400);
@@ -87,11 +114,26 @@ for (const [i, id] of ids.entries()) {
   if (!v || typeof v.text !== 'string' || v.solved !== true) fail(`${id}: forkert onLock ${JSON.stringify(v)}`);
   else if (!m.judge(q, v).correct) fail(`${id}: judge siger forkert for ${JSON.stringify(v)}`);
   else ok(`${id} @${w}×${h}: ${JSON.stringify(v)} · brikker ≥ ${min} px`);
-  if (i === 0) {
-    const shot = process.env.SHOTS;
-    if (shot) await page.screenshot({ path: `${shot}/letters-e2e-solved.png` });
-  }
+  if (small && process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/letters-e2e-${id}-${w}x${h}.png` });
+  if (!small && id === ids[0] && process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/letters-e2e-solved.png` });
   await ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log('Bogstavbomben – svar med rigtige tryk');
+for (const [i, id] of ids.entries()) {
+  const [w, h] = i % 2 ? [360, 640] : [390, 844];
+  if (!only(id)) continue;
+  await runPhone(id, w, h, null);
+}
+
+// ---------------------------------------------------------------------------
+console.log('Små skærme – lav (375×520) og meget lav (375×440) ramme');
+for (const id of ['royal-16', 'skaevt-11', 'natur-16', 'penge-16', 'sport-13']) {
+  if (!only(id)) continue;
+  if (!ids.includes(id)) { fail(`${id}: findes ikke som letters-spørgsmål`); continue; }
+  await runPhone(id, 375, 520, { tiny: false });
+  await runPhone(id, 375, 440, { tiny: true });
 }
 
 // ---------------------------------------------------------------------------

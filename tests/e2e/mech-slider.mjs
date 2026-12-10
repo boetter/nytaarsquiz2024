@@ -70,7 +70,39 @@ const center = async (page, sel) => {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2, b };
 };
 
-async function phoneFlow(browser, id, size) {
+// Små skærme: elementet skal ligge helt i viewporten, og intet andet må dække trykpunktet.
+async function reachable(page, sel, p, label, tag, avoid) {
+  const loc = page.locator(sel).first();
+  const bb = await loc.boundingBox();
+  const vp = page.viewportSize();
+  if (!bb || bb.x < -0.5 || bb.y < -0.5 || bb.x + bb.width > vp.width + 0.5 || bb.y + bb.height > vp.height + 0.5) {
+    fail(tag(`${label} ligger ikke helt i viewporten (${bb ? [bb.x, bb.y, bb.width, bb.height].map(Math.round).join(',') : 'ingen boks'} i ${vp.width}×${vp.height})`));
+    return;
+  }
+  if (avoid) {
+    // Fingeren er ~10 px bred: et trækstart må ikke ligge tæt på en knap (så rammer berøringen knappen)
+    const near = await page.evaluate(([sels, pt]) => {
+      for (const r of [...document.querySelectorAll(sels)].map((e) => e.getBoundingClientRect())) {
+        const dx = Math.max(r.left - pt.x, 0, pt.x - r.right);
+        const dy = Math.max(r.top - pt.y, 0, pt.y - r.bottom);
+        if (Math.hypot(dx, dy) < 16) return true;
+      }
+      return false;
+    }, [avoid, p]);
+    if (near) fail(tag(`${label} ligger tættere end 16 px på en knap (${Math.round(p.x)}, ${Math.round(p.y)})`));
+  }
+  const hit = await loc.evaluate((el, pt) => {
+    const top = document.elementFromPoint(pt.x, pt.y);
+    return !!top && (el === top || el.contains(top) || top.contains(el)) && !!top.closest('.m-slider-in, .k-pa-foot');
+  }, p);
+  if (!hit) {
+    const what = await page.evaluate((pt) => { const t = document.elementFromPoint(pt.x, pt.y); return t ? t.tagName + '.' + t.className : 'intet'; }, p);
+    fail(tag(`${label} er dækket af ${what} i trykpunktet (${Math.round(p.x)}, ${Math.round(p.y)})`));
+  }
+}
+
+// layout: undefined = normal; 'low' (is-short) eller 'tiny' (is-short + is-tiny) = små skærme
+async function phoneFlow(browser, id, size, layout) {
   const q = findQuestion('slider', id);
   const [w, h] = size;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
@@ -84,27 +116,38 @@ async function phoneFlow(browser, id, size) {
   const T = touch(cdp);
   const lockBtn = page.locator('.k-pa-foot .k-btn');
   const tag = (s) => `${id} @${w}×${h}: ${s}`;
+  if (layout) {
+    const cls = await page.$eval('.k-pa', (e) => ({ short: e.classList.contains('is-short'), tiny: e.classList.contains('is-tiny') }));
+    if (!cls.short || cls.tiny !== (layout === 'tiny')) fail(tag(`.k-pa har is-short=${cls.short} is-tiny=${cls.tiny} (ventede is-short og is-tiny=${layout === 'tiny'})`));
+  }
+  const reach = async (sel, p, label, avoid) => { if (layout) await reachable(page, sel, p, label, tag, avoid); };
 
   if ((await readValue(page)) !== null) fail(tag('kladden er ikke null fra start'));
   if (!(await lockBtn.isDisabled())) fail(tag('"Fyr af!" er aktiv før berøring'));
 
   const area = await center(page, '.k-pa-input');
   const scale = await center(page, '.m-slider-track .m-slider-scale');
-  const grab = { x: area.b.x + area.b.width * 0.5, y: area.b.y + area.b.height * 0.75 };
+  // (på de lave skærme ligger 75 % lige over −/+-knapperne, så dér starter trækket midt på fladen)
+  const grab = { x: area.b.x + area.b.width * 0.5, y: area.b.y + area.b.height * (layout ? 0.45 : 0.75) };
 
+  await reach('.k-pa-input', grab, 'træk-fladen (.k-pa-input)', '.m-slider-btn');
+  await reach('.k-pa-input', { x: grab.x, y: area.b.y + 20 }, 'træk-fladen (nedtræk-start)', '.m-slider-btn');
+  // (på de lave skærme ligger der ikke 300 px over fladen: målet holdes inde i viewporten)
   // Hurtigt træk helt op → max (fingeren kan starte hvor som helst: relativt træk)
-  await T.drag(grab, { x: grab.x, y: area.b.y - 300 }, { steps: 6, pause: 8 });
+  await T.drag(grab, { x: grab.x, y: layout ? Math.max(1, area.b.y - 300) : area.b.y - 300 }, { steps: 6, pause: 8 });
   const vMax = await readValue(page);
   if (vMax !== q.max) fail(tag(`træk op gav ${vMax}, ventede max ${q.max}`));
   if (await lockBtn.isDisabled()) fail(tag('"Fyr af!" tændes ikke efter træk'));
   // Hurtigt træk helt ned → min
-  await T.drag({ x: grab.x, y: area.b.y + 20 }, { x: grab.x, y: area.b.y + area.b.height + 400 }, { steps: 6, pause: 8 });
+  await T.drag({ x: grab.x, y: area.b.y + 20 }, { x: grab.x, y: layout ? Math.min(h - 1, area.b.y + area.b.height + 400) : area.b.y + area.b.height + 400 }, { steps: 6, pause: 8 });
   const vMin = await readValue(page);
   if (vMin !== q.min) fail(tag(`træk ned gav ${vMin}, ventede min ${q.min}`));
 
   // + og − (tryk)
   const plus = await center(page, '.m-slider-btn.is-plus');
   const minus = await center(page, '.m-slider-btn.is-minus');
+  await reach('.m-slider-btn.is-plus', plus, '+-knappen');
+  await reach('.m-slider-btn.is-minus', minus, '−-knappen');
   await T.tap(plus);
   const v1 = await readValue(page);
   if (v1 !== snapValue(q, q.min + q.step)) fail(tag(`+ fra min gav ${v1}, ventede ${snapValue(q, q.min + q.step)}`));
@@ -119,6 +162,7 @@ async function phoneFlow(browser, id, size) {
 
   // Tryk på skalaen (uden at trække) → hop til ca. dér
   const y60 = scale.b.y + scale.b.height * 0.4;
+  await reach('.m-slider-track .m-slider-scale', { x: scale.x, y: y60 }, 'skalaen (tryk 60 %)');
   await T.tap({ x: scale.x, y: y60 });
   const vTap = await readValue(page);
   const want = snapValue(q, q.min + 0.6 * (q.max - q.min));
@@ -135,6 +179,7 @@ async function phoneFlow(browser, id, size) {
 
   // Ram facit PRÆCIST: tryk tæt på, finjustér med ±
   const p = (q.answer - q.min) / (q.max - q.min);
+  await reach('.m-slider-track .m-slider-scale', { x: scale.x, y: scale.b.y + scale.b.height * (1 - p) }, 'skalaen (facit-tryk)');
   await T.tap({ x: scale.x, y: scale.b.y + scale.b.height * (1 - p) });
   for (let guard = 0; guard < 400; guard += 1) {
     const cur = await readValue(page);
@@ -159,6 +204,7 @@ async function phoneFlow(browser, id, size) {
 
   // Fyr af!
   const lb = await center(page, '.k-pa-foot .k-btn');
+  await reach('.k-pa-foot .k-btn', lb, '"Fyr af!"-knappen');
   await T.tap(lb);
   await sleep(300);
   const lock = bag.locks[0];
@@ -251,6 +297,15 @@ async function main() {
       const before = failures;
       await phoneFlow(browser, id, size);
       if (failures === before) ok(`${id} @${size.join('×')}: hele forløbet virker`);
+    }
+  }
+  // Lav ramme (375×520, is-short) og meget lav ramme (375×440, is-short + is-tiny)
+  const smallIds = process.env.ONLY_SMALL ? process.env.ONLY_SMALL.split(',') : ['kultur-11', 'verden-10', 'politik-08'];
+  for (const id of smallIds) {
+    for (const [size, layout] of [[[375, 520], 'low'], [[375, 440], 'tiny']]) {
+      const before = failures;
+      await phoneFlow(browser, id, size, layout);
+      if (failures === before) ok(`${id} @${size.join('×')} (${layout === 'tiny' ? 'meget lav' : 'lav'} ramme): hele forløbet virker – alle trykmål ligger inde i skærmen og er fri`);
     }
   }
   await mouseKeyboard(browser, 'penge-01');

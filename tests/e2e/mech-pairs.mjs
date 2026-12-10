@@ -20,6 +20,7 @@ const SHOTS = process.env.SHOTS || '';
 
 const ids = [...SAMPLES, ...QUESTIONS].filter((q) => q.type === 'pairs').map((q) => q.id);
 ids.push('long');
+const SMALL_IDS = ['kultur-15', 'skaevt-13', 'natur-15'];
 
 let failures = 0;
 const fail = (msg) => {
@@ -27,6 +28,48 @@ const fail = (msg) => {
   console.log('  ✗ ' + msg);
 };
 const ok = (msg) => console.log('  ✓ ' + msg);
+
+/** Lave skærme: de to lave layouts i telefonens spørgsmål (se .k-pa.is-short / .is-tiny). */
+const SMALL = [
+  { w: 375, h: 520, tiny: false, name: 'lav' },
+  { w: 375, h: 440, tiny: true, name: 'meget lav' },
+];
+
+/** Skal .k-pa have præcis de forventede højde-klasser? */
+async function checkFrameClasses(page, id, vp) {
+  const c = await page.$eval('.k-pa', (el) => ({ short: el.classList.contains('is-short'), tiny: el.classList.contains('is-tiny') }));
+  if (!c.short || c.tiny !== vp.tiny) fail(`${id}: .k-pa har is-short=${c.short} is-tiny=${c.tiny}, forventede is-short=true is-tiny=${vp.tiny}`);
+  return c.short && c.tiny === vp.tiny;
+}
+
+/** Ligger elementet helt inde i viewporten og er det ikke dækket i trykpunktet?
+ *  (elementFromPoint skal give elementet selv eller en efterkommer/forfader inde i `scope`) */
+async function checkReachable(page, sel, label, id, scope) {
+  const r = await page.evaluate(({ sel, scope }) => {
+    const el = document.querySelector(sel);
+    if (!el) return { err: 'findes ikke' };
+    const b = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const out = [];
+    if (b.left < 0 || b.top < 0 || b.right > vw || b.bottom > vh) out.push(`uden for viewporten (${b.left.toFixed(1)},${b.top.toFixed(1)} – ${b.right.toFixed(1)},${b.bottom.toFixed(1)} i ${vw}x${vh})`);
+    const x = b.left + b.width / 2;
+    const y = b.top + b.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    const sc = document.querySelector(scope);
+    const same = hit && (hit === el || el.contains(hit) || (hit.contains(el) && sc && sc.contains(hit)));
+    if (!same) out.push(`dækket i (${x.toFixed(1)},${y.toFixed(1)}) af <${hit ? hit.tagName.toLowerCase() + '.' + hit.className : 'intet'}>`);
+    return { out };
+  }, { sel, scope });
+  if (r.err) fail(`${id}: ${label} ${r.err}`);
+  else if (r.out.length) fail(`${id}: ${label}: ${r.out.join('; ')}`);
+}
+
+/** Et punkt (fx slippunktet i et træk) skal ligge inde i viewporten. */
+async function checkPointInside(page, p, label, id) {
+  const v = page.viewportSize();
+  if (p.x < 0 || p.y < 0 || p.x > v.width || p.y > v.height) fail(`${id}: ${label} (${p.x.toFixed(1)},${p.y.toFixed(1)}) ligger uden for viewporten ${v.width}x${v.height}`);
+}
 
 function watch(page, bag) {
   page.on('console', (m) => {
@@ -46,12 +89,14 @@ async function rightMap(page, q) {
   return map;
 }
 
-async function center(page, side, pos) {
+async function centerOf(page, side, pos) {
   return page.$eval(`.m-pairs-in [data-side="${side}"][data-pos="${pos}"]`, (el) => {
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
 }
+
+const center = centerOf;
 
 async function touchTap(cdp, page, p) {
   const pt = [{ x: p.x, y: p.y, id: 1, radiusX: 5, radiusY: 5, force: 1 }];
@@ -104,15 +149,23 @@ async function pinsOnKnots(page) {
   });
 }
 
-async function solveOne(browser, id) {
-  const q = findQuestion('pairs', id);
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+async function solveOne(browser, qid, vp = null) {
+  const id = vp ? `${qid} @${vp.w}x${vp.h}` : qid;
+  const q = findQuestion('pairs', qid);
+  const home = { width: vp ? vp.w : 390, height: vp ? vp.h : 844 };
+  const ctx = await browser.newContext({ viewport: home, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   const bag = { errors: [], locks: [] };
   watch(page, bag);
-  await page.goto(`${BASE}/dev.html?view=phone&m=pairs&q=${id}&t=4&freeze=1`);
+  await page.goto(`${BASE}/dev.html?view=phone&m=pairs&q=${qid}&t=4&freeze=1`);
   await page.waitForSelector('.m-pairs-in [data-side="R"]');
   await page.waitForTimeout(700);
+  if (vp) await checkFrameClasses(page, id, vp);
+  // brikkerne, der trykkes/trækkes i, skal ligge helt i viewporten og være utildækkede
+  const center = async (page, side, pos) => {
+    if (vp) await checkReachable(page, `.m-pairs-in [data-side="${side}"][data-pos="${pos}"]`, `brik ${side}${pos}`, id, '.m-pairs-in');
+    return centerOf(page, side, pos);
+  };
   const cdp = await ctx.newCDPSession(page);
   const map = await rightMap(page, q);
   const posOf = (ri) => map.indexOf(ri);
@@ -127,7 +180,7 @@ async function solveOne(browser, id) {
   await touchTap(cdp, page, await center(page, 'R', posOf(0)));
   // 2) træk fra venstre: L1 → R(1)
   await touchDrag(cdp, page, await center(page, 'L', 1), await center(page, 'R', posOf(1)),
-    { shot: SHOTS && id === ids[0] ? `${SHOTS}/pairs-phone-drag.png` : '' });
+    { shot: SHOTS && qid === ids[0] ? `${SHOTS}/pairs-phone-drag.png` : '' });
   // 3) forkert først: L3 → R(2) (tryk-tryk) …
   await touchTap(cdp, page, await center(page, 'L', 3));
   await touchTap(cdp, page, await center(page, 'R', posOf(2)));
@@ -141,7 +194,7 @@ async function solveOne(browser, id) {
     await page.waitForTimeout(40);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(110);
-    if (SHOTS && id === ids[0]) await page.screenshot({ path: `${SHOTS}/pairs-phone-loosen.png` });
+    if (SHOTS && qid === ids[0]) await page.screenshot({ path: `${SHOTS}/pairs-phone-loosen.png` });
     await page.waitForTimeout(60);
   }
   const afterLoosen = await ribbonCount(page);
@@ -162,8 +215,12 @@ async function solveOne(browser, id) {
   await page.waitForTimeout(400);
   const pk = await pinsOnKnots(page);
   if (pk.pins !== 8 || pk.worst > 3) fail(`${id}: nålene sidder ikke på knuderne efter resize (${pk.pins} nåle, værst ${pk.worst.toFixed(1)} px)`);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(home);
   await page.waitForTimeout(300);
+  if (vp) {
+    await checkFrameClasses(page, id, vp);
+    await checkReachable(page, '.k-pa-foot button', 'låseknappen', id, '.k-pa-foot');
+  }
 
   await lockBtn.tap();
   await page.waitForTimeout(250);
@@ -266,6 +323,8 @@ const browser = await chromium.launch();
 try {
   console.log(`Serpentinerne (pairs) — ${ids.length} spørgsmål mod ${BASE}`);
   for (const id of ids) await solveOne(browser, id);
+  // Små skærme: samme gennemspilning i de to lave layouts
+  for (const vp of SMALL) for (const id of SMALL_IDS) await solveOne(browser, id, vp);
   await mouseAndPartial(browser);
   await viewsClean(browser);
 } finally {

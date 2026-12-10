@@ -1,6 +1,6 @@
 // E2E for "Årshjulet" (wheel): gennemgår ALLE wheel-spørgsmål i harnessen med rigtige
 // touch-hændelser (CDP Input.dispatchTouchEvent → Pointer Events): træk viseren rundt (følger
-// fingerens vinkel og snapper), tryk direkte på hver af de 12 måneder, tastatur og mus — og
+// fingerens vinkel og snapper), tryk direkte på hver af de 12 måneder, tastatur og mus – og
 // låser til sidst facit med "Lås måneden", fanger [onLock]-loggen og tjekker value-formatet
 // mod judge.js. Tjekker også 0 konsolfejl i alle visninger (mobil, mine, tv-ask, tv-reveal
 // med 0/1/8/30 spillere, 1280×720, fakta), og at avatarerne i afsløringen ikke overlapper.
@@ -65,6 +65,9 @@ function touch(cdp) {
   };
 }
 
+/** Lave rammer: forventede klasser på .k-pa for de to lave layouts (null = ikke afprøvet her). */
+const LAYOUT = { '375x520': { short: true, tiny: false }, '375x440': { short: true, tiny: true } };
+
 async function phoneFlow(browser, id, size) {
   const q = findQuestion('wheel', id);
   const [w, h] = size;
@@ -79,13 +82,49 @@ async function phoneFlow(browser, id, size) {
   const T = touch(cdp);
   const lockBtn = page.locator('.k-pa-foot .k-btn');
   const tag = (s) => `${id} @${w}×${h}: ${s}`;
+  const low = LAYOUT[`${w}x${h}`];
+
+  // Lave skærme: rammen skal have de rigtige klasser, og alt der røres skal ligge helt inde i
+  // viewporten og ikke være dækket af noget andet (elementFromPoint) – ellers kan en finger ikke ramme det
+  if (low) {
+    const cls = await page.evaluate(() => {
+      const el = document.querySelector('.k-pa');
+      return el ? { short: el.classList.contains('is-short'), tiny: el.classList.contains('is-tiny') } : null;
+    });
+    if (!cls) fail(tag('.k-pa findes ikke'));
+    else if (cls.short !== low.short || cls.tiny !== low.tiny) fail(tag(`.k-pa har is-short=${cls.short}, is-tiny=${cls.tiny}, ventede ${low.short}/${low.tiny}`));
+    const fb = await page.locator('.m-wheel-face').boundingBox();
+    if (fb.x < -0.5 || fb.y < -0.5 || fb.x + fb.width > w + 0.5 || fb.y + fb.height > h + 0.5) fail(tag(`skiven ligger ikke helt i viewporten (${JSON.stringify(fb)})`));
+  }
+  /** Fuldt tjek af et berørt punkt: inde i viewporten og ikke dækket (elementet, en efterkommer eller en forælder inden for scope). */
+  const guard = async (p, what, targetSel, scopeSel) => {
+    if (!low) return p;
+    if (p.x < 0 || p.y < 0 || p.x > w || p.y > h) {
+      fail(tag(`${what}: punkt (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) uden for viewporten`));
+      return p;
+    }
+    const hit = await page.evaluate(({ x, y, targetSel, scopeSel }) => {
+      const t = document.querySelector(targetSel);
+      const scope = document.querySelector(scopeSel);
+      const el = document.elementFromPoint(x, y);
+      if (!t || !scope || !el) return 'mangler element';
+      const okHit = el === t || t.contains(el) || (el.contains(t) && scope.contains(el));
+      if (okHit) return null;
+      const d = el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '');
+      return 'dækket af ' + d;
+    }, { x: p.x, y: p.y, targetSel, scopeSel });
+    if (hit) fail(tag(`${what}: ${hit} ved (${p.x.toFixed(1)}, ${p.y.toFixed(1)})`));
+    return p;
+  };
+  /** Punkt på skiven (fuldt tjekket) – til tryk og start af træk. */
+  const dg = async (what, deg, r) => guard(await dialPoint(page, deg, r), what, '.m-wheel-touch', '.m-wheel-in');
 
   if ((await readMonth(page)) !== null) fail(tag('kladden er ikke null fra start'));
   if (!(await lockBtn.isDisabled())) fail(tag('"Lås måneden" er aktiv før valg'));
 
   // Træk rundt: start ved JAN og kør med uret til ca. kl. 7 → JUL; undervejs skal hver måned passeres
   const seen = new Set();
-  await T.start(await dialPoint(page, 28));
+  await T.start(await dg('start af træk', 28));
   for (let d = 28; d <= 212; d += 4) {
     await T.move(await dialPoint(page, d, 0.6));
     await sleep(12);
@@ -98,7 +137,7 @@ async function phoneFlow(browser, id, size) {
   for (let m = 1; m <= 7; m += 1) if (!seen.has(m)) fail(tag(`trækket sprang måned ${m} over`));
   if (await lockBtn.isDisabled()) fail(tag('"Lås måneden" tændes ikke efter træk'));
   // Videre over midnat (DEC → JAN) uden at viseren hopper forkert
-  await T.start(await dialPoint(page, 330));
+  await T.start(await dg('start af træk over midnat', 330));
   for (let d = 330; d <= 392; d += 4) {
     await T.move(await dialPoint(page, d));
     await sleep(12);
@@ -108,12 +147,12 @@ async function phoneFlow(browser, id, size) {
 
   // Tryk direkte på hver måned
   for (let m = 1; m <= 12; m += 1) {
-    await T.tap(await dialPoint(page, m * 30));
+    await T.tap(await dg(`tryk på måned ${m}`, m * 30));
     const got = await readMonth(page);
     if (got !== m) fail(tag(`tryk på måned ${m} gav ${got}`));
   }
   // Tryk i navet gør intet
-  await T.tap(await dialPoint(page, 0, 0));
+  await T.tap(await dg('tryk i navet', 0, 0));
   if ((await readMonth(page)) !== 12) fail(tag('tryk i navet ændrede måneden'));
   const hubText = (await page.textContent('.m-wheel-hub')).trim();
   if (hubText !== 'December') fail(tag(`navet viser "${hubText}", ventede "December"`));
@@ -123,9 +162,10 @@ async function phoneFlow(browser, id, size) {
   if (scroll) fail(tag('siden kan scrolle'));
 
   // Vælg facit og lås
-  await T.tap(await dialPoint(page, q.answer * 30));
+  await T.tap(await dg('tryk på facit', q.answer * 30));
   const lb = await page.locator('.k-pa-foot .k-btn').boundingBox();
-  await T.tap({ x: lb.x + lb.width / 2, y: lb.y + lb.height / 2 });
+  if (low && (lb.x < 0 || lb.y < 0 || lb.x + lb.width > w || lb.y + lb.height > h)) fail(tag(`"Lås måneden" ligger ikke helt i viewporten (${JSON.stringify(lb)})`));
+  await T.tap(await guard({ x: lb.x + lb.width / 2, y: lb.y + lb.height / 2 }, 'tryk på "Lås måneden"', '.k-pa-foot .k-btn', '.k-pa-foot'));
   await sleep(300);
   const lock = bag.locks[0];
   if (!lock) fail(tag('ingen [onLock]'));
@@ -226,6 +266,17 @@ async function main() {
     const before = failures;
     await phoneFlow(browser, 'long', size);
     if (failures === before) ok(`long @${size.join('×')}: hele forløbet virker`);
+  }
+  // Små skærme: samme forløb i de to lave layouts (lav = is-short, meget lav = is-short + is-tiny)
+  const smallIds = process.env.ONLY ? ids : ['penge-15', 'politik-13', 'sport-11'];
+  for (const size of [[375, 520], [375, 440]]) {
+    // Uden en forventning i LAYOUT ville de lave tjek blive sprunget stille over
+    if (!LAYOUT[size.join('x')]) fail(`lav ramme ${size.join('×')} mangler i LAYOUT`);
+    for (const id of smallIds) {
+      const before = failures;
+      await phoneFlow(browser, id, size);
+      if (failures === before) ok(`${id} @${size.join('×')}: klasser, træk, tryk på alle 12 måneder og facit låst – alt inden for skærmen og urørt af andet`);
+    }
   }
   await mouseKeyboard(browser, 'x-sport-02');
   ok('mus og tastatur afprøvet');
