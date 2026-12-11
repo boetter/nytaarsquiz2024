@@ -2,12 +2,13 @@
 import { html, useMemo } from '../../vendor/preact-htm.js';
 import { cx, colorVar } from '../../lib/util.js';
 import { ConfettiBits } from '../../ui/kit.js';
+import { CATEGORY_BY_ID } from '../../../data/categories.js';
 import { toast } from '../../game/lines.js';
 import { MECHANICS } from '../../mechanics/index.js';
 import { useSince, stepOf, useOnStep, ToastLine } from '../ui.js';
 
 const RULES = [
-  { icon: '📱', color: 'cyan', title: 'Svar på mobilen', text: 'Hurtigt giver mest – men rigtigt giver flest.' },
+  { icon: '📱', color: 'cyan', title: 'Svar på mobilen', text: 'Et rigtigt svar giver point. Fart giver lidt ekstra.' },
   { fan: ['pop', 'swipe', 'slider', 'map', 'letters'], color: 'pink', title: 'Hver svarform har sit trick', text: 'Swipe, træk, drej, ryst – og peg på Danmarkskortet.' },
   { icon: '🃏', color: 'violet', title: 'Én joker hver', text: 'Dobbelt op i en hel runde. Vælg den med omhu.' },
 ];
@@ -22,7 +23,13 @@ export function IntroScene({ st, tv }) {
   const el = useSince(tv.now, st.at, 120);
   const step = stepOf(el, MARKS);
   const n = st.players.length;
-  const rules = n ? RULES : RULES_LOCAL;
+  const cats = st.settings?.cats;
+  const theme = cats?.length === 1 && CATEGORY_BY_ID[cats[0]];
+  const rules = theme ? [
+    { icon: theme.emoji, color: 'cyan', title: theme.name, text: 'Fem spørgsmål og en finale i samme emne.' },
+    n ? { icon: '🃏', color: 'pink', title: 'Spil jokeren', text: 'Tryk på jokeren før første spørgsmål for at få dobbelt point.' } : RULES_LOCAL[0],
+    n ? { icon: '🌟', color: 'violet', title: 'Midnatsfinalen', text: 'Hvor mange point tør I satse på det sidste spørgsmål?' } : RULES_LOCAL[2],
+  ] : n ? RULES : RULES_LOCAL;
   useOnStep(step, (s) => tv.sfx(s < 3 ? 'flip' : 'pop', { volume: 0.7, pitch: 1 + s * 0.08 }));
   const line = useMemo(() => toast('intro', { state: st, seed: st.seed }), [st.seed]);
 

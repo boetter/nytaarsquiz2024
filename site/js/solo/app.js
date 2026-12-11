@@ -10,12 +10,12 @@ import { createEngine } from '../game/engine.js';
 import { MECHANICS } from '../mechanics/index.js';
 import { QUESTIONS, BANK_ID } from '../game/bank.js';
 import { CATEGORIES } from '../../data/categories.js';
-import { STORE } from '../game/protocol.js';
+import { STORE, LENGTHS } from '../game/protocol.js';
 import { getJSON, setJSON } from '../lib/storage.js';
 import { sound } from '../fx/sound.js';
 import { PhoneGame } from '../phone/game.js';
 import { makeCelebrate } from '../phone/celebrate.js';
-import { SoloStart, SoloEnd } from './screens.js';
+import { SoloStart, SoloEnd, themeById, recordKey } from './screens.js';
 
 const PID = 'solo';
 const RESUME_MAX_AGE = 24 * 3600 * 1000;
@@ -66,6 +66,8 @@ function SoloGame({ setup, restore, onDone, celebrate, muted }) {
     docRef.current = restore && restore.doc ? restore.doc : { pid: PID, name: setup.name, avatar: setup.avatar, joinedAt: t, seenAt: t, in: {} };
     e.sync({ [PID]: docRef.current }, { polledAt: t });
     if (!restore || e.public().phase === 'lobby') {
+      const choice = themeById(setup.theme);
+      if (choice) e.command('cats', choice.cats);
       e.command('length', setup.length);
       e.command('start');
     }
@@ -189,11 +191,17 @@ function SoloApp() {
   const [muted, setMutedState] = useState(sound.muted);
   const celebrate = useMemo(makeCelebrate, []);
   const [view, setView] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    const choice = themeById(params.get('tema'));
+    const length = Object.keys(LENGTHS).find((id) => id === params.get('laengde'));
     const cur = solo.current;
-    if (cur && cur.snap && cur.setup && cur.bank === BANK_ID && Date.now() - (cur.at || 0) < RESUME_MAX_AGE) {
+    // Et nyt emne fra forsiden må ikke sende spilleren ind i et andet, afbrudt spil.
+    // Det gamle spil beholdes, indtil spilleren trykker Start.
+    if (cur && cur.snap && cur.setup && cur.bank === BANK_ID && Date.now() - (cur.at || 0) < RESUME_MAX_AGE
+        && (!choice || choice.id === cur.setup.theme) && (!length || length === cur.setup.length)) {
       return { kind: 'game', setup: cur.setup, restore: cur, n: 1 };
     }
-    return { kind: 'start' };
+    return { kind: 'start', theme: choice && choice.id, length };
   });
 
   useEffect(() => {
@@ -201,7 +209,7 @@ function SoloApp() {
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
     const key = (e) => {
-      if ((e.key === 'm' || e.key === 'M') && !(e.target && e.target.tagName === 'INPUT')) setMute(!sound.muted);
+      if ((e.key === 'm' || e.key === 'M') && !(e.target && ['INPUT', 'SELECT'].includes(e.target.tagName))) setMute(!sound.muted);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -213,6 +221,12 @@ function SoloApp() {
   };
 
   const start = (setup) => {
+    // Hvis kategorien blev ændret, skal en genindlæsning stadig genoptage det rette spil.
+    const url = new URL(location.href);
+    if (setup.theme) url.searchParams.set('tema', setup.theme);
+    else url.searchParams.delete('tema');
+    url.searchParams.delete('laengde');
+    history.replaceState(history.state, '', url.href);
     setJSON(STORE.PROFILE, { name: setup.name === 'Dig' ? '' : setup.name, avatar: setup.avatar });
     setSolo(saveSolo({ lastLength: setup.length, current: null }));
     setView({ kind: 'game', setup, restore: null, n: Date.now() });
@@ -223,12 +237,12 @@ function SoloApp() {
     const p = st.players.find((x) => x.pid === PID);
     const score = p ? p.score : 0;
     const s = soloStats(engine, st);
-    const len = view.setup.length;
+    const key = recordKey(view.setup.theme, view.setup.length);
     const all = loadSolo();
     const records = Object.assign({}, all.records || {});
-    const prev = records[len];
+    const prev = records[key];
     const record = score > 0 && (!prev || score > prev.score);
-    if (record) records[len] = { score, right: s.right, of: s.of, at: Date.now() };
+    if (record) records[key] = { score, right: s.right, of: s.of, at: Date.now() };
     setSolo(saveSolo({ records, current: null }));
     if (record) sound.play('fanfare');
     setView({ kind: 'end', setup: view.setup, score, right: s.right, of: s.of, record, best: prev ? prev.score : null });
@@ -236,13 +250,14 @@ function SoloApp() {
 
   let body;
   if (view.kind === 'start') {
-    body = html`<${SoloStart} name=${profile.name || ''} avatar=${profile.avatar || ''} length=${solo.lastLength || 'kvik'}
+    body = html`<${SoloStart} name=${profile.name || ''} avatar=${profile.avatar || ''} theme=${view.theme} length=${view.length || solo.lastLength || 'kvik'}
       records=${solo.records || {}} muted=${muted} onMute=${setMute} onStart=${start} />`;
   } else if (view.kind === 'game') {
     body = html`<${SoloGame} key=${view.n} setup=${view.setup} restore=${view.restore} onDone=${done} celebrate=${celebrate} muted=${muted} />`;
   } else {
     body = html`<div class="ph"><main class="ph-main"><${SoloEnd} me=${view.setup} score=${view.score} right=${view.right} of=${view.of}
-      length=${view.setup.length} record=${view.record} best=${view.best} onAgain=${() => setView({ kind: 'start' })} /></main></div>`;
+      length=${view.setup.length} theme=${view.setup.theme} record=${view.record} best=${view.best}
+      onAgain=${() => setView({ kind: 'start', theme: view.setup.theme })} /></main></div>`;
   }
   return html`<div class="so-col k-phone-root">${body}</div>`;
 }

@@ -6,6 +6,7 @@ import { html, useState } from '../../vendor/preact-htm.js';
 import { Avatar, Button, ConfettiBits } from '../../ui/kit.js';
 import { cx } from '../../lib/util.js';
 import { num, plural } from '../../lib/format.js';
+import { CATEGORY_BY_ID } from '../../../data/categories.js';
 import { line, PODIUM_LINES } from '../lines.js';
 import { shareText, soloUrl } from '../share.js';
 
@@ -33,21 +34,24 @@ export function PodiumScreen({ state, me, mePub, demo }) {
   const rank = mePub ? mePub.rank : null;
   const key = rank === 1 ? 1 : rank === 2 ? 2 : rank === 3 ? 3 : rank === n && n > 3 ? 'last' : 'mid';
   const myAwards = (state.awards || []).filter((a) => a.pid === me.pid);
+  const cats = state.settings?.cats;
+  const theme = cats?.length === 1 && CATEGORY_BY_ID[cats[0]];
+  const query = theme ? '?tema=' + encodeURIComponent(theme.id) : '';
   const text = rank
-    ? `Jeg blev nr. ${rank} af ${n} til Nytårsquiz 2026 med ${num(mePub.score)} point${myAwards.length ? ' – og vandt ' + myAwards[0].title : ''}! Prøv selv:`
-    : 'Jeg var med til Nytårsquiz 2026! Prøv selv:';
+    ? `Jeg blev nr. ${rank} af ${n} til Nytårsquiz 2026${theme ? ' (' + theme.name + ')' : ''} med ${num(mePub.score)} point${myAwards.length ? ' – og vandt ' + myAwards[0].title : ''}! Prøv selv!`
+    : 'Jeg var med til Nytårsquiz 2026! Prøv selv!';
   // Rækkefølge på podiet: 2 · 1 · 3
   const order = [podium[1], podium[0], podium[2]];
   return html`<section class=${cx('ph-scene ph-podium', rank === 1 && 'is-champ')}>
-    ${rank && rank <= 3 ? html`<${ConfettiBits} seed=${'pod' + me.pid} count=${16} zone="edges" />` : null}
+    ${rank ? html`<${ConfettiBits} seed=${'pod' + me.pid} count=${rank <= 3 ? 16 : 9} zone="edges" />` : null}
     <p class="ph-kicker">Godt nytår!</p>
     ${rank
       ? html`<div class="ph-final">
           <div class="ph-final-head">
-            ${MEDAL[rank] ? html`<span class="ph-final-medal" aria-hidden="true">${MEDAL[rank]}</span>` : null}
+            <span class="ph-final-medal" aria-hidden="true">${MEDAL[rank] || '🎉'}</span>
             <div class="ph-final-txt">
               <h1 class="ph-final-place">${rank === 1 ? 'Du vandt!' : html`Du blev nr. ${rank}`}</h1>
-              <p class="ph-final-score"><b>${num(mePub.score)}</b> point · ${rank === 1 ? `af ${plural(n, 'spiller', 'spillere')}` : `af ${num(n)}`}</p>
+              <p class="ph-final-score"><b>${num(mePub.score)}</b> point · ${plural(n, 'spiller', 'spillere')}</p>
             </div>
           </div>
           <p class="ph-final-line">${line(PODIUM_LINES[key], state.seed + ':pod' + me.pid)}</p>
@@ -65,8 +69,8 @@ export function PodiumScreen({ state, me, mePub, demo }) {
       })}
     </div>
     <div class="ph-podium-actions">
-      <${Button} variant="paper" size="md" icon="📣" onClick=${() => share(text, demo ? '' : soloUrl())}>Del resultat<//>
-      <a class="k-btn k-btn--ghost k-btn--md ph-solo-link" href="/solo"><span class="k-btn-icon" aria-hidden="true">🎲</span><span class="k-btn-label">Spil solo</span></a>
+      <${Button} variant="paper" size="md" icon="📣" onClick=${() => share(text, demo ? '' : soloUrl() + query)}>Del resultat<//>
+      <a class="k-btn k-btn--ghost k-btn--md ph-solo-link" href=${'/solo' + query}><span class="k-btn-icon" aria-hidden="true">🎲</span><span class="k-btn-label">Spil solo</span></a>
     </div>
     <p class="ph-foot-line" role="status">${msg || 'Én gang til? Det bestemmer værten.'}</p>
   </section>`;

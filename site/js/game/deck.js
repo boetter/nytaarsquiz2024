@@ -60,20 +60,47 @@ function byFreshness(list, used, random) {
 
 const isQ = (q) => q && typeof q === 'object' && typeof q.id === 'string' && typeof q.cat === 'string';
 
+function countByCat(questions) {
+  const counts = new Map();
+  for (const q of questions) counts.set(q.cat, (counts.get(q.cat) || 0) + 1);
+  return counts;
+}
+
+// Hver runde skal kunne fyldes fra én kategori. Hvis der kun lige er nok til
+// spillet, skal finalen om muligt tages fra en kategori med et ekstra spørgsmål.
+function finalPlan(questions, perRound, rounds = Infinity) {
+  let pool = questions.filter((q) => q.final === true);
+  if (!pool.length) pool = questions.filter((q) => q.type === 'mc' && q.diff === 3);
+  if (!pool.length) pool = questions.filter((q) => q.type === 'mc');
+  if (!perRound || !pool.length) return { pool, capacity: 0 };
+
+  const counts = countByCat(questions);
+  let capacity = 0;
+  for (const count of counts.values()) capacity += Math.floor(count / perRound);
+  const spare = pool.filter((q) => counts.get(q.cat) % perRound !== 0);
+  if (!spare.length) capacity -= 1;
+  else if (capacity <= rounds) pool = spare;
+  return { pool, capacity };
+}
+
+/** Antal hele runder i de valgte kategorier med ét spørgsmål reserveret til finalen. */
+export function maxRounds(questions, cats, perRound) {
+  const chosen = toSet(cats);
+  return finalPlan(questions.filter((q) => isQ(q) && chosen.has(q.cat)), perRound).capacity;
+}
+
 /**
  * Vælg finalespørgsmålet: et tilfældigt, helst ubrugt spørgsmål med `final: true`.
  * Findes intet med `final`, tages et svært mc-spørgsmål (ellers et vilkårligt mc).
  * @param {Object[]} questions
- * @param {{used?: string[], random?: () => number, exclude?: Iterable<string>}} [o]
+ * @param {{used?: string[], random?: () => number, exclude?: Iterable<string>, perRound?: number, rounds?: number}} [o]
  * @returns {Object|null}
  */
 export function pickFinal(questions, o) {
   const opts = o || {};
   const ex = toSet(opts.exclude ? Array.from(opts.exclude) : []);
   const all = (questions || []).filter((q) => isQ(q) && !ex.has(q.id));
-  let pool = all.filter((q) => q.final === true);
-  if (!pool.length) pool = all.filter((q) => q.type === 'mc' && q.diff === 3);
-  if (!pool.length) pool = all.filter((q) => q.type === 'mc');
+  const { pool } = finalPlan(all, opts.perRound, opts.rounds);
   if (!pool.length) return null;
   return byFreshness(pool, opts.used, opts.random)[0].q;
 }
@@ -92,26 +119,34 @@ export function remainingInCat(questions, cat, asked, finalId) {
 
 /**
  * Kategorierne til en afstemning.
- * Trækkes blandt `cats`, der ikke er spillet i dette spil (er alle spillet: forfra),
- * og som har mindst MIN_CAT_QUESTIONS spørgsmål tilbage (findes ingen sådan: mindst ét).
+ * Foretræk hele runder, dernæst uspillede kategorier. Giv om muligt plads til
+ * hver gruppe (børn, forældre, året der gik) blandt valgmulighederne.
  * @param {{cats: string[], played?: string[], questions: Object[], asked?: Iterable<string>,
- *          finalId?: string|null, random?: () => number, max?: number}} o
+ *          finalId?: string|null, random?: () => number, max?: number, perRound?: number,
+ *          groupByCat?: Map<string,string|undefined>}} o
  * @returns {string[]}  0–3 kategori-id'er (0 = banken er brugt op)
  */
 export function voteOptions(o) {
   const max = o.max || 3;
   const cats = (o.cats || []).filter((c, i, arr) => typeof c === 'string' && arr.indexOf(c) === i);
   const played = toSet(o.played || []);
-  const count = (c) => remainingInCat(o.questions, c, o.asked, o.finalId).length;
-  const pick = (list) => shuffle(list, o.random).slice(0, max);
+  const asked = new Set(o.asked || []);
+  const counts = countByCat((o.questions || []).filter((q) => isQ(q) && q.id !== o.finalId && !asked.has(q.id)));
   const unplayed = cats.filter((c) => !played.has(c));
-  for (const pool of [unplayed, cats]) {
-    const good = pool.filter((c) => count(c) >= MIN_CAT_QUESTIONS);
-    if (good.length) return pick(good);
-  }
-  for (const pool of [unplayed, cats]) {
-    const some = pool.filter((c) => count(c) > 0);
-    if (some.length) return pick(some);
+  for (const min of [o.perRound || MIN_CAT_QUESTIONS, MIN_CAT_QUESTIONS, 1]) {
+    for (const pool of [unplayed, cats]) {
+      const options = shuffle(pool.filter((c) => counts.get(c) >= min), o.random);
+      if (!options.length) continue;
+      if (!o.groupByCat || options.length <= max) return options.slice(0, max);
+      const first = new Map();
+      const rest = [];
+      for (const cat of options) {
+        const group = o.groupByCat.get(cat);
+        if (first.has(group)) rest.push(cat);
+        else first.set(group, cat);
+      }
+      return [...first.values(), ...rest].slice(0, max);
+    }
   }
   return [];
 }

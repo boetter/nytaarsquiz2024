@@ -75,7 +75,7 @@ export const LINES = {
   vote: {
     open: [
       'Stem på mobilen. Demokrati er også for sjov.',
-      'Tre kategorier, én beslutning. Ingen pres.',
+      'Hvilket emne får din sidemand til at svede?',
       'Vælg med omhu. Eller med maven.',
       'Afstemningen er åben. Valgfusk opdages ikke, men frarådes.',
       'Hvad ved I mest om? Ærlige svar, tak.',
@@ -98,12 +98,12 @@ export const LINES = {
       'Sidstepladsen afgør! {navn} tog beslutningen.',
     ],
     host: [
-      'Værten vælger. Tryk 1, 2 eller 3.',
+      'Værten vælger. Tryk på emnets nummer.',
       'Hvad skal det være? Værten bestemmer.',
       'Værten har ordet. Og fjernbetjeningen.',
-      'Tre muligheder, én vært. Vælg frit.',
+      'Vælg med hjertet. Vi skal nok få brug for hjernen bagefter.',
       'Rummet stemmer med råb, værten trykker.',
-      'Vælg en kategori – alle de andre kommer senere.',
+      'Hvilket emne vil I helst undgå? Sig det lige til værten.',
     ],
   },
   round: {

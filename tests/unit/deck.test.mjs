@@ -1,7 +1,7 @@
 // Udtrækket af spørgsmål (site/js/game/deck.js) — med syntetiske banker.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickFinal, voteOptions, pickRound, remainingInCat, arrange, MAX_SAME_TYPE } from '../../site/js/game/deck.js';
+import { maxRounds, pickFinal, voteOptions, pickRound, remainingInCat, arrange, MAX_SAME_TYPE } from '../../site/js/game/deck.js';
 import { SAMPLES } from '../../site/data/samples.js';
 import { CATEGORIES } from '../../site/data/categories.js';
 import { mulberry32 } from '../../site/js/lib/rng.js';
@@ -33,6 +33,18 @@ function makeBank({ n = 12, cats = CATS, finals = 3, types } = {}) {
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
 
 describe('deck: finalespørgsmålet', () => {
+  test('bevarer hele runder ved at reservere finalen i en kategori med et ekstra spørgsmål', () => {
+    const cats = ['sport', 'kultur'];
+    const bank = makeBank({ n: 11, cats, finals: 3 });
+    // 13 i sport og 12 i kultur. Kun en sportsfinale giver 4 hele runder.
+    assert.equal(maxRounds(bank, cats, 6), 4);
+    assert.equal(maxRounds(bank, ['kultur'], 6), 1);
+    assert.equal(maxRounds(bank, [], 6), 0);
+    for (const seed of SEEDS) {
+      const final = pickFinal(bank, { random: mulberry32(seed), rounds: 4, perRound: 6 });
+      assert.equal(final.cat, 'sport');
+    }
+  });
   test('vælger et spørgsmål med final: true, helst ubrugt', () => {
     const bank = makeBank();
     for (const seed of SEEDS) {
@@ -62,7 +74,7 @@ describe('deck: kategorimuligheder', () => {
       const rnd = mulberry32(seed);
       const played = [];
       const seen = [];
-      for (let r = 0; r < 8; r += 1) {
+      for (let r = 0; r < CATS.length; r += 1) {
         const opts = voteOptions({ cats: CATS, played, questions: bank, random: rnd });
         const left = CATS.length - played.length;
         assert.equal(opts.length, Math.min(3, left), `runde ${r + 1}`);
@@ -71,7 +83,7 @@ describe('deck: kategorimuligheder', () => {
         played.push(opts[0]);
         seen.push(opts[0]);
       }
-      assert.equal(new Set(seen).size, 8);
+      assert.equal(new Set(seen).size, CATS.length);
       // Alle spillet → forfra
       const again = voteOptions({ cats: CATS, played, questions: bank, random: rnd });
       assert.equal(again.length, 3);
@@ -79,9 +91,29 @@ describe('deck: kategorimuligheder', () => {
   });
   test('2 og 1 tilbage', () => {
     const bank = makeBank();
-    const played = CATS.slice(0, 6);
+    const played = CATS.slice(0, -2);
     assert.equal(voteOptions({ cats: CATS, played, questions: bank, random: mulberry32(1) }).length, 2);
-    assert.deepEqual(voteOptions({ cats: CATS, played: CATS.slice(0, 7), questions: bank, random: mulberry32(1) }), [CATS[7]]);
+    assert.deepEqual(voteOptions({ cats: CATS, played: CATS.slice(0, -1), questions: bank, random: mulberry32(1) }), CATS.slice(-1));
+  });
+  test('én valgmulighed pr. gruppe, men brug stadig uspillede kategorier først', () => {
+    const cats = ['sport', 'natur', 'marvel', 'demon', 'album'];
+    const questions = makeBank({ cats });
+    const groupByCat = new Map([['marvel', 'kids'], ['demon', 'kids'], ['album', 'parents']]);
+    for (const seed of SEEDS) {
+      const opts = { cats, questions, groupByCat, random: mulberry32(seed) };
+      const all = voteOptions(opts);
+      assert.equal(new Set(all.map((c) => groupByCat.get(c))).size, 3);
+      const rest = voteOptions({ ...opts, played: ['album'] });
+      assert.equal(rest.length, 3);
+      assert.ok(!rest.includes('album'));
+    }
+  });
+  test('en rest på tre spørgsmål må ikke forkorte en runde med seks', () => {
+    const cats = ['sport', 'natur'];
+    const questions = makeBank({ cats, n: 6, finals: 0 });
+    const asked = ['sport-01', 'sport-02', 'sport-03'];
+    const opts = voteOptions({ cats, questions, asked, perRound: 6, played: cats });
+    assert.deepEqual(opts, ['natur']);
   });
   test('kategorier med under 3 spørgsmål tilbage tilbydes ikke', () => {
     const bank = makeBank({ n: 4, finals: 0 });

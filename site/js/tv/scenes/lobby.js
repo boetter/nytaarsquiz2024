@@ -1,12 +1,13 @@
 // LOBBY — hovedperson: QR-billetten. Gæsterne popper ind som bordkort.
-import { html, useMemo } from '../../vendor/preact-htm.js';
+import { html, useMemo, useState } from '../../vendor/preact-htm.js';
 import { Button, Avatar } from '../../ui/kit.js';
 import { cx, colorVar } from '../../lib/util.js';
 import { plural } from '../../lib/format.js';
-import { rngFrom } from '../../lib/rng.js';
 import { qrSvg } from '../../vendor/qr.js';
 import { LENGTHS } from '../../game/protocol.js';
-import { CATEGORIES } from '../../../data/categories.js';
+import { QUESTIONS } from '../../game/bank.js';
+import { availableLengths } from '../../game/lengths.js';
+import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_BY_ID } from '../../../data/categories.js';
 import { toast } from '../../game/lines.js';
 import { MiniClock, CodeTiles, ToastLine } from '../ui.js';
 
@@ -18,9 +19,8 @@ function guestSize(n) {
 }
 
 function PlaceCard({ p, i, size, onClick }) {
-  const tilt = useMemo(() => (rngFrom('tilt:' + p.pid)() * 3 - 1.5).toFixed(2), [p.pid]);
   return html`<button type="button" class=${cx('tv-place', `tv-place--${size}`, p.away && 'is-away')}
-    style=${{ '--pc': colorVar(p.color), '--tilt': tilt + 'deg', '--i': Math.min(i, 12) }}
+    style=${{ '--pc': colorVar(p.color), '--i': Math.min(i, 12) }}
     onClick=${onClick} title=${'Fjern ' + p.name + '?'}>
     <${Avatar} emoji=${p.avatar} color=${p.color} size=${size === 'sm' ? 'sm' : size === 'md' ? 'md' : 'lg'} class="tv-place-av" />
     <span class="tv-place-name">${p.name}</span>
@@ -37,81 +37,69 @@ export function LobbyScene({ st, tv }) {
   const len = st.settings.length;
   const cats = st.settings.cats || [];
 
+  const theme = cats.length === 1 && CATEGORY_BY_ID[cats[0]];
+  const preset = CATEGORY_GROUPS.find((g) => g.cats.length === cats.length && g.cats.every((id) => cats.includes(id)));
+  const lengths = useMemo(() => availableLengths(QUESTIONS, cats), [cats.join(',')]);
+
   return html`<div class="tv-lobby">
-    <div class="tv-lobby-left">
-      <div class="tv-logo">
-        <span class="tv-logo-kicker">Nytårsquiz</span>
-        <span class="tv-logo-year">2026</span>
-        <span class="tv-logo-sub">Året, der gik – på den sjove måde</span>
-      </div>
-      ${rt.online
-        ? html`<div class="tv-ticket">
-            <div class="tv-ticket-qr" dangerouslySetInnerHTML=${{ __html: qr }}></div>
-            <div class="tv-ticket-text">
-              <span class="tv-ticket-kicker">Scan med mobilen</span>
-              <span class="tv-ticket-or">– eller gå ind på</span>
-              <span class="tv-ticket-url">${rt.displayUrl}</span>
-              <span class="tv-ticket-or">og tast koden</span>
-              <${CodeTiles} code=${rt.code} />
-            </div>
-          </div>`
-        : html`<div class="tv-ticket tv-ticket--local">
-            <div class="tv-ticket-text">
-              <span class="tv-ticket-kicker">Uden mobiler i aften</span>
-              <span class="tv-ticket-local">Spørgsmålene kommer på skærmen. I svarer i flok – højt – og værten trykker videre.</span>
-              <span class="tv-ticket-or">Mellemrum = videre · 1, 2, 3 = vælg kategori</span>
-            </div>
-          </div>`}
-    </div>
-
-    <div class="tv-lobby-right">
-      <div class="tv-guests-head">
-        <div class="tv-guests-count">
-          ${n ? html`<span class="tv-guests-num">${n}</span>` : null}
-          <span class="tv-guests-label">${!n ? 'Venter på gæsterne …' : n === 1 ? 'spiller er klar' : 'spillere er klar'}</span>
-        </div>
-        <${MiniClock} />
-      </div>
-      <div class=${cx('tv-guests', `tv-guests--${size}`, !n && 'is-empty')}>
-        ${n
-          ? players.map((p, i) => html`<${PlaceCard} key=${p.pid} p=${p} i=${i} size=${size} onClick=${() => tv.open({ kind: 'kick', pid: p.pid, name: p.name })} />`)
-          : html`<div class="tv-guests-empty">
-              <span class="tv-guests-empty-icon" aria-hidden="true">📱</span>
-              <span>${rt.online ? 'Scan koden – eller start uden mobiler.' : 'Værten styrer showet i aften.'}</span>
-            </div>`}
-      </div>
-      ${n <= 18 ? html`<${ToastLine} text=${line} class="tv-lobby-toast" />` : null}
-    </div>
-
-    <div class="tv-lobby-bottom">
-      <div class="tv-lengths" role="radiogroup" aria-label="Spillængde">
-        ${Object.keys(LENGTHS).map((id) => {
-          const L = LENGTHS[id];
-          return html`<button type="button" key=${id} role="radio" aria-checked=${len === id ? 'true' : 'false'}
-            class=${cx('tv-len', len === id && 'is-on')} onClick=${() => tv.command('length', id)}>
-            <span class="tv-len-name">${L.label}</span>
-            <span class="tv-len-blurb">${shortBlurb(L.blurb)}</span>
-          </button>`;
-        })}
-      </div>
-      <button type="button" class="tv-catsbtn" onClick=${() => tv.open({ kind: 'cats' })}>
-        <span class="tv-catsbtn-emojis" aria-hidden="true">${CATEGORIES.filter((c) => cats.indexOf(c.id) !== -1).slice(0, 3).map((c) => c.emoji).join('')}</span>
-        <span>Kategorier · ${cats.length}/${CATEGORIES.length}</span>
-      </button>
+    <header class="tv-lobby-head">
+      <${MiniClock} />
+      <h1 class="k-logo"><span>Nytårsquiz</span> <span class="k-year">2026</span></h1>
       <div class="tv-lobby-small">
         <button type="button" class=${cx('tv-ghost', !tv.unlocked && !tv.muted && 'is-hint')} onClick=${() => tv.toggleMute()} title="Lyd (M)" aria-label=${tv.muted ? 'Lyd fra – tænd lyden' : 'Lyd'}>
-          <span class="tv-ghost-icon" aria-hidden="true">${tv.muted ? '🔇' : '🔈'}</span>${!tv.unlocked && !tv.muted ? html`<span>Klik for lyd</span>` : null}
+          <span class="tv-ghost-icon" aria-hidden="true">${tv.muted ? '🔇' : '🔈'}</span>
         </button>
         <button type="button" class="tv-ghost" onClick=${() => tv.fullscreen()} title="Fuld skærm (F)" aria-label="Fuld skærm"><span class="tv-ghost-icon" aria-hidden="true">⛶</span></button>
         ${rt.online ? html`<button type="button" class="tv-ghost" onClick=${() => tv.open({ kind: 'remote' })} title="Fjernbetjening til din mobil" aria-label="Fjernbetjening"><span class="tv-ghost-icon" aria-hidden="true">📱</span></button>` : null}
       </div>
-      <div class="tv-start">
-        <${Button} variant="gold" size="lg" icon=${n ? '🎆' : '🎙️'} class="tv-start-btn" onClick=${() => tv.command('start')}>
-          Start showet
-        <//>
-        <span class="tv-start-hint"><kbd>Mellemrum</kbd></span>
+    </header>
+    ${rt.online
+      ? html`<div class="tv-ticket">
+          <h2 class="tv-ticket-kicker">Spil med nu!</h2>
+          <p>Scan med mobilen, eller tast koden på <b class="tv-ticket-url">${rt.displayUrl}</b></p>
+          <div class="tv-ticket-qr" dangerouslySetInnerHTML=${{ __html: qr }}></div>
+          <${CodeTiles} code=${rt.code} />
+        </div>`
+      : html`<div class="tv-ticket tv-ticket--local">
+          <span class="tv-ticket-kicker">Uden mobiler i aften</span>
+          <p>Spørgsmålene kommer på skærmen. I svarer højt i flok, og værten trykker videre.</p>
+          <p>Mellemrum = videre · 1, 2, 3 = vælg kategori</p>
+        </div>`}
+
+    <div class="tv-lobby-right">
+      <h2 class="tv-guests-count">
+        ${n ? html`<span class="tv-guests-num">${n}</span>` : null}
+        <span class="tv-guests-label">${!n ? 'Venter på gæsterne …' : n === 1 ? 'spiller er klar' : 'spillere er klar'}</span>
+      </h2>
+      <div class=${cx('tv-guests', `tv-guests--${size}`, !n && 'is-empty')}>
+        ${n
+          ? players.map((p, i) => html`<${PlaceCard} key=${p.pid} p=${p} i=${i} size=${size} onClick=${() => tv.open({ kind: 'kick', pid: p.pid, name: p.name })} />`)
+          : html`<div class="tv-guests-empty">
+              <span class="tv-guests-empty-icon" aria-hidden="true"></span>
+              <span>${rt.online ? 'Scan koden, eller start uden mobiler.' : 'Værten styrer showet i aften.'}</span>
+            </div>`}
       </div>
+      ${n <= 6 ? html`<${ToastLine} text=${line} class="tv-lobby-toast" />` : null}
+      ${theme ? html`<div class="tv-lengths tv-theme">
+          <b>${theme.emoji} ${theme.name}</b> 5 spørgsmål + finale
+        </div>`
+        : html`<div class="tv-lengths" role="radiogroup" aria-label="Spillængde">
+          ${Object.values(LENGTHS).map((L) => html`<button type="button" key=${L.id} role="radio" aria-checked=${len === L.id}
+              disabled=${!lengths.includes(L.id)} title=${lengths.includes(L.id) ? L.blurb : 'Vælg flere kategorier for at spille så længe'}
+              class=${cx('tv-len', len === L.id && 'is-on')} onClick=${() => tv.command('length', L.id)}>
+            <span class="tv-len-name">${L.label}</span>
+            <span class="tv-len-blurb">${shortBlurb(L.blurb)}</span>
+          </button>`)}
+        </div>`}
     </div>
+
+    <button type="button" class="tv-catsbtn" onClick=${() => tv.open({ kind: 'cats' })}>
+      <span>Kategorier</span>
+      <span>${preset ? preset.name : cats.length + '/' + CATEGORIES.length}</span>
+    </button>
+    <${Button} variant="gold" size="lg" icon="▶" class="tv-start-btn" onClick=${() => tv.command('start')}>
+      Start showet
+    <//>
   </div>`;
 }
 
@@ -121,23 +109,38 @@ function shortBlurb(b) {
   return m ? m[0] : b;
 }
 
-/** Dialogindhold: vælg kategorier (mindst 3). */
+const presets = [{ name: 'Alle', id: 'all', cats: CATEGORIES.map((c) => c.id) }, ...CATEGORY_GROUPS];
+
+/** Forvalg for hele familien, eller sammensæt selv en blanding. */
 export function CatsDialog({ st, tv }) {
-  const on = st.settings.cats || [];
+  const on = st.settings.cats;
+  const [single, setSingle] = useState(on.length === 1);
+  const select = (ids) => tv.command('cats', ids);
   const toggle = (id) => {
-    const has = on.indexOf(id) !== -1;
-    if (has && on.length <= 3) return;
-    const next = has ? on.filter((c) => c !== id) : on.concat([id]);
-    tv.command('cats', next);
+    if (single) return select([id]);
+    const next = on.includes(id) ? on.filter((c) => c !== id) : [...on, id];
+    if (next.length) select(next);
   };
   return html`<div class="tv-dlg-cats">
     <h2 class="tv-dlg-title">Hvilke kategorier skal med?</h2>
-    <p class="tv-dlg-sub">Mindst tre. ${plural(on.length, 'kategori', 'kategorier')} valgt.</p>
+    <div class="tv-presets">
+      ${presets.map((g) => html`<button type="button" key=${g.id}
+        aria-pressed=${!single && g.cats.length === on.length && g.cats.every((id) => on.includes(id))}
+        onClick=${() => { setSingle(false); select(g.cats); }}>${g.name}</button>`)}
+      <button type="button" aria-pressed=${single} onClick=${() => {
+        if (!single && on.length > 1) select([on[0]]);
+        setSingle(!single);
+      }}>Ét emne</button>
+    </div>
+    <p class="tv-dlg-sub" aria-live="polite">${on.length === 1
+      ? 'Fem spørgsmål og en finale. ' + (single ? 'Vælg et emne, eller tryk på »Ét emne« igen for at blande.' : 'Vælg flere for at blande.')
+      : plural(on.length, 'kategori', 'kategorier') + ' valgt. Tryk for at tilføje eller fjerne.'}</p>
     <div class="tv-catgrid">
-      ${CATEGORIES.map((c) => {
-        const isOn = on.indexOf(c.id) !== -1;
-        return html`<button type="button" key=${c.id} class=${cx('tv-catopt', isOn && 'is-on')} style=${{ '--cc': colorVar(c.color) }}
-          aria-pressed=${isOn ? 'true' : 'false'} onClick=${() => toggle(c.id)}>
+      ${CATEGORY_GROUPS.flatMap((g) => g.cats).map((id) => {
+        const c = CATEGORY_BY_ID[id];
+        const isOn = on.includes(id);
+        return html`<button type="button" key=${id} class=${cx('tv-catopt', isOn && 'is-on')} style=${{ '--cc': colorVar(c.color) }}
+          aria-pressed=${isOn} onClick=${() => toggle(id)}>
           <span class="tv-catopt-emoji" aria-hidden="true">${c.emoji}</span>
           <span class="tv-catopt-name">${c.name}</span>
           <span class="tv-catopt-check" aria-hidden="true">${isOn ? '✓' : ''}</span>

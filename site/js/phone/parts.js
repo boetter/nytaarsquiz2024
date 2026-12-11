@@ -8,6 +8,8 @@ import { Avatar, Button } from '../ui/kit.js';
 import { cx, colorVar } from '../lib/util.js';
 import { num } from '../lib/format.js';
 import { REACTIONS, LENGTHS } from '../game/protocol.js';
+import { QUESTIONS } from '../game/bank.js';
+import { availableLengths } from '../game/lengths.js';
 import { CATEGORY_BY_ID } from '../../data/categories.js';
 
 /** Kort spærring efter et tryk (fx 1 pr. sekund). → [klar, start()] */
@@ -105,12 +107,13 @@ export function HostBar({ state, onControl, compact }) {
   let body;
   if (ph === 'lobby') {
     const len = state.settings ? state.settings.length : 'klassisk';
-    body = html`<div class="ph-host-len" role="radiogroup" aria-label="Spillets længde">
-        ${LENGTH_IDS.map((id) => html`<button key=${id} type="button" role="radio" aria-checked=${len === id}
+    const choices = availableLengths(QUESTIONS, state.settings && state.settings.cats);
+    body = html`${choices.length ? html`<div class="ph-host-len" role="radiogroup" aria-label="Spillets længde">
+        ${LENGTH_IDS.map((id) => html`<button disabled=${!choices.includes(id)} key=${id} type="button" role="radio" aria-checked=${len === id}
             class=${cx('ph-host-tab', len === id && 'is-on')} onClick=${() => send('length', id, 'len-' + id)}>
           <b>${LENGTHS[id].label}</b><small>${LENGTHS[id].blurb.replace(/^hele året – /, '').replace(/^ca\. /, '')}</small>
         </button>`)}
-      </div>
+      </div>` : null}
       <${Button} variant="gold" size="md" block icon="🎬" class=${btnCls('start')} onClick=${() => send('start')}>
         ${state.players.length ? 'Start showet' : 'Start uden mobiler'}
       <//>`;

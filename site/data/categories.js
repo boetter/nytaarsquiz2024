@@ -66,6 +66,53 @@ export const CATEGORIES = [
     hex: '#FF6FCF',
     tagline: 'Lokale perler og årets skæveste historier',
   },
+  {
+    id: 'marvel', group: 'kids',
+    name: 'Marvel', emoji: '🍿', color: 'red', hex: '#FF4F6D',
+    tagline: 'Hvem er hvem bag masken?',
+  },
+  {
+    id: 'demon', group: 'kids',
+    name: 'Demon Slayer', emoji: '🌊', color: 'cyan', hex: '#39C6FF',
+    tagline: 'Træk vejret dybt, og følg Tanjiro',
+  },
+  {
+    id: 'hero', group: 'kids',
+    name: 'My Hero Academia', emoji: '⚡', color: 'yellow', hex: '#FFD23F',
+    tagline: 'Første skoledag for superhelte',
+  },
+  {
+    id: 'fortnite', group: 'kids',
+    name: 'Fortnite', emoji: '🎮', color: 'violet', hex: '#B872FF',
+    tagline: 'Hvor lander vi, og hvem huskede at takke chaufføren?',
+  },
+  {
+    id: 'roskilde', group: 'parents',
+    name: 'Roskilde Festival', emoji: '⛺', color: 'orange', hex: '#FF8A3D',
+    tagline: 'Pak teltet, og find vej til Orange Scene',
+  },
+  {
+    id: 'popkryds', group: 'parents',
+    name: 'Popkryds', emoji: '🎤', color: 'pink', hex: '#FF6FCF',
+    tagline: 'Gæt et hit, og få det på hjernen',
+  },
+  {
+    id: 'album', group: 'parents',
+    name: 'Årets bedste musikalbum', emoji: '💿', color: 'green', hex: '#2EDFA3',
+    tagline: 'Fra pladespilleren til Grammy-scenen',
+  },
+  {
+    id: 'midtvalg', group: 'parents',
+    name: 'Midtvejsvalg', emoji: '🗳️', color: 'blue', hex: '#6C7BFF',
+    tagline: 'USA går til valg mellem to præsidentvalg',
+  },
 ];
 
 export const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+
+// På forsiden og i spilvælgeren står familieemnerne først.
+export const CATEGORY_GROUPS = [
+  { id: 'kids', name: 'For børn' },
+  { id: 'parents', name: 'For forældre' },
+  { id: 'year', name: 'Året der gik' },
+].map((g) => ({ ...g, cats: CATEGORIES.filter((c) => (c.group || 'year') === g.id).map((c) => c.id) }));

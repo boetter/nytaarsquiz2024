@@ -32,7 +32,7 @@ export function RoundScreen({ state, me, mePub, local, actions, solo }) {
   return html`<section class="ph-scene ph-round">
     ${state.until ? html`<${TimeBar} startsAt=${state.at} endsAt=${state.until} now=${local.now} class="ph-bar" />` : null}
     <div class="ph-round-head">
-      <p class="ph-kicker">Runde ${r.no} af ${r.of} · ${num(r.qOf)} spørgsmål</p>
+      <p class="ph-kicker">${r.of === 1 ? 'Temarunde' : 'Runde ' + r.no + ' af ' + r.of} · ${num(r.qOf)} spørgsmål</p>
       <span class="ph-round-emoji" aria-hidden="true">${cat ? cat.emoji : '?'}</span>
       <h1 class="ph-round-name">${cat ? cat.name : r.cat}</h1>
       <p class="ph-round-tag">${cat ? cat.tagline : ''}</p>
@@ -48,12 +48,12 @@ export function RoundScreen({ state, me, mePub, local, actions, solo }) {
           ? html`<b>Du har brugt din joker</b><span>Den gjorde sit arbejde. Nu klarer du dig uden.</span>`
           : on
             ? html`<b>Jokeren er sat!</b><span>Dobbelt op i hele runden. Tryk igen for at fortryde.</span>`
-            : html`<b>Spil jokeren</b><span>${line(JOKER_SUBS, state.seed + ':j' + r.no)} Du har kun én.</span>`}
+            : html`<b>Spil jokeren</b><span>${r.of === 1 ? 'Tryk nu, og få dobbelt point for alle fem spørgsmål.' : line(JOKER_SUBS, state.seed + ':j' + r.no) + ' Du har kun én.'}</span>`}
       </span>
       ${on ? html`<span class="ph-joker-stamp" aria-hidden="true">SAT</span>` : null}
     </button>
     <p class="ph-foot-line">${solo
-      ? used ? 'Gør dig klar – første spørgsmål kommer om lidt.' : on ? 'Modigt! Første spørgsmål kommer om lidt.' : 'Sæt den i en kategori, du er skarp i.'
+      ? used ? 'Gør dig klar – første spørgsmål kommer om lidt.' : on ? 'Modigt! Første spørgsmål kommer om lidt.' : r.of === 1 ? 'Sidste chance inden finalen!' : 'Sæt den i en kategori, du er skarp i.'
       : others ? `${num(others)} ${others === 1 ? 'anden har' : 'andre har'} allerede sat deres joker.` : 'Ingen andre har sat deres joker endnu.'}</p>
   </section>`;
 }

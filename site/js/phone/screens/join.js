@@ -119,7 +119,7 @@ export function JoinScreen({ code: code0 = '', name: name0 = '', avatar: avatar0
   return html`<form class=${cx('ph-join', vv && vv.kb && 'is-kb')} style=${style} onSubmit=${submit} novalidate autocomplete="off">
     <${ConfettiBits} seed="join" count=${10} zone="corners" />
     <div class="ph-join-head">
-      <h1 class="ph-join-title"><span>Nytårsquiz</span> <em>2026</em></h1>
+      <h1 class="ph-join-title k-logo"><span>Nytårsquiz</span> <span class="k-year">2026</span></h1>
       <p class="ph-join-sub">Find mobilen frem – du er med om lidt.</p>
     </div>
 

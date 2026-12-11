@@ -1,10 +1,10 @@
-/* ==========================================================================
-   NYTÅRSQUIZ 2026 — designtokens
-   Konceptet hedder "Midnat & konfetti": alt på skærmen er enten
-     LYS PÅ HIMLEN  (glød, gnister, guld: fyrværkeri, uret, vinderen)  eller
-     PAPIR PÅ BORDET (mat, fladt, klippet: kort, bordkort, svarstrimler).
-   Ingen glas-effekter, ingen slørede paneler, ingen grå-på-grå.
-   ========================================================================== */
+/* Nytårsquiz 2026 · Midnat & konfetti */
+@font-face {
+  font-family: 'Fredoka';
+  src: url('../fonts/fredoka.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
 
 @font-face {
   font-family: 'Fraunces';
@@ -31,11 +31,11 @@
 
 :root {
   /* --- Nattehimlen (baggrunde) ------------------------------------------ */
-  --ink-0: #050817;          /* dybeste nat (kanter, vignette) */
-  --ink-1: #0B1026;          /* standardbaggrund */
-  --ink-2: #141B3D;          /* flade på nat */
-  --ink-3: #1F2857;          /* hævet flade på nat */
-  --ink-4: #323E7E;          /* streger og inaktive dele på nat */
+  --ink-0: #06031B;          /* dybeste nat (kanter, vignette) */
+  --ink-1: #0B0829;          /* standardbaggrund */
+  --ink-2: #181442;          /* flade på nat */
+  --ink-3: #251E5D;          /* hævet flade på nat */
+  --ink-4: #544C98;          /* streger og inaktive dele på nat */
 
   /* --- Papir (kort, strimler, bordkort) ---------------------------------- */
   --paper: #FFF4DC;          /* cremet papir */
@@ -44,12 +44,12 @@
   --paper-mute: #6A6385;     /* dæmpet tekst på papir */
 
   /* --- Lys (tekst og glød på nat) ---------------------------------------- */
-  --snow: #FFF9EC;           /* primær tekst på nat */
-  --mist: #B3BAE3;           /* sekundær tekst på nat */
-  --fog: #7E88BC;            /* tertiær tekst på nat */
-  --gold: #FFC53D;           /* guldet: vinder, facit, uret, primær knap */
+  --snow: #FFFAFF;           /* primær tekst på nat */
+  --mist: #D0CEF7;           /* sekundær tekst på nat */
+  --fog: #ADAAD8;            /* tertiær tekst på nat */
+  --gold: #FFD629;           /* guldet: vinder, facit, uret, primær knap */
   --gold-2: #FFE08F;         /* lyst guld (highlights) */
-  --gold-deep: #E0900A;      /* mørkt guld (skygge på guld) */
+  --gold-deep: #EB8F05;      /* mørkt guld (skygge på guld) */
   --gold-glow: rgba(255, 197, 61, 0.42);
 
   /* --- Konfetti (kategorier, spillere, svarmuligheder) ------------------- */
@@ -73,9 +73,9 @@
   --cat-ink: var(--paper-ink);
 
   /* --- Typografi ---------------------------------------------------------- */
-  --font-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-display: 'Fredoka', 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --font-text: 'Bricolage', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
-  /* Fraunces' særlige akser: blød + skæv = festlig. Brug dem på display-tekst. */
+  /* Akser til reservetypografien. */
   --display-vars: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
 
   /* Skala i rem. Roden skaleres pr. flade (se tv.css / phone.css), så 1rem

@@ -8,6 +8,7 @@ import { Avatar, ConfettiBits } from '../../ui/kit.js';
 import { cx, colorVar, clamp } from '../../lib/util.js';
 import { num } from '../../lib/format.js';
 import { usePointerDrag } from '../../lib/hooks.js';
+import { CATEGORY_BY_ID } from '../../../data/categories.js';
 import { LENGTHS } from '../../game/protocol.js';
 import { line, LOBBY_SUBS, LOBBY_WAIT } from '../lines.js';
 import { useCooldown } from '../parts.js';
@@ -83,7 +84,10 @@ export function RocketToy({ color, onLaunch }) {
 export function LobbyScreen({ state, me, mePub, actions }) {
   const seed = state.seed + ':lobby';
   const others = state.players.filter((p) => p.pid !== me.pid);
-  const len = LENGTHS[state.settings && state.settings.length] || LENGTHS.klassisk;
+  const cats = state.settings?.cats;
+  const theme = cats?.length === 1 && CATEGORY_BY_ID[cats[0]];
+  const len = theme ? { label: 'Temarunde', blurb: '5 + finale' }
+    : LENGTHS[state.settings && state.settings.length] || LENGTHS.klassisk;
   const [cheersReady, startCheer] = useCooldown(COOL);
   const [cheer, setCheer] = useState(0);
   const pending = !mePub;
@@ -92,7 +96,7 @@ export function LobbyScreen({ state, me, mePub, actions }) {
     <${ConfettiBits} seed=${'lobby' + me.pid} count=${8} zone="corners" />
     <div class="ph-lobby-head">
       <h1 class="ph-hero">${pending ? html`Du er på vej ind …` : html`Du er med, <span class="ph-hero-name">${me.name}</span>!`}</h1>
-      <p class="ph-sub">${pending ? 'Skærmen tæller dig med om et øjeblik.' : line(LOBBY_SUBS, seed)}</p>
+      <p class="ph-sub">${pending ? 'Skærmen tæller dig med om et øjeblik.' : theme ? theme.emoji + ' ' + theme.name : line(LOBBY_SUBS, seed)}</p>
     </div>
     <${RocketToy} color=${mePub ? mePub.color : 'gold'} onLaunch=${() => actions.fx('rocket')} />
     <div class="ph-lobby-cheer">

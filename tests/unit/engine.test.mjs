@@ -231,6 +231,7 @@ function playGame(o) {
   h.sync();
   if (o.mode !== 'solo') assert.equal(h.pub().players.length, Math.min(o.n, MAX_PLAYERS));
   h.cmd('length', o.length);
+  if (o.cats) h.cmd('cats', o.cats);
   h.cmd('start');
   let prev = h.pub();
   const phases = [];
@@ -262,6 +263,28 @@ function playGame(o) {
 }
 
 describe('engine: hele spil fra lobby til podie', () => {
+  test('én kategori giver fem spørgsmål og en finale i samme tema uden afstemning', () => {
+    for (const mode of ['fest', 'solo']) {
+      const { h, phases } = playGame({ mode, n: 1, length: 'maraton', cats: ['sport'], bank: BIG });
+      const { history } = h.engine.view();
+      assert.equal(h.pub().settings.length, 'maraton');
+      assert.ok(!phases.includes('vote'));
+      assert.equal(history.length, 6);
+      assert.ok(history.every((q) => q.cat === 'sport'));
+      assert.equal(history[5].final, true);
+      assert.equal(new Set(history.map((q) => q.id)).size, 6);
+    }
+  });
+  test('maraton med fire kategorier à tretten spørgsmål har otte hele runder og finale', () => {
+    const bank = makeBank({ n: 12, finals: CATS.length });
+    const cats = CATS.slice(-4);
+    const { h } = playGame({ mode: 'fest', n: 0, length: 'maraton', cats, bank });
+    const { history } = h.engine.view();
+    assert.equal(history.length, 49);
+    assert.equal(new Set(history.map((q) => q.id)).size, 49);
+    assert.ok(history.every((q) => cats.includes(q.cat)));
+    assert.equal(history[48].final, true);
+  });
   const lengths = Object.keys(LENGTHS);
   const counts = [0, 1, 3, 8, 30];
   for (const length of lengths) {
@@ -334,7 +357,7 @@ describe('engine: lobby og start', () => {
     assert.equal(p.awardNo, 0);
   });
   test('length kun i lobbyen og kun gyldige', () => {
-    const h = setup();
+    const h = setup({ bank: BIG }); // Maraton kræver otte hele runder og en finale.
     h.cmd('length', 'maraton');
     assert.equal(h.pub().settings.length, 'maraton');
     h.cmd('length', 'zzz');
@@ -480,6 +503,26 @@ describe('engine: afstemning', () => {
     const p = goTo(h, 'vote');
     h.wait(TIMING.VOTE + 250);
     assert.ok(p.vote.options.includes(h.pub().vote.winner));
+  });
+
+  test('et kategoriskift begrænser også forsinkede længdevalg fra fjernbetjeningen', () => {
+    const h = setup({ bank: BIG });
+    h.cmd('length', 'maraton');
+    assert.equal(h.pub().settings.length, 'maraton');
+    h.cmd('cats', ['politik', 'sport']);
+    assert.equal(h.pub().settings.length, 'klassisk');
+    h.cmd('length', 'maraton');
+    assert.equal(h.pub().settings.length, 'klassisk');
+    h.cmd('length', 'kvik');
+    assert.equal(h.pub().settings.length, 'kvik');
+  });
+
+  test('første afstemning i et blandet spil giver et valg fra hver gruppe', () => {
+    const h = setup({ bank: BIG });
+    h.cmd('start');
+    const options = goTo(h, 'vote').vote.options;
+    const groups = options.map((id) => CATEGORIES.find((c) => c.id === id).group || 'year');
+    assert.deepEqual(groups.sort(), ['kids', 'parents', 'year']);
   });
 
   test('kategorier: ingen genbrug, før alle er spillet', () => {

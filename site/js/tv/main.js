@@ -8,9 +8,11 @@ import { api } from '../net/api.js';
 import { createSky } from '../fx/fireworks.js';
 import { sound } from '../fx/sound.js';
 import { createLiveRuntime, readSaved, clearSaved } from './runtime.js';
+import { CATEGORIES } from '../../data/categories.js';
 import { App } from './app.js';
 
 const P = new URLSearchParams(location.search);
+const theme = CATEGORIES.find((c) => c.id === P.get('tema'));
 const root = document.getElementById('app');
 
 function makeSkies() {
@@ -62,6 +64,8 @@ function Boot() {
       /* privat tilstand */
     }
     const rt = createLiveRuntime({ code, hostKey, snap, local });
+    if (theme && (!snap || snap.phase === 'lobby')) rt.command('cats', [theme.id]);
+    if (theme) history.replaceState(null, '', location.pathname);
     mount(rt);
   };
   const startLocal = () => startLive('LOKAL', 'lokal', null, true);
@@ -77,7 +81,7 @@ function Boot() {
   const check = () => {
     setMode({ k: 'checking' });
     const saved = readSaved();
-    const offer = (sv) => (reloaded(sv) ? startLive(sv.code, sv.hostKey, sv.snap, !!sv.local) : setMode({ k: 'resume', saved: sv }));
+    const offer = (sv) => (reloaded(sv) && (!theme || sv.snap.phase === 'lobby') ? startLive(sv.code, sv.hostKey, sv.snap, !!sv.local) : setMode({ k: 'resume', saved: sv }));
     api.ping().then(
       () => {
         if (saved && !saved.local) {

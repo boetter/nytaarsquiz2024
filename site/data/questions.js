@@ -13,5 +13,14 @@ import penge from './questions/penge.js';
 import verden from './questions/verden.js';
 import natur from './questions/natur.js';
 import skaevt from './questions/skaevt.js';
+import marvel from './questions/marvel.js';
+import demon from './questions/demon.js';
+import hero from './questions/hero.js';
+import fortnite from './questions/fortnite.js';
+import roskilde from './questions/roskilde.js';
+import popkryds from './questions/popkryds.js';
+import album from './questions/album.js';
+import midtvalg from './questions/midtvalg.js';
 
-export const QUESTIONS = [].concat(politik, sport, kultur, royal, penge, verden, natur, skaevt);
+export const QUESTIONS = [].concat(politik, sport, kultur, royal, penge, verden, natur, skaevt,
+  marvel, demon, hero, fortnite, roskilde, popkryds, album, midtvalg);
