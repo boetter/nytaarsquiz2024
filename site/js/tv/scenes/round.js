@@ -37,7 +37,7 @@ export function RoundScene({ st, view, tv }) {
     <div class="tv-round-main">
       <div class="tv-round-disc" aria-hidden="true">${c ? c.emoji : '⭐'}</div>
       <div class="tv-round-text">
-        <span class="tv-round-kicker">Runde ${r.no} af ${r.of}</span>
+        <span class="tv-round-kicker">${r.of === 1 ? 'Temarunde' : 'Runde ' + r.no + ' af ' + r.of}</span>
         <h1 class="tv-round-name">${c ? c.name : 'Næste runde'}</h1>
         <p class="tv-round-tag">${c ? c.tagline : ''}</p>
         <div class="tv-round-meta">
@@ -52,8 +52,8 @@ export function RoundScene({ st, view, tv }) {
       ? html`<div class="tv-jokerbar">
           <div class="tv-jokerbar-card" aria-hidden="true"><span>🃏</span><b>×2</b></div>
           <div class="tv-jokerbar-text">
-            <span class="tv-jokerbar-title">Jokeren: dobbelt op i hele runden</span>
-            <span class="tv-jokerbar-sub">${left ? `Sæt den nu på mobilen. ${left} ${left === 1 ? 'har' : 'har'} stadig sin joker.` : jokers.length ? 'Ingen flere jokere tilbage.' : 'Alle jokere er brugt.'}</span>
+            <span class="tv-jokerbar-title">Få dobbelt point med jokeren</span>
+            <span class="tv-jokerbar-sub">${left ? `Tryk på mobilen. ${left} har stadig en joker.` : jokers.length ? 'Ingen flere jokere tilbage.' : 'Alle jokere er brugt.'}</span>
           </div>
           <div class="tv-jokers">
             ${jokers.map((pid, i) => html`<span key=${pid} class="tv-joker" style=${{ '--i': i % 8 }}>

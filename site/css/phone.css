@@ -1220,10 +1220,10 @@
   box-shadow: var(--pop-1);
 }
 .ph-mini-block b { font-family: var(--font-display); font-variation-settings: var(--display-vars); font-weight: 900; font-size: 1.5rem; line-height: 1; }
-.ph-mini-block small { font-weight: 700; font-size: 0.8rem; color: var(--paper-mute); font-variant-numeric: tabular-nums; }
-.ph-mini-col.is-1 .ph-mini-block { height: 5.4rem; background: var(--gold); }
-.ph-mini-col.is-2 .ph-mini-block { height: 4.3rem; background: var(--paper); }
-.ph-mini-col.is-3 .ph-mini-block { height: 3.5rem; background: var(--paper-2); }
+.ph-mini-block small { font-weight: 700; font-size: 0.8rem; color: var(--paper-ink); font-variant-numeric: tabular-nums; }
+.ph-mini-col.is-1 .ph-mini-block { height: 5.4rem; background: linear-gradient(#fffaa1,#ffd320 36%,#ffa419); border-color: #ffde49; box-shadow: 0 0 1.1rem #ffb21766; }
+.ph-mini-col.is-2 .ph-mini-block { height: 4.3rem; background: linear-gradient(#fff,#bfbdf4); border-color: #dad3ff; }
+.ph-mini-col.is-3 .ph-mini-block { height: 3.5rem; background: linear-gradient(#ffd7b1,#ff9559); border-color: #ffb891; }
 .ph-mini-col.is-me .ph-mini-name { color: var(--gold); }
 .ph-mini-col.is-empty { visibility: hidden; }
 .ph-podium-actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
@@ -1652,5 +1652,27 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ph-rocket-fly { animation-duration: 1ms; }
+  .ph-mini-col, .ph-rule, .ph-vcard, .ph-vote-ballot { animation-delay: 0ms; }
   .ph-look-eyes, .ph-look-ray, .ph-look-arrow, .ph-notice-disc.is-busy { animation: none; }
 }
+
+/* Festlys langs kanten. Midten holdes fri til spørgsmålene. */
+html.is-phone {
+  background-image: linear-gradient(transparent, var(--ink-1) 54%), url('../img/fest.webp');
+  background-size: 100% auto, 100% auto;
+  background-repeat: no-repeat;
+}
+@media (max-width: 639px), (max-height: 520px) {
+  html.is-phone { background-image: radial-gradient(ellipse at 50% 20%, #321867, transparent 79%); }
+  .ph-vote-head { text-align: center; }
+}
+.ph-host-tab:disabled { opacity: .4; }
+.ph-join .ph-join-title { letter-spacing: -.012em; }
+.ph-join .ph-join-sub { margin-top: .65rem; }
+.ph-vcard:not(.is-on) .ph-vcard-tag { color: #fffcff; }
+.ph-vcard:not(.is-on) .ph-vcard-emoji { background: #10062742; border-color: #ffffff52; }
+.ph-vote-list .ph-vcard.is-on { background: var(--gold); }
+.ph-vcard-check { color: var(--ink-0); }
+.ph-round-head .ph-round-name, .ph-vote-head .ph-title { text-shadow: 0 .075em #6b2bb1, 0 .16em .4em #080121; }
+.ph-rule { border-color: #b6a2ff; background: linear-gradient(150deg,#493291,#21144f); color: var(--snow); }
+.ph-rule .ph-rule-text span { color: var(--mist); }

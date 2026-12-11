@@ -67,8 +67,25 @@ function SceneSwitch({ k, children }) {
 }
 
 function Dialog({ title, children, onClose, actions }) {
+  const box = useRef(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    const restore = opener?.matches(':focus-visible');
+    box.current?.querySelector('button')?.focus();
+    return () => { if (restore) opener.focus(); };
+  }, []);
+  const tab = (e) => {
+    if (e.key !== 'Tab') return;
+    const buttons = box.current.querySelectorAll('button:not(:disabled)');
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (e.target === (e.shiftKey ? first : last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  };
   return html`<div class="tv-dlg-backdrop" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="tv-dlg" role="dialog" aria-modal="true" aria-label=${title || ''}>
+    <div ref=${box} onKeyDown=${tab} class="tv-dlg" role="dialog" aria-modal="true" aria-label=${title || ''}>
       <button type="button" class="tv-dlg-x" aria-label="Luk" onClick=${onClose}>✕</button>
       ${children}
       ${actions ? html`<div class="tv-dlg-actions">${actions}</div>` : null}
@@ -180,8 +197,8 @@ export function App({ rt, back, front, error }) {
               if (!p || FX_PHASES.indexOf(s.phase) === -1) break;
               if (e.kind === 'rocket') back.rocket({ x: 0.08 + Math.random() * 0.84, color: hexOf(p.color), label: p.name, size: 0.75 });
               else if (e.e) {
-                // Under afsløringen skal facit og fakta kunne læses: reaktionerne stiger op langs kanterne.
-                const side = s.phase === 'reveal';
+                // Hold reaktioner langs kanten, så QR-koden og facit bliver fri.
+                const side = s.phase === 'reveal' || s.phase === 'lobby';
                 const x = side ? (Math.random() < 0.5 ? 0.02 : 0.935) + Math.random() * 0.045 : 0.06 + Math.random() * 0.88;
                 front.emoji({ x, emoji: e.e, size: side ? 1 : 1.3 });
               }
@@ -279,6 +296,8 @@ export function App({ rt, back, front, error }) {
         return;
       }
       const s = stRef.current;
+      // I lobbyen skal tastaturet kunne aktivere en fokuseret knap.
+      if (s.phase === 'lobby' && e.target.closest?.('button') && (key === ' ' || key === 'Enter')) return;
       if (key === ' ' || key === 'Enter' || key === 'ArrowRight') {
         e.preventDefault();
         if (!e.repeat) next();

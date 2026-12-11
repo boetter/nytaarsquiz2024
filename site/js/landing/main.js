@@ -98,9 +98,13 @@ function initJoin() {
     }
     if (dropped) {
       shake();
-      say('Kun konsonanter – koden har ingen vokaler og ingen tal.', 'warn');
+      say('Brug kun konsonanter.', 'warn');
     } else if (code.length === CODE_LENGTH) {
       say('Klar! Tryk på »Jeg er med«.');
+      if (sky && !box.classList.contains('is-full') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const rect = box.getBoundingClientRect();
+        sky.confetti({ x: (rect.left + rect.width / 2) / innerWidth, y: rect.top / innerHeight, count: 60, power: .9 });
+      }
     } else if (!hint.classList.contains('is-warn')) {
       say(baseHint);
     }
@@ -122,7 +126,7 @@ function initJoin() {
     if (code.length > 0 && code.length < CODE_LENGTH) {
       shake();
       const left = CODE_LENGTH - code.length;
-      say(`Koden har fire bogstaver – der mangler ${left === 1 ? 'ét' : left}.`, 'warn');
+      say(`Der mangler ${left === 1 ? 'ét' : left}.`, 'warn');
       input.focus();
       return;
     }
@@ -149,7 +153,7 @@ function el(tag, cls, text) {
 }
 
 async function initData() {
-  const [{ CATEGORIES }, { MECHANICS }, { QUESTIONS }, { num }] = await Promise.all([
+  const [{ CATEGORIES, CATEGORY_GROUPS }, { MECHANICS }, { QUESTIONS }, { num }] = await Promise.all([
     import('../../data/categories.js'),
     import('../mechanics/index.js'),
     import('../game/bank.js'),
@@ -160,7 +164,11 @@ async function initData() {
   const facts = $('ln-facts');
   if (facts) {
     // Hårde mellemrum: tallet og ordet skilles aldrig ad ved linjeskift.
-    facts.textContent = `${num(QUESTIONS.length)}\u00a0spørgsmål, ${CATEGORIES.length}\u00a0kategorier, ${mechs.length}\u00a0måder at svare\u00a0på`;
+    facts.textContent = '';
+    [num(QUESTIONS.length) + ' spørgsmål', CATEGORIES.length + ' kategorier', mechs.length + ' måder at svare på'].forEach((part, i) => {
+      if (i) facts.appendChild(el('span', 'ln-sep', ', '));
+      facts.appendChild(el('span', '', part));
+    });
   }
 
   const mechList = $('ln-mech-list');
@@ -180,21 +188,50 @@ async function initData() {
   }
 
   const catList = $('ln-cat-list');
-  if (catList && CATEGORIES.length) {
-    CATEGORIES.forEach((c, i) => {
+  const dialog = $('ln-theme');
+  const filters = $('ln-filters');
+  if (!catList || !filters || !dialog) return;
+  const byId = new Map(CATEGORIES.map((c) => [c.id, c]));
+  const showTheme = (c) => {
+    $('ln-theme-name').textContent = c.name;
+    $('ln-theme-icon').textContent = c.emoji;
+    $('ln-theme-tag').textContent = c.tagline;
+    $('ln-theme-tv').href = '/tv?tema=' + encodeURIComponent(c.id);
+    $('ln-theme-solo').href = '/solo?tema=' + encodeURIComponent(c.id);
+    dialog.showModal();
+  };
+  dialog.addEventListener('click', (e) => {
+    if (e.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+  });
+  for (const group of CATEGORY_GROUPS) {
+    for (const id of group.cats) {
+      const c = byId.get(id);
       const li = el('li', 'ln-cat');
-      li.style.setProperty('--i', String(i));
-      const b = el('span', 'k-catbadge k-catbadge--lg');
-      b.style.setProperty('--bc', 'var(--c-' + c.color + ')');
-      b.appendChild(el('span', 'k-catbadge-emoji', c.emoji)).setAttribute('aria-hidden', 'true');
-      b.appendChild(el('span', 'k-catbadge-name', c.name));
-      li.appendChild(b);
-      li.appendChild(el('span', 'ln-cat-tag', c.tagline));
+      li.dataset.group = group.id;
+      const btn = el('button', 'ln-cat-btn');
+      btn.type = 'button';
+      btn.setAttribute('aria-haspopup', 'dialog');
+      btn.style.setProperty('--accent', c.hex);
+      btn.appendChild(el('span', 'ln-cat-icon', c.emoji)).setAttribute('aria-hidden', 'true');
+      btn.appendChild(el('span', 'ln-cat-name', c.name));
+      btn.addEventListener('click', () => showTheme(c));
+      li.appendChild(btn);
       catList.appendChild(li);
-    });
-    $('ln-cats-h').textContent = `${word(CATEGORIES.length)} kategorier`;
-    $('ln-cats').hidden = false;
+    }
   }
+  for (const group of [{ id: 'all', name: 'Alle' }, ...CATEGORY_GROUPS]) {
+    const btn = el('button', 'ln-filter', group.name);
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(group.id === 'all'));
+    btn.addEventListener('click', () => {
+      for (const b of filters.children) b.setAttribute('aria-pressed', String(b === btn));
+      for (const item of catList.children) item.hidden = group.id !== 'all' && item.dataset.group !== group.id;
+    });
+    filters.appendChild(btn);
+  }
+  $('ln-cats').hidden = false;
 }
 
 // ---------------------------------------------------------------------------

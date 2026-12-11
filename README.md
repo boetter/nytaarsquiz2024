@@ -1,9 +1,12 @@
 # Nytårsquiz 2026 🎆
 
-Et nytårsshow i browseren om året, der gik i Danmark. Storskærmen er scenen, gæsternes mobiler er
+Et nytårsshow i browseren for hele familien. Storskærmen er scenen, gæsternes mobiler er
 controllere – ingen app, intet login, bare en QR-kode.
 
-- **126 faktatjekkede spørgsmål** om 2026 i **8 kategorier** – med kilde og en sjov uddybning efter hvert svar
+- **230 spørgsmål i 16 kategorier** med kilde og en kort historie efter hvert svar
+- **For børn** med Marvel, Demon Slayer, My Hero Academia og Fortnite
+- **For forældre** med Roskilde Festival, Popkryds, Årets bedste musikalbum og Midtvejsvalg i USA
+- **Året der gik** med de otte oprindelige kategorier om Danmark og verden i 2026
 - **9 måder at svare på:** ryst champagneflasken, swipe sandt/skrøne, fyr en raket af mod et tal,
   stabl kransekagen, sæt nålen i Danmarkskortet, drej årshjulet, forbind serpentinerne, saml
   bogstavbomben – og den klassiske med fire svar
@@ -20,7 +23,13 @@ controllere – ingen app, intet login, bare en QR-kode.
 2. Gæsterne scanner QR-koden med mobilen – eller går ind på forsiden og taster rumkoden på fire bogstaver.
    En tablet eller bærbar kan også bruges i stedet for en mobil, og mobilen kan holdes både på
    højkant og på langs.
-3. Vælg længde, og tryk **Start showet**. Showet kører af sig selv; værten kan altid trykke videre.
+3. Vælg **Kategorier** for at spille med alle emner, en hel gruppe eller din egen blanding.
+   Om muligt får hver gruppe en plads i afstemningen. Finalen kommer fra de valgte emner.
+4. Vælg længde, og tryk **Start showet**. Showet kører af sig selv. Værten kan altid trykke videre.
+
+**Prøv en temarunde** ved at trykke på en kategori på forsiden og vælge storskærm eller solo.
+Så får I fem spørgsmål og en finale i samme emne. I kan også gå direkte til en kategori med
+fx `/tv?tema=fortnite` eller `/solo?tema=popkryds`.
 
 | Længde   | Runder × spørgsmål | Varer ca. |
 | -------- | ------------------ | --------- |
@@ -36,7 +45,7 @@ egen mobil via fjernbetjenings-linket på storskærmen.
 **Uden mobiler:** Start showet uden spillere, så bliver storskærmen en klassisk oplæser-quiz –
 svarmulighederne vises på skærmen, og facit afsløres, når tiden er gået.
 
-**Alene:** `/solo` er hele quizzen på én skærm med personlig rekord.
+**Alene:** `/solo` er hele quizzen på én skærm med personlig rekord for hver temarunde eller kombination af gruppe og spillængde.
 
 Spillet husker, hvilke spørgsmål I har haft, så næste omgang byder på nye. Genindlæser nogen siden
 eller slukker skærmen, kommer de ind igen med samme navn og point.
@@ -188,7 +197,7 @@ samtidig uden websockets. Ingen cookies, ingen sporing, ingen persondata ud over
 selv skriver.
 
 Preact og htm ligger samlet i `site/js/vendor/` (genskabes med `npm run vendor`). Skrifterne
-Fraunces og Bricolage Grotesque er lagt med i `site/fonts/` under SIL Open Font License.
+Fredoka, Fraunces og Bricolage Grotesque er lagt med i `site/fonts/` under SIL Open Font License.
 Danmarkskortet i `site/data/dkmap.js` er bygget af kystlinjerne i GSHHG (© Wessel & Smith, LGPL v3)
 og landegrænsen fra Natural Earth (public domain) med `tools/build-dkmap.mjs`.
 

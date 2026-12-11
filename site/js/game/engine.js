@@ -66,6 +66,7 @@ import { PROTO, PHASE, TIMING, LENGTHS, PLAYER_COLORS, MAX_PLAYERS, NAME_MAX, RE
 import { judge as baseJudge, NO_ANSWER } from './judge.js';
 import { scoreAnswer, finalPoints, wagerMax, clampWager, rankPlayers, rankMap, move } from './scoring.js';
 import { pickFinal, voteOptions, pickRound } from './deck.js';
+import { availableLengths } from './lengths.js';
 import { computeAwards } from './awards.js';
 
 export const TITLE = 'Nytårsquiz 2026';
@@ -148,6 +149,7 @@ export function createEngine(opts) {
   const questions = Array.isArray(o.questions) ? o.questions.filter((q) => q && isStr(q.id)) : [];
   const categories = Array.isArray(o.categories) ? o.categories : [];
   const catIds = categories.map((c) => c && c.id).filter(isStr);
+  const groupByCat = new Map(categories.filter(Boolean).map((c) => [c.id, c.group]));
   const bankId = isStr(o.bankId) ? o.bankId : '';
   const mode = o.mode === 'solo' ? 'solo' : 'fest';
   const solo = mode === 'solo';
@@ -405,10 +407,13 @@ export function createEngine(opts) {
   // --------------------------------------------------------------------------
   function startGame() {
     resetGame();
-    const len = lengthDef();
+    const cats = s.settings.cats;
+    const len = cats.length === 1 ? { rounds: 1, perRound: 5 } : lengthDef();
     s.roundsOf = len.rounds;
     s.perRound = len.perRound;
-    const fq = pickFinal(questions, { used: s.used, random });
+    const fq = pickFinal(questions.filter((q) => cats.includes(q.cat)), {
+      used: s.used, random, perRound: s.perRound, rounds: s.roundsOf,
+    });
     s.finalId = fq ? fq.id : null;
     enter(PHASE.INTRO, now() + TIMING.INTRO);
   }
@@ -417,6 +422,8 @@ export function createEngine(opts) {
     if (s.roundNo >= s.roundsOf) return startFinal();
     const options = voteOptions({
       cats: s.settings.cats,
+      groupByCat,
+      perRound: s.perRound,
       played: s.played,
       questions,
       asked: s.asked,
@@ -985,12 +992,20 @@ export function createEngine(opts) {
         break;
       }
       case 'length':
-        if (s.phase === PHASE.LOBBY && isStr(arg) && LENGTHS[arg]) s.settings.length = arg;
+        if (s.phase === PHASE.LOBBY && isStr(arg) && LENGTHS[arg]) {
+          // En mobil kan stadig vise de gamle længder lige efter værtens kategoriskift.
+          const options = availableLengths(questions, s.settings.cats);
+          if (!options.length || options.includes(arg)) s.settings.length = arg;
+        }
         break;
       case 'cats':
         if (s.phase === PHASE.LOBBY && Array.isArray(arg)) {
           const list = catIds.filter((c) => arg.indexOf(c) !== -1);
-          if (list.length) s.settings.cats = list;
+          if (list.length) {
+            s.settings.cats = list;
+            const options = availableLengths(questions, list);
+            if (options.length && !options.includes(s.settings.length)) s.settings.length = options[options.length - 1];
+          }
         }
         break;
       case 'again':

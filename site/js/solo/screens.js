@@ -8,10 +8,26 @@ import { Button, ConfettiBits, Stamp, Avatar } from '../ui/kit.js';
 import { cx } from '../lib/util.js';
 import { num } from '../lib/format.js';
 import { AVATARS, LENGTHS, NAME_MAX } from '../game/protocol.js';
+import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_BY_ID } from '../../data/categories.js';
 import { useShare } from '../phone/screens/podium.js';
 import { clipName } from '../phone/screens/join.js';
 
 const LENGTH_IDS = Object.keys(LENGTHS);
+const THEMES = new Map([
+  ...CATEGORY_GROUPS.map((g) => [g.id, g]),
+  ...CATEGORIES.map((c) => [c.id, { ...c, cats: [c.id] }]),
+]);
+
+export function themeById(id) {
+  return THEMES.get(id);
+}
+
+// En enkelt kategori har altid samme længde. Bevar nøglerne for de gamle rekorder.
+export function recordKey(theme, length) {
+  const choice = themeById(theme);
+  if (!choice) return length;
+  return choice.cats.length === 1 ? choice.id : choice.id + ':' + length;
+}
 
 /** Antal spørgsmål i en længde (+ finalen). */
 export function questionsIn(id) {
@@ -20,23 +36,27 @@ export function questionsIn(id) {
 }
 
 /**
- * @param {{ name?: string, avatar?: string, length?: string, records?: object, muted?: boolean,
- *           onStart: (o:{name:string,avatar:string,length:string}) => void, onMute?: (b:boolean) => void }} p
+ * @param {{ name?: string, avatar?: string, length?: string, theme?: string, records?: object, muted?: boolean,
+ *           onStart: (o:{name:string,avatar:string,length:string,theme:string}) => void, onMute?: (b:boolean) => void }} p
  */
-export function SoloStart({ name: name0 = '', avatar: av0 = '', length: len0 = 'kvik', records = {}, muted, onStart, onMute }) {
+export function SoloStart({ name: name0 = '', avatar: av0 = '', length: len0 = 'kvik', theme: theme0 = '', records = {}, muted, onStart, onMute }) {
   const [name, setName] = useState(clipName(name0));
   const [avatar, setAvatar] = useState(AVATARS.indexOf(av0) !== -1 ? av0 : AVATARS[0]);
   const [length, setLength] = useState(LENGTHS[len0] ? len0 : 'kvik');
+  const [theme, setTheme] = useState(theme0);
+  const choice = themeById(theme);
+  const single = choice && choice.cats.length === 1;
+  const best = records[recordKey(theme, length)];
   const go = (e) => {
     if (e) e.preventDefault();
-    onStart({ name: name.trim() || 'Dig', avatar, length });
+    onStart({ name: name.trim() || 'Dig', avatar, length, theme });
   };
   return html`<form class="so-start ph-scene" onSubmit=${go} autocomplete="off">
     <${ConfettiBits} seed="solo-start" count=${12} zone="corners" />
     <header class="so-head">
       <span class="so-badge">Solo</span>
-      <h1 class="so-title">Nytårsquiz <em>2026</em></h1>
-      <p class="ph-sub">Hele året i quiz – på din egen skærm og i dit eget tempo.</p>
+      <h1 class="so-title k-logo"><span>Nytårsquiz</span> <span class="k-year">2026</span></h1>
+      <p class="ph-sub">Vælg ét emne, eller bland flere.</p>
     </header>
 
     <div class="so-who">
@@ -44,7 +64,7 @@ export function SoloStart({ name: name0 = '', avatar: av0 = '', length: len0 = '
       <label class="so-who-name">
         <span class="ph-label">Dit navn <small>(valgfrit)</small></span>
         <input class="ph-input" type="text" autocomplete="nickname" autocapitalize="words" enterkeyhint="done" spellcheck="false"
-          maxlength=${NAME_MAX * 2} placeholder="Dig" value=${name}
+          maxlength=${NAME_MAX * 2} placeholder="Fx Maja" value=${name}
           onInput=${(e) => { const v = clipName(e.currentTarget.value); if (v !== e.currentTarget.value) e.currentTarget.value = v; setName(v); }} />
       </label>
     </div>
@@ -53,10 +73,26 @@ export function SoloStart({ name: name0 = '', avatar: av0 = '', length: len0 = '
         class=${cx('ph-av', a === avatar && 'is-on')} onClick=${() => setAvatar(a)}>${a}</button>`)}
     </div>
 
-    <div class="so-lens" role="radiogroup" aria-label="Længde">
+    <label class="so-theme">
+      <span class="sr-only">Kategorier</span>
+      <select value=${theme} onChange=${(e) => setTheme(e.currentTarget.value)}>
+        <option value="">Alle kategorier</option>
+        ${CATEGORY_GROUPS.map((g) => html`<option key=${g.id} value=${g.id}>${g.name}</option>`)}
+        ${CATEGORY_GROUPS.map((g) => html`<optgroup key=${'group-' + g.id} label=${g.name + ' · temarunde'}>
+          ${g.cats.map((id) => html`<option key=${id} value=${id}>${CATEGORY_BY_ID[id].emoji} ${CATEGORY_BY_ID[id].name}</option>`)}
+        </optgroup>`)}
+      </select>
+    </label>
+
+    ${single ? html`<div class="so-short" role="status">
+      <span aria-hidden="true">${choice.emoji}</span>
+      <div><b>Temarunde</b><p>5 spørgsmål + midnatsfinalen</p>
+        ${best ? html`<small>Rekord ${num(best.score)} point</small>` : null}
+      </div>
+    </div>` : html`<div class="so-lens" role="radiogroup" aria-label="Længde">
       ${LENGTH_IDS.map((id) => {
         const l = LENGTHS[id];
-        const rec = records[id];
+        const rec = records[recordKey(theme, id)];
         return html`<button key=${id} type="button" role="radio" aria-checked=${length === id}
             class=${cx('so-len', length === id && 'is-on')} onClick=${() => setLength(id)}>
           <b>${l.label}</b>
@@ -64,10 +100,10 @@ export function SoloStart({ name: name0 = '', avatar: av0 = '', length: len0 = '
           <small>${rec ? 'Rekord ' + num(rec.score) : l.blurb}</small>
         </button>`;
       })}
-    </div>
+    </div>`}
 
     <div class="so-go">
-      <${Button} type="submit" variant="gold" size="lg" block icon="▶">Start<//>
+      <${Button} type="submit" variant="gold" size="lg" block>Start<//>
       <div class="so-links">
         <button type="button" class="so-mute" aria-pressed=${!muted} onClick=${() => onMute && onMute(!muted)}>${muted ? '🔇 Lyd fra' : '🔊 Lyd til'}</button>
         <a href="/" class="so-home">Til forsiden</a>
@@ -77,35 +113,41 @@ export function SoloStart({ name: name0 = '', avatar: av0 = '', length: len0 = '
 }
 
 /**
- * @param {{ me: {name,avatar}, score: number, right: number, of: number, length: string, record: boolean,
+ * @param {{ me: {name,avatar}, score: number, right: number, of: number, length: string, theme?: string, record: boolean,
  *           best?: number|null, onAgain: Function, demo?: boolean }} p
  */
-export function SoloEnd({ me, score, right, of, length, record, best, onAgain, demo }) {
+export function SoloEnd({ me, score, right, of, length, theme, record, best, onAgain, demo }) {
   const [msg, share] = useShare();
   const l = LENGTHS[length] || LENGTHS.kvik;
-  const text = `Jeg fik ${num(score)} point og ${num(right)} af ${num(of)} rigtige i Nytårsquiz 2026 (${l.label}).${record ? ' Ny personlig rekord!' : ''} Kan du slå mig?`;
+  const choice = themeById(theme);
+  const single = choice && choice.cats.length === 1;
+  const title = choice ? choice.name : l.label;
+  const detail = single ? 'Temarunde' : choice ? l.label : l.blurb;
+  const game = choice && !single ? title + ' · ' + detail : title;
+  const url = '/solo' + (choice ? '?tema=' + choice.id + (single ? '' : '&laengde=' + l.id) : '');
+  const text = `Jeg fik ${num(score)} point og ${num(right)} af ${num(of)} rigtige i Nytårsquiz 2026 (${game}).${record ? ' Ny personlig rekord!' : ''} Kan du slå mig?`;
   const pct = of ? right / of : 0;
-  const verdict = pct >= 0.8 ? 'Du kender dit 2026 til fingerspidserne.' : pct >= 0.55 ? 'Flot! Året sidder godt fast.' : pct >= 0.3 ? 'Godt gået – og nu ved du lidt mere.' : 'Året gik vist lidt hen over hovedet på dig. Prøv igen!';
+  const verdict = pct === 1 ? 'Fuld plade! Hvem tør udfordre dig?' : pct >= 0.8 ? 'Du er klar til at dyste mod hele familien!' : pct >= 0.55 ? 'Flot! Du fik over halvdelen rigtige.' : 'Klar til revanche?';
   return html`<section class="so-end ph-scene">
     <${ConfettiBits} seed="solo-end" count=${18} zone="edges" />
-    <p class="ph-kicker">Godt nytår, ${me.name}!</p>
+    <p class="ph-kicker">${me.name === 'Dig' ? 'Godt nytår!' : 'Godt nytår, ' + me.name + '!'}</p>
     <div class="so-score">
       <span class="so-score-num">${num(score)}</span>
       <span class="so-score-unit">point</span>
     </div>
     ${record
-      ? html`<${Stamp} tone="gold" size="md" tilt=${-5} class="so-record">Ny personlig rekord!<//>`
-      : best ? html`<p class="so-best">Din rekord i ${l.label}: <b>${num(best)}</b></p>` : null}
+      ? html`<${Stamp} tone="gold" size="md" tilt=${-3} class="so-record">Ny personlig rekord!<//>`
+      : best ? html`<p class="so-best">Din rekord er <b>${num(best)} point</b></p>` : null}
     <div class="so-stats">
       <div class="so-stat"><b>${num(right)}<small>/${num(of)}</small></b><span>rigtige</span></div>
-      <div class="so-stat"><b>${l.label}</b><span>${l.blurb}</span></div>
+      <div class=${cx('so-stat', choice && 'so-stat--theme')}><b>${title}</b><span>${detail}</span></div>
     </div>
     <p class="ph-final-line">${verdict}</p>
     <div class="so-end-actions">
-      <${Button} variant="gold" size="lg" block icon="🔁" onClick=${onAgain}>Spil igen<//>
-      <${Button} variant="paper" size="md" block icon="📣" onClick=${() => share(text, demo ? '' : location.origin + '/solo')}>Del resultat<//>
+      <${Button} variant="gold" size="lg" block icon="↻" onClick=${onAgain}>Spil igen<//>
+      <${Button} variant="paper" size="md" block icon="📣" onClick=${() => share(text, demo ? '' : location.origin + url)}>Del resultat<//>
       <a href="/" class="so-home so-home--end">Til forsiden</a>
     </div>
-    <p class="ph-foot-line" role="status">${msg || 'Endnu sjovere med familien: start showet på storskærmen.'}</p>
+    <p class="ph-foot-line" role="status">${msg || 'Start showet på storskærmen for at dyste mod familien.'}</p>
   </section>`;
 }
