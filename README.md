@@ -17,6 +17,14 @@ controllere – ingen app, intet login, bare en QR-kode.
 - **Kører gratis på Netlify:** statiske filer, én lille funktion og Netlify Blobs. Ingen database,
   ingen websockets, ingen betalingsfunktioner
 
+## Biograftrailer
+
+[Hent traileren til Nytårsquiz 2026](trailer/Nytaarsquiz-2026-Trailer.mp4?raw=true) (MP4, 1 minut, Full HD, 49 MB).
+Filmen viser alle 16 kategorier og stiller to spørgsmål uden at afsløre svarene.
+
+Åbningsscenen bruger [Julian Herzogs foto af Nyhavn](https://commons.wikimedia.org/wiki/File:Nyhavn_Copenhagen_2014_07.jpg)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fotoet er beskåret og animeret med fyrværkeri og et ur.
+
 ## Sådan spiller I
 
 1. Åbn forsiden på tv'et eller en bærbar koblet til tv'et, og vælg **Start showet** (`/tv`).
