@@ -131,6 +131,34 @@ describe('deck: kategorimuligheder', () => {
     assert.deepEqual(opts.slice().sort(), ['politik', 'sport']);
     assert.equal(remainingInCat(bank, 'politik', [], 'politik-f1').length, 2);
   });
+  test('en lille kategori tilbydes som en hel, kortere runde – men kun én gang', () => {
+    const cats = ['sport', 'royal'];
+    const questions = makeBank({ cats: ['sport'], n: 12, finals: 1 }).concat(makeBank({ cats: ['royal'], n: 3, finals: 0 }));
+    const o = { cats, questions, perRound: 5, finalId: 'sport-f1' };
+    assert.deepEqual(voteOptions(o).sort(), ['royal', 'sport']);
+    assert.deepEqual(voteOptions({ ...o, asked: ['royal-01'], played: ['royal'] }), ['sport']);
+    assert.equal(pickRound(questions, 'royal', 5).length, 3);
+    // sport 13 = 2 runder + finalen, royal 3 = 1 kort runde
+    assert.equal(maxRounds(questions, cats, 5), 3);
+  });
+  test('finalen tages ikke fra en lille kategori, der så mister sin runde', () => {
+    const questions = [['sport', 5], ['kultur', 4], ['royal', 3]].flatMap(([cat, n]) => makeBank({ cats: [cat], n, finals: 0, types: ['mc'] }));
+    assert.equal(maxRounds(questions, ['sport', 'kultur', 'royal'], 5), 3);
+    for (const seed of SEEDS) {
+      assert.notEqual(pickFinal(questions, { random: mulberry32(seed), rounds: 3, perRound: 5 }).cat, 'royal');
+    }
+  });
+  test('en fastholdt gruppe har altid en plads, til den er spillet', () => {
+    const cats = ['sport', 'natur', 'marvel', 'album', 'royal', 'penge'];
+    const questions = makeBank({ cats });
+    const groupByCat = new Map([['marvel', 'kids'], ['album', 'parents'], ['royal', 'egne'], ['penge', 'egne']]);
+    for (const seed of SEEDS) {
+      const o = { cats, questions, groupByCat, pin: 'egne', random: mulberry32(seed) };
+      assert.equal(voteOptions(o).filter((c) => groupByCat.get(c) === 'egne').length, 1);
+      assert.ok(voteOptions({ ...o, played: ['royal'] }).includes('penge'));
+      assert.equal(voteOptions({ ...o, played: ['royal', 'penge'] }).length, 3);
+    }
+  });
   test('banken brugt op → ingen muligheder', () => {
     const bank = makeBank({ n: 3, cats: ['politik'] , finals: 0 });
     assert.deepEqual(voteOptions({ cats: ['politik'], questions: bank, asked: bank.map((q) => q.id), random: mulberry32(1) }), []);

@@ -156,4 +156,12 @@ export default [
     src: 'https://www.opb.org/article/2026/08/28/norway-s-king-harald-v-dies-at-89-and-his-son-becomes-king-haakon-viii/',
     when: '2026-08-28',
   },
+  {
+    id: 'royal-17', cat: 'royal', type: 'pop', diff: 1,
+    q: 'Hvad spiller titusindvis af danskere, mens kongen holder nytårstale?',
+    options: ['Bingo', 'Skak', 'Sænke slagskibe', 'Stoledans'], answer: 0,
+    fact: 'Sidste år blev der hentet over 100.000 plader på Nytaarstalebingo.dk, og omkring 30.000 spillede med online, mens talen kørte.',
+    src: 'https://opdateret.dk/nyheder/over-100-000-plader-danskerne-spiller-bingo-pa-kongens-nytarstale/',
+    when: '2026-12-31',
+  },
 ];

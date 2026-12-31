@@ -390,7 +390,7 @@ export function TvReveal({ q, seed, entries = [], round, showFact, ctx }) {
       </div>
     </div>
     <div class="k-tv-fact" aria-hidden=${showFact ? null : 'true'}>
-      ${showFact ? html`<${FactCard} class="k-fact--wide" answer=${m.answerText(q)} fact=${q.fact} src=${q.src} />` : null}
+      ${showFact ? html`<${FactCard} class="k-fact--wide" answer=${m.answerText(q)} fact=${q.fact} src=${q.src} own=${q.own} />` : null}
     </div>
   </div>`;
 }

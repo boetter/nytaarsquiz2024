@@ -8,6 +8,8 @@ import { Button, ConfettiBits, Stamp, Avatar } from '../ui/kit.js';
 import { cx } from '../lib/util.js';
 import { num } from '../lib/format.js';
 import { AVATARS, LENGTHS, NAME_MAX } from '../game/protocol.js';
+import { QUESTIONS } from '../game/bank.js';
+import { availableLengths, themeQuestions } from '../game/lengths.js';
 import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_BY_ID } from '../../data/categories.js';
 import { useShare } from '../phone/screens/podium.js';
 import { clipName } from '../phone/screens/join.js';
@@ -29,10 +31,11 @@ export function recordKey(theme, length) {
   return choice.cats.length === 1 ? choice.id : choice.id + ':' + length;
 }
 
-/** Antal spørgsmål i en længde (+ finalen). */
-export function questionsIn(id) {
+/** Antal spørgsmål i en længde (+ finalen) – dog højst dem, emnerne har. */
+export function questionsIn(id, choice) {
   const l = LENGTHS[id];
-  return l ? l.rounds * l.perRound + 1 : 0;
+  const pool = choice ? QUESTIONS.filter((q) => choice.cats.includes(q.cat)).length : QUESTIONS.length;
+  return l ? Math.min(l.rounds * l.perRound + 1, pool) : 0;
 }
 
 /**
@@ -42,10 +45,13 @@ export function questionsIn(id) {
 export function SoloStart({ name: name0 = '', avatar: av0 = '', length: len0 = 'kvik', theme: theme0 = '', records = {}, muted, onStart, onMute }) {
   const [name, setName] = useState(clipName(name0));
   const [avatar, setAvatar] = useState(AVATARS.indexOf(av0) !== -1 ? av0 : AVATARS[0]);
-  const [length, setLength] = useState(LENGTHS[len0] ? len0 : 'kvik');
+  const [wanted, setLength] = useState(LENGTHS[len0] ? len0 : 'kvik');
   const [theme, setTheme] = useState(theme0);
   const choice = themeById(theme);
   const single = choice && choice.cats.length === 1;
+  // Få spørgsmål rækker ikke til de lange spil.
+  const lengths = choice && !single ? availableLengths(QUESTIONS, choice.cats) : LENGTH_IDS;
+  const length = lengths.includes(wanted) ? wanted : lengths[lengths.length - 1];
   const best = records[recordKey(theme, length)];
   const go = (e) => {
     if (e) e.preventDefault();
@@ -86,17 +92,17 @@ export function SoloStart({ name: name0 = '', avatar: av0 = '', length: len0 = '
 
     ${single ? html`<div class="so-short" role="status">
       <span aria-hidden="true">${choice.emoji}</span>
-      <div><b>Temarunde</b><p>5 spørgsmål + midnatsfinalen</p>
+      <div><b>Temarunde</b><p>${themeQuestions(QUESTIONS, choice.id)} spørgsmål + midnatsfinalen</p>
         ${best ? html`<small>Rekord ${num(best.score)} point</small>` : null}
       </div>
     </div>` : html`<div class="so-lens" role="radiogroup" aria-label="Længde">
-      ${LENGTH_IDS.map((id) => {
+      ${lengths.map((id) => {
         const l = LENGTHS[id];
         const rec = records[recordKey(theme, id)];
         return html`<button key=${id} type="button" role="radio" aria-checked=${length === id}
             class=${cx('so-len', length === id && 'is-on')} onClick=${() => setLength(id)}>
           <b>${l.label}</b>
-          <span>${num(questionsIn(id))} spørgsmål</span>
+          <span>${num(questionsIn(id, choice))} spørgsmål</span>
           <small>${rec ? 'Rekord ' + num(rec.score) : l.blurb}</small>
         </button>`;
       })}

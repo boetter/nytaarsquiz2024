@@ -355,9 +355,10 @@ export function Points({ value, ms = 900, delay = 0, joker, streak, bonus, size 
 // ----------------------------------------------------------------------------
 /**
  * "Vidste du?"-kort: guldbanner med FACIT + svartekst, faktatekst og kildedomæne.
- * @param {{ answer: string, fact?: string, src?: string, title?: string, class?: string, compact?: boolean }} p
+ * Personlige spørgsmål (`own`) har familien selv som kilde.
+ * @param {{ answer: string, fact?: string, src?: string, own?: boolean, title?: string, class?: string, compact?: boolean }} p
  */
-export function FactCard({ answer, fact, src, title = 'Vidste du?', class: cls, compact }) {
+export function FactCard({ answer, fact, src, own, title = own ? 'Husker I?' : 'Vidste du?', class: cls, compact }) {
   const len = answer ? String(answer).length : 0;
   return html`<div class=${cx('k-fact', compact && 'k-fact--compact', len > 90 ? 'is-answer-xl' : len > 40 ? 'is-answer-long' : null, cls)}>
     <div class="k-fact-banner">
@@ -367,7 +368,7 @@ export function FactCard({ answer, fact, src, title = 'Vidste du?', class: cls, 
     ${fact ? html`<div class="k-fact-body">
       <span class="k-fact-title">${title}</span>
       <p class="k-fact-text">${fact}</p>
-      ${src ? html`<span class="k-fact-src">Kilde: ${domain(src)}</span>` : null}
+      ${src || own ? html`<span class="k-fact-src">Kilde: ${own ? 'os selv' : domain(src)}</span>` : null}
     </div>` : null}
   </div>`;
 }

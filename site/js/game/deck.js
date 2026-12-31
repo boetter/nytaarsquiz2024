@@ -66,8 +66,14 @@ function countByCat(questions) {
   return counts;
 }
 
+// Så mange runder kan `count` spørgsmål bære. En lille kategori (færre end perRound)
+// giver én kortere runde med alt, hvad den har.
+function roundsIn(count, perRound) {
+  return Math.floor(count / perRound) || (count >= MIN_CAT_QUESTIONS ? 1 : 0);
+}
+
 // Hver runde skal kunne fyldes fra én kategori. Hvis der kun lige er nok til
-// spillet, skal finalen om muligt tages fra en kategori med et ekstra spørgsmål.
+// spillet, skal finalen om muligt tages fra en kategori, der kan undvære et spørgsmål.
 function finalPlan(questions, perRound, rounds = Infinity) {
   let pool = questions.filter((q) => q.final === true);
   if (!pool.length) pool = questions.filter((q) => q.type === 'mc' && q.diff === 3);
@@ -76,14 +82,17 @@ function finalPlan(questions, perRound, rounds = Infinity) {
 
   const counts = countByCat(questions);
   let capacity = 0;
-  for (const count of counts.values()) capacity += Math.floor(count / perRound);
-  const spare = pool.filter((q) => counts.get(q.cat) % perRound !== 0);
+  for (const count of counts.values()) capacity += roundsIn(count, perRound);
+  const spare = pool.filter((q) => {
+    const count = counts.get(q.cat);
+    return roundsIn(count - 1, perRound) === roundsIn(count, perRound);
+  });
   if (!spare.length) capacity -= 1;
   else if (capacity <= rounds) pool = spare;
   return { pool, capacity };
 }
 
-/** Antal hele runder i de valgte kategorier med ét spørgsmål reserveret til finalen. */
+/** Antal runder i de valgte kategorier med ét spørgsmål reserveret til finalen. */
 export function maxRounds(questions, cats, perRound) {
   const chosen = toSet(cats);
   return finalPlan(questions.filter((q) => isQ(q) && chosen.has(q.cat)), perRound).capacity;
@@ -119,11 +128,13 @@ export function remainingInCat(questions, cat, asked, finalId) {
 
 /**
  * Kategorierne til en afstemning.
- * Foretræk hele runder, dernæst uspillede kategorier. Giv om muligt plads til
- * hver gruppe (børn, forældre, året der gik) blandt valgmulighederne.
+ * Foretræk hele runder, dernæst uspillede kategorier. En kategori med færre spørgsmål
+ * end perRound tæller som hel, så længe ingen af dem er stillet. Giv om muligt plads til
+ * flere grupper (børn, forældre, året der gik) blandt valgmulighederne; gruppen `pin`
+ * får altid en plads, så længe den har noget uspillet.
  * @param {{cats: string[], played?: string[], questions: Object[], asked?: Iterable<string>,
  *          finalId?: string|null, random?: () => number, max?: number, perRound?: number,
- *          groupByCat?: Map<string,string|undefined>}} o
+ *          groupByCat?: Map<string,string|undefined>, pin?: string}} o
  * @returns {string[]}  0–3 kategori-id'er (0 = banken er brugt op)
  */
 export function voteOptions(o) {
@@ -131,11 +142,14 @@ export function voteOptions(o) {
   const cats = (o.cats || []).filter((c, i, arr) => typeof c === 'string' && arr.indexOf(c) === i);
   const played = toSet(o.played || []);
   const asked = new Set(o.asked || []);
-  const counts = countByCat((o.questions || []).filter((q) => isQ(q) && q.id !== o.finalId && !asked.has(q.id)));
+  const all = (o.questions || []).filter((q) => isQ(q) && q.id !== o.finalId);
+  const totals = countByCat(all);
+  const counts = countByCat(all.filter((q) => !asked.has(q.id)));
   const unplayed = cats.filter((c) => !played.has(c));
-  for (const min of [o.perRound || MIN_CAT_QUESTIONS, MIN_CAT_QUESTIONS, 1]) {
+  const whole = (c) => Math.min(o.perRound || MIN_CAT_QUESTIONS, Math.max(totals.get(c) || 0, 2));
+  for (const need of [whole, () => MIN_CAT_QUESTIONS, () => 1]) {
     for (const pool of [unplayed, cats]) {
-      const options = shuffle(pool.filter((c) => counts.get(c) >= min), o.random);
+      const options = shuffle(pool.filter((c) => counts.get(c) >= need(c)), o.random);
       if (!options.length) continue;
       if (!o.groupByCat || options.length <= max) return options.slice(0, max);
       const first = new Map();
@@ -145,7 +159,9 @@ export function voteOptions(o) {
         if (first.has(group)) rest.push(cat);
         else first.set(group, cat);
       }
-      return [...first.values(), ...rest].slice(0, max);
+      const pinned = o.pin && first.get(o.pin);
+      if (pinned) first.delete(o.pin);
+      return [...(pinned ? [pinned] : []), ...first.values(), ...rest].slice(0, max);
     }
   }
   return [];

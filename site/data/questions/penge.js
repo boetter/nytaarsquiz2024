@@ -4,9 +4,9 @@
 export default [
   {
     id: 'penge-01', cat: 'penge', type: 'slider', diff: 2,
-    q: 'Wegovy-pillen kommer til Danmark, meddelte Novo i december. Hvad koster en måneds startdosis (30 piller)?',
+    q: 'Novo sendte Wegovy-pillen på det danske marked i december. Hvad koster en måneds startdosis (30 piller)?',
     min: 0, max: 2000, step: 1, answer: 1374, tol: 700, exact: 50, unit: 'kr.',
-    fact: 'Præcis 1.374,40\u00a0kr. – samme pris som startdosen af Wegovy-pennen. Salgsstarten blev sat til 21.\u00a0december. Pillen skal tages efter mindst 8 timers faste, og så skal man vente mindst en halv time med at spise.',
+    fact: 'Præcis 1.374,40\u00a0kr. – samme pris som startdosen af Wegovy-pennen. Novos egen pakke kom 21.\u00a0december, men parallelimporterede piller nåede apotekerne allerede i efteråret. Pillen skal tages på tom mave.',
     src: 'https://www.euronews.com/2026/12/07/novos-weight-loss-pill-to-become-available-in-denmark-on-21-december',
     when: '2026-12-07',
   },

@@ -2,6 +2,8 @@
 import { html } from '../../vendor/preact-htm.js';
 import { TimeBar } from '../../ui/kit.js';
 import { CATEGORY_BY_ID } from '../../../data/categories.js';
+import { QUESTIONS } from '../../game/bank.js';
+import { themeText } from '../../game/lengths.js';
 import { line, INTRO_LINES } from '../lines.js';
 
 const RULES = [
@@ -14,7 +16,7 @@ export function IntroScreen({ state, local, solo }) {
   const cats = state.settings?.cats;
   const theme = cats?.length === 1 && CATEGORY_BY_ID[cats[0]];
   const rules = theme ? [
-    [theme.emoji, theme.name, 'Fem spørgsmål og en finale i samme emne.'],
+    [theme.emoji, theme.name, themeText(QUESTIONS, theme.id) + ' i samme emne.'],
     ['🃏', 'Spil jokeren', 'Tryk på jokeren før første spørgsmål for at få dobbelt point.'],
     ['🌟', 'Midnatsfinalen', 'Hvor mange point tør du satse på det sidste spørgsmål?'],
   ] : RULES;

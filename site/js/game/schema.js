@@ -9,6 +9,7 @@
 //   q      'Spørgsmålet?'          højst 150 tegn
 //   fact   'Sjov uddybning …'      vises efter facit; højst 260 tegn
 //   src    'https://…'             kilde, hvor facit kan efterprøves
+//   own    true                    (valgfri) personligt spørgsmål: familien er selv kilden, og src udelades
 //   when   '2026-03-24'            (valgfri) hvornår begivenheden fandt sted
 //   diff   1 | 2 | 3               sværhedsgrad (1 = let)
 //   secs   30                      (valgfri) svartid, hvis svarformens standard ikke passer
@@ -192,7 +193,10 @@ export function validateQuestion(q, categoryIds) {
   if (!TYPES.includes(q.type)) errors.push(`ukendt type "${q.type}"`);
   checkText(errors, 'q', q.q, LIMITS.q);
   checkText(errors, 'fact', q.fact, LIMITS.fact);
-  if (!isStr(q.src) || !/^https?:\/\/\S+$/.test(q.src)) errors.push('src skal være en URL');
+  if (q.own !== undefined && q.own !== true) errors.push('own må kun være true');
+  if (q.own === true) {
+    if (q.src !== undefined) errors.push('src skal udelades, når own er true');
+  } else if (!isStr(q.src) || !/^https?:\/\/\S+$/.test(q.src)) errors.push('src skal være en URL');
   if (q.when !== undefined && !(isStr(q.when) && /^\d{4}-\d{2}(-\d{2})?$/.test(q.when))) errors.push('when skal have formen ÅÅÅÅ-MM eller ÅÅÅÅ-MM-DD');
   if (![1, 2, 3].includes(q.diff)) errors.push('diff skal være 1, 2 eller 3');
   if (q.secs !== undefined && !(Number.isInteger(q.secs) && q.secs >= 8 && q.secs <= 90)) errors.push('secs skal være et heltal 8–90');

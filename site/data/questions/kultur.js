@@ -154,4 +154,12 @@ export default [
     src: 'https://underholdning.tv2.dk/2026-10-11-aphacas-udsolgte-koncert-i-parken-faar-lunkne-anmeldelser',
     when: '2026-10-10',
   },
+  {
+    id: 'kultur-17', cat: 'kultur', type: 'pop', diff: 1,
+    q: 'DR og TV 2 dystede om juleseerne. Hvilken ny julekalender fik flest til at se med i uge 50?',
+    options: ['I nissernes tjeneste', 'Den store julefortælling', 'Tinkas juleeventyr', 'Pyrus på overarbejde'], answer: 0,
+    fact: 'TV 2’s nisser havde cirka 870.000 seere i snit pr. afsnit. DR’s “Den store julefortælling” lå på omkring 689.000.',
+    src: 'https://www.billedbladet.dk/kendte/danmark/tv/danskerne-har-talt-tv-2-laegger-afstand-til-dr-i-julekalenderraeset',
+    when: '2026-12',
+  },
 ];

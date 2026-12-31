@@ -6,7 +6,7 @@ import { plural } from '../../lib/format.js';
 import { qrSvg } from '../../vendor/qr.js';
 import { LENGTHS } from '../../game/protocol.js';
 import { QUESTIONS } from '../../game/bank.js';
-import { availableLengths } from '../../game/lengths.js';
+import { availableLengths, themeQuestions, themeText } from '../../game/lengths.js';
 import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_BY_ID } from '../../../data/categories.js';
 import { toast } from '../../game/lines.js';
 import { MiniClock, CodeTiles, ToastLine } from '../ui.js';
@@ -81,7 +81,7 @@ export function LobbyScene({ st, tv }) {
       </div>
       ${n <= 6 ? html`<${ToastLine} text=${line} class="tv-lobby-toast" />` : null}
       ${theme ? html`<div class="tv-lengths tv-theme">
-          <b>${theme.emoji} ${theme.name}</b> 5 spørgsmål + finale
+          <b>${theme.emoji} ${theme.name}</b> ${themeQuestions(QUESTIONS, theme.id)} spørgsmål + finale
         </div>`
         : html`<div class="tv-lengths" role="radiogroup" aria-label="Spillængde">
           ${Object.values(LENGTHS).map((L) => html`<button type="button" key=${L.id} role="radio" aria-checked=${len === L.id}
@@ -133,7 +133,7 @@ export function CatsDialog({ st, tv }) {
       }}>Ét emne</button>
     </div>
     <p class="tv-dlg-sub" aria-live="polite">${on.length === 1
-      ? 'Fem spørgsmål og en finale. ' + (single ? 'Vælg et emne, eller tryk på »Ét emne« igen for at blande.' : 'Vælg flere for at blande.')
+      ? themeText(QUESTIONS, on[0]) + '. ' + (single ? 'Vælg et emne, eller tryk på »Ét emne« igen for at blande.' : 'Vælg flere for at blande.')
       : plural(on.length, 'kategori', 'kategorier') + ' valgt. Tryk for at tilføje eller fjerne.'}</p>
     <div class="tv-catgrid">
       ${CATEGORY_GROUPS.flatMap((g) => g.cats).map((id) => {
