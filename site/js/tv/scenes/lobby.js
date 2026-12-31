@@ -6,7 +6,7 @@ import { plural } from '../../lib/format.js';
 import { qrSvg } from '../../vendor/qr.js';
 import { LENGTHS } from '../../game/protocol.js';
 import { QUESTIONS } from '../../game/bank.js';
-import { availableLengths, themeQuestions, themeText } from '../../game/lengths.js';
+import { availableLengths, lengthText, themeQuestions, themeText } from '../../game/lengths.js';
 import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_BY_ID } from '../../../data/categories.js';
 import { toast } from '../../game/lines.js';
 import { MiniClock, CodeTiles, ToastLine } from '../ui.js';
@@ -88,7 +88,7 @@ export function LobbyScene({ st, tv }) {
               disabled=${!lengths.includes(L.id)} title=${lengths.includes(L.id) ? L.blurb : 'Vælg flere kategorier for at spille så længe'}
               class=${cx('tv-len', len === L.id && 'is-on')} onClick=${() => tv.command('length', L.id)}>
             <span class="tv-len-name">${L.label}</span>
-            <span class="tv-len-blurb">${shortBlurb(L.blurb)}</span>
+            <span class="tv-len-blurb">${lengthText(L.id, QUESTIONS, cats)}</span>
           </button>`)}
         </div>`}
     </div>
@@ -101,12 +101,6 @@ export function LobbyScene({ st, tv }) {
       Start showet
     <//>
   </div>`;
-}
-
-/** "hele året – ca. 75 min." → "ca. 75 min." (plads i bundrækken). */
-function shortBlurb(b) {
-  const m = /ca\.\s*\d+\s*min\.?/.exec(b || '');
-  return m ? m[0] : b;
 }
 
 const presets = [{ name: 'Alle', id: 'all', cats: CATEGORIES.map((c) => c.id) }, ...CATEGORY_GROUPS];

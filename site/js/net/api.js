@@ -296,6 +296,10 @@ export function createApi(opts) {
     createRoom() {
       return request('POST', '/api/rooms', {});
     },
+    /** Genåbn et gemt spils rum, som serveren har ryddet væk. → { code, hostKey }   (409, hvis koden er taget) */
+    reopenRoom(code, hostKey) {
+      return request('POST', '/api/rooms', { code, hostKey });
+    },
     /** → { v, state } | { v, same: true } */
     getState(code, v) {
       const q = typeof v === 'number' ? '?v=' + v : '';

@@ -14,11 +14,14 @@ import { createEngine } from '../game/engine.js';
 import { MECHANICS } from '../mechanics/index.js';
 import { QUESTIONS, BANK_ID } from '../game/bank.js';
 import { CATEGORIES } from '../../data/categories.js';
-import { STORE, TIMING, liveMark } from '../game/protocol.js';
-import { clock, createHostLink } from '../net/api.js';
+import { STORE, TIMING, LENGTHS, liveMark } from '../game/protocol.js';
+import { api, clock, createHostLink } from '../net/api.js';
 import { getJSON, setJSON, remove } from '../lib/storage.js';
 
 export const SAVE_MAX_AGE = 6 * 60 * 60 * 1000;
+/** Et spil på pause (og et spil med alle spørgsmål) kan hentes frem så længe efter. */
+export const PAUSE_MAX_AGE = 90 * 24 * 60 * 60 * 1000;
+const PARKED_MAX = 5;
 const LOOP_MS = 100;
 const SAVE_THROTTLE = 3000;
 
@@ -71,12 +74,58 @@ export function urlsFor(code, hostKey) {
   };
 }
 
+/** Er spillet i gang (så der er point at miste)? */
+export function inProgress(phase) {
+  return !!phase && ['lobby', 'awards', 'podium'].indexOf(phase) === -1;
+}
+
+/** Et spil, nogen har tænkt sig at vende tilbage til: sat på pause, eller et med alle spørgsmål. */
+export function isKeeper(s) {
+  const len = LENGTHS[s.snap.settings && s.snap.settings.length];
+  return inProgress(s.snap.phase) && (s.snap.phase === 'pause' || !!(len && len.all));
+}
+
+function valid(s) {
+  if (!s || typeof s !== 'object' || typeof s.code !== 'string' || !s.snap || typeof s.at !== 'number') return false;
+  return Date.now() - s.at <= (isKeeper(s) ? PAUSE_MAX_AGE : SAVE_MAX_AGE);
+}
+
 /** Gemt spil (STORE.HOST), hvis det er friskt nok. */
 export function readSaved() {
   const s = getJSON(STORE.HOST, null);
-  if (!s || typeof s !== 'object' || typeof s.code !== 'string' || !s.snap) return null;
-  if (typeof s.at !== 'number' || Date.now() - s.at > SAVE_MAX_AGE) return null;
-  return s;
+  return valid(s) ? s : null;
+}
+
+/** Spil på pause, som er lagt til side for et andet (nyeste først). */
+export function readParked() {
+  const list = getJSON(STORE.PARKED, []);
+  return Array.isArray(list) ? list.filter(valid) : [];
+}
+
+const sameSave = (a, b) => a.code === b.code && a.at === b.at;
+
+/** Fjern et gemt spil for altid. */
+export function forgetSaved(sv) {
+  const cur = getJSON(STORE.HOST, null);
+  if (cur && sameSave(cur, sv)) remove(STORE.HOST);
+  setJSON(STORE.PARKED, readParked().filter((x) => !sameSave(x, sv)));
+}
+
+/** Gør plads til et andet spil: et spil på pause lægges til side, alt andet glemmes. */
+export function shelveSaved() {
+  const cur = readSaved();
+  if (cur && isKeeper(cur)) setJSON(STORE.PARKED, [cur].concat(readParked().filter((x) => !sameSave(x, cur))).slice(0, PARKED_MAX));
+  remove(STORE.HOST);
+}
+
+/** Hent et gemt spil frem, så det er det aktuelle. */
+export function takeSaved(sv) {
+  const cur = readSaved();
+  if (!cur || !sameSave(cur, sv)) {
+    shelveSaved();
+    setJSON(STORE.HOST, sv);
+  }
+  setJSON(STORE.PARKED, readParked().filter((x) => !sameSave(x, sv)));
 }
 
 export function clearSaved() {
@@ -159,7 +208,7 @@ export function createBase(o) {
 
 /**
  * Rigtigt spil (eller lokalt uden net).
- * @param {{ code:string, hostKey:string, snap?:Object, local?:boolean }} o
+ * @param {{ code:string, hostKey:string, snap?:Object, local?:boolean, paused?:boolean }} o  paused: åbn det gemte spil på pause
  */
 export function createLiveRuntime(o) {
   const local = !!o.local;
@@ -176,6 +225,7 @@ export function createLiveRuntime(o) {
     hostKey: o.hostKey,
     used: Array.isArray(used) ? used : [],
     restore: o.snap || undefined,
+    pauseOnRestore: !!o.paused,
   });
   const urls = urlsFor(o.code, o.hostKey);
   const rt = createBase({ kind: local ? 'local' : 'live', engine, now, code: o.code, hostKey: o.hostKey, online: !local, ...urls });
@@ -206,7 +256,8 @@ export function createLiveRuntime(o) {
     saveTimer = null;
     if (rt.paused) return;
     lastSave = Date.now();
-    setJSON(STORE.HOST, { code: o.code, hostKey: o.hostKey, local, snap: engine.snapshot(), at: Date.now() });
+    // false = lageret er fuldt eller slået fra (privat vindue): så må siden ikke lukkes.
+    rt.saved = setJSON(STORE.HOST, { code: o.code, hostKey: o.hostKey, local, snap: engine.snapshot(), at: Date.now() });
     setJSON(STORE.USED, engine.usedIds());
   }
 
@@ -325,6 +376,12 @@ export function createLiveRuntime(o) {
   };
 
   rt.takeBack = () => location.reload();
+
+  /** Serveren har ryddet rummet væk: åbn det igen med samme kode, og hent spillet frem. */
+  rt.reopen = () => {
+    const again = () => location.reload();
+    api.reopenRoom(o.code, o.hostKey).then(again, again);
+  };
 
   rt.restored = !!o.snap;
   rt.local = local;

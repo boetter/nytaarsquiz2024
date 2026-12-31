@@ -469,3 +469,54 @@ describe('room-logic', () => {
     assert.ok(res.every((r) => r.status === 200 || r.status === 409 || r.status === 503));
   });
 });
+
+describe('et spil på pause', () => {
+  const reopen = (h, r) => h.call('POST', '/api/rooms', { body: { code: r.code, hostKey: r.hostKey } });
+
+  test('genåbner sit rum med samme kode, og mobilerne er de samme spillere', async () => {
+    const h = harness();
+    const r = await room(h);
+    const me = { pid: 'alfred0000', secret: 'A'.repeat(24) };
+    await join(h, r.code, 'Alfred', me);
+    h.advance(LIMITS.ROOM_TTL + 1000);
+    await cleanup(h.store, h.t);
+    assert.equal((await h.call('GET', `/api/rooms/${r.code}`)).status, 404);
+
+    const back = await reopen(h, r);
+    assert.equal(back.status, 201);
+    assert.equal(back.data.code, r.code);
+    const put = await h.call('PUT', `/api/rooms/${r.code}`, { body: { v: h.t, state: { phase: 'pause' } }, headers: { 'x-host-key': r.hostKey } });
+    assert.equal(put.status, 200);
+    const again = await join(h, r.code, 'Alfred', me);
+    assert.equal(again.status, 201);
+    assert.equal(again.data.pid, me.pid);
+
+    // Et gentaget kald ændrer ingenting.
+    assert.equal((await reopen(h, r)).status, 200);
+    assert.deepEqual((await h.call('GET', `/api/rooms/${r.code}`)).data.state, { phase: 'pause' });
+  });
+
+  test('kan ikke tage et rum fra en anden eller åbne et med skrald', async () => {
+    const h = harness();
+    const r = await room(h);
+    const other = 'x'.repeat(43);
+    assert.equal((await reopen(h, { code: r.code, hostKey: other })).status, 409);
+    assert.equal((await h.call('POST', `/api/rooms/${r.code}/inbox`, { body: {}, headers: { 'x-host-key': other } })).status, 403);
+    assert.equal((await h.call('POST', `/api/rooms/${r.code}/inbox`, { body: {}, headers: { 'x-host-key': r.hostKey } })).status, 200);
+    for (const bad of [{ code: 'AEIO', hostKey: other }, { code: 'BCDF', hostKey: 'kort' }, { code: 7, hostKey: other }, { hostKey: other }, { code: 'BCDF' }]) {
+      assert.equal((await reopen(h, bad)).status, 400, JSON.stringify(bad));
+    }
+  });
+
+  test('et rum, der stadig bliver brugt, slettes ikke efter 48 timer', async () => {
+    const h = harness();
+    const r = await room(h);
+    h.advance(LIMITS.ROOM_TTL - 1000);
+    await h.call('PUT', `/api/rooms/${r.code}`, { body: { v: 1, state: { phase: 'ask' } }, headers: { 'x-host-key': r.hostKey } });
+    h.advance(5000);
+    assert.equal(await cleanup(h.store, h.t), 0);
+    assert.equal((await h.call('GET', `/api/rooms/${r.code}`)).status, 200);
+    h.advance(LIMITS.ROOM_TTL);
+    assert.equal(await cleanup(h.store, h.t), 2);
+  });
+});

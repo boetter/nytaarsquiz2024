@@ -11,6 +11,10 @@
 //   rooms/<code>/state       { v, state, updatedAt }               (kun værten)
 //   rooms/<code>/p/<pid>     PlayerDoc + { secretHash, n }         (kun den spiller)
 //
+// Et rum, hvor intet er sket i 48 timer, slettes. Selve spillet er gemt på storskærmen, så et spil
+// på pause kan genåbne sit rum med samme kode og værtsnøgle (se createRoom), og mobilerne kommer
+// ind igen med den identitet, de selv har gemt.
+//
 // Tilmelding er idempotent: mobilen vælger selv pid + hemmelighed, FØR den kalder
 // /join første gang. Bliver svaret væk, og mobilen prøver igen, rammer den sit eget
 // dokument (samme hemmelighed) og er stadig én spiller — aldrig en dublet.
@@ -35,13 +39,14 @@ export const CODE_ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ';
 export const CODE_RE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/;
 const PID_RE = /^[a-z0-9]{10}$/;
 const SECRET_RE = /^[A-Za-z0-9_-]{16,128}$/;
+const HOST_KEY_RE = /^[A-Za-z0-9_-]{43}$/; // 32 tilfældige bytes, som token() laver dem
 
 export const LIMITS = Object.freeze({
   BODY_DEFAULT: 8 * 1024,      // join, in, inbox
   BODY_STATE: 128 * 1024,      // PUT state (PublicState med 30 spillere og afsløring)
   AVATAR_MAX: 8,               // kodepunkter
   KNOWN_MAX: 200,              // poster i inbox.known
-  ROOM_TTL: 48 * 3600 * 1000,  // rum ældre end dette må slettes
+  ROOM_TTL: 48 * 3600 * 1000,  // rum uden aktivitet så længe må slettes
   CLEANUP_P: 1,                // oprydning efter hver rumoprettelse (én liste + få opslag)
   CLEANUP_ROOMS: 20,           // højst så mange rums alder slås op pr. oprydning
   CLEANUP_DELETES: 120,        // højst så mange sletninger pr. oprydning
@@ -218,8 +223,35 @@ function token(rand, n) {
 // Ruter
 // ----------------------------------------------------------------------------
 
-async function createRoom(ctx) {
+/**
+ * Et spil på pause kommer tilbage: { code, hostKey } genåbner rummet, hvis koden er ledig.
+ * Er rummet der stadig med samme værtsnøgle, sker der ingenting, så kaldet må gentages.
+ */
+async function reopenRoom(ctx, body) {
+  const { store, now } = ctx;
+  const { code, hostKey } = body;
+  if (typeof code !== 'string' || !CODE_RE.test(code)) throw new HttpError(400, 'bad_code', 'Ugyldig rumkode.');
+  if (typeof hostKey !== 'string' || !HOST_KEY_RE.test(hostKey)) throw new HttpError(400, 'bad_host_key', 'Ugyldig værtsnøgle.');
+  ctx.metaCache.delete(code);
+  let meta = { hostKeyHash: sha256(hostKey), createdAt: now };
+  const res = await store.set(keys.meta(code), meta, { ifNew: true });
+  if (!res.modified) {
+    const cur = await store.get(keys.meta(code));
+    if (!cur || !checkSecret(hostKey, cur.value && cur.value.hostKeyHash)) throw new HttpError(409, 'code_taken', 'Rumkoden er i brug.');
+    meta = cur.value;
+  }
+  await store.set(keys.state(code), { v: 0, state: null, updatedAt: now }, { ifNew: true });
+  ctx.metaCache.set(code, { meta, at: now });
+  return json(res.modified ? 201 : 200, { code, hostKey }, now);
+}
+
+async function createRoom(ctx, request) {
   const { store, now, rand } = ctx;
+  // Et tomt kald er et nyt rum.
+  if (request.body) {
+    const body = await readBody(request, LIMITS.BODY_DEFAULT);
+    if (body.code !== undefined || body.hostKey !== undefined) return reopenRoom(ctx, body);
+  }
   const hostKey = token(rand, 32);
   const meta = { hostKeyHash: sha256(hostKey), createdAt: now };
   for (let i = 0; i < 10; i++) {
@@ -384,7 +416,7 @@ async function inbox(ctx, code, request) {
 }
 
 // ----------------------------------------------------------------------------
-// Oprydning (best effort): slet rum ældre end ROOM_TTL. Kører efter hver
+// Oprydning (best effort): slet rum uden aktivitet i ROOM_TTL. Kører efter hver
 // rumoprettelse (efter svaret er sendt) og ser på højst CLEANUP_ROOMS tilfældige
 // rum, så et lager med få rum bliver ryddet helt hver gang. Begrænset arbejde
 // pr. kald, og fejl sluges — den må aldrig få et kald til at fejle.
@@ -411,22 +443,23 @@ export async function cleanup(store, now, { rand = randomBytes, skipCode = null,
       codes[j] = t;
     }
     const picked = codes.slice(0, LIMITS.CLEANUP_ROOMS);
-    // Alderen står i meta: slå de udvalgte rum op samtidig.
-    const metas = await Promise.all(picked.map((code) =>
-      rooms.get(code).includes(keys.meta(code)) ? store.get(keys.meta(code)) : null));
+    // Alderen står i meta: slå de udvalgte rum op samtidig. Er rummet gammelt, afgør storskærmens
+    // seneste skrivning, om det stadig bruges (et spil kan strække sig over flere dage).
+    const within = (t) => typeof t === 'number' && now - t < LIMITS.ROOM_TTL;
+    const olds = await Promise.all(picked.map(async (code) => {
+      const roomKeys = rooms.get(code);
+      // Rester uden meta (afbrudt oprydning): ryd op, hvis der heller ikke er en tilstand.
+      if (!roomKeys.includes(keys.meta(code))) return !roomKeys.includes(keys.state(code));
+      const meta = await store.get(keys.meta(code));
+      if (meta && meta.value && within(meta.value.createdAt)) return false;
+      if (!meta || !roomKeys.includes(keys.state(code))) return true;
+      const state = await store.get(keys.state(code));
+      return !(state && state.value && within(state.value.updatedAt));
+    }));
     for (let k = 0; k < picked.length; k++) {
       const code = picked[k];
       const roomKeys = rooms.get(code);
-      const hasMeta = roomKeys.includes(keys.meta(code));
-      let old;
-      if (hasMeta) {
-        const meta = metas[k];
-        old = !meta || !meta.value || !(now - meta.value.createdAt < LIMITS.ROOM_TTL);
-      } else {
-        // Rester uden meta (afbrudt oprydning): ryd op, hvis der heller ikke er en tilstand.
-        old = !roomKeys.includes(keys.state(code));
-      }
-      if (!old) continue;
+      if (!olds[k]) continue;
       // Tilstand først (så rummet straks er "væk"), spillere, meta til sidst
       // (så en afbrudt oprydning fortsætter næste gang).
       const ordered = roomKeys.slice().sort((a, b) => rank(a) - rank(b));
@@ -515,7 +548,7 @@ async function route(ctx, request) {
   }
   if (path === '/api/rooms') {
     allow(['POST']);
-    return createRoom(ctx);
+    return createRoom(ctx, request);
   }
   const m = /^\/api\/rooms\/([^/]+)(?:\/(join|in|inbox))?$/.exec(path);
   if (!m) throw new HttpError(404, 'not_found', 'Ukendt adresse.');

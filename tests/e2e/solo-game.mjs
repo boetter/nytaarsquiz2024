@@ -239,7 +239,7 @@ await page.goto(BASE + '/solo');
 await page.waitForSelector('.so-start', { timeout: 15000 });
 {
   const lens = await page.$$eval('.so-len', (els) => els.map((el) => ({ on: el.classList.contains('is-on'), text: el.textContent.replace(/\s+/g, ' ').trim() })));
-  check(lens.length === Object.keys(LENGTHS).length, `startskærmen viser ${lens.length} længder`);
+  check(lens.length === Object.values(LENGTHS).filter((l) => !l.all).length, `startskærmen viser ${lens.length} længder`);
   const on = lens.filter((l) => l.on);
   check(on.length === 1 && on[0].text.startsWith('Kvik') && on[0].text.includes(`${TOTAL} spørgsmål`), `Kvik er valgt fra start og lover ${TOTAL} spørgsmål ("${on.map((l) => l.text).join(' | ')}")`);
   // skift længde frem og tilbage

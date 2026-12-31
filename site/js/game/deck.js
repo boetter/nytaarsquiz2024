@@ -150,21 +150,66 @@ export function voteOptions(o) {
   for (const need of [whole, () => MIN_CAT_QUESTIONS, () => 1]) {
     for (const pool of [unplayed, cats]) {
       const options = shuffle(pool.filter((c) => counts.get(c) >= need(c)), o.random);
-      if (!options.length) continue;
-      if (!o.groupByCat || options.length <= max) return options.slice(0, max);
-      const first = new Map();
-      const rest = [];
-      for (const cat of options) {
-        const group = o.groupByCat.get(cat);
-        if (first.has(group)) rest.push(cat);
-        else first.set(group, cat);
-      }
-      const pinned = o.pin && first.get(o.pin);
-      if (pinned) first.delete(o.pin);
-      return [...(pinned ? [pinned] : []), ...first.values(), ...rest].slice(0, max);
+      if (options.length) return mixGroups(options, o, max);
     }
   }
   return [];
+}
+
+/** Højst `max` valgmuligheder: én fra hver gruppe først, og gruppen `pin` forrest. */
+function mixGroups(options, o, max) {
+  if (!o.groupByCat || options.length <= max) return options.slice(0, max);
+  const first = new Map();
+  const rest = [];
+  for (const cat of options) {
+    const group = o.groupByCat.get(cat);
+    if (first.has(group)) rest.push(cat);
+    else first.set(group, cat);
+  }
+  const pinned = o.pin && first.get(o.pin);
+  if (pinned) first.delete(o.pin);
+  return [...(pinned ? [pinned] : []), ...first.values(), ...rest].slice(0, max);
+}
+
+// --- Alle spørgsmål ("Det hele") -------------------------------------------------
+// En kategori deles i lige store runder på højst `perRound` spørgsmål (16 → 6, 5, 5),
+// så ingen runde ender med et enkelt spørgsmål til overs.
+
+/** Størrelsen på kategoriens næste runde, når der er `left` spørgsmål tilbage i den. */
+export function nextRoundSize(left, perRound) {
+  return left > 0 ? Math.ceil(left / Math.ceil(left / perRound)) : 0;
+}
+
+/** kategori-id → runder tilbage, når alle spørgsmål skal spilles (kun kategorier med noget tilbage). */
+export function roundsLeft(o) {
+  const out = new Map();
+  for (const cat of o.cats || []) {
+    const n = remainingInCat(o.questions, cat, o.asked, o.finalId).length;
+    if (n) out.set(cat, Math.ceil(n / o.perRound));
+  }
+  return out;
+}
+
+/**
+ * Afstemningen, når alle spørgsmål skal spilles: kategorierne med flest runder tilbage først,
+ * så emnerne bliver ved med at skifte til det sidste. Ikke den samme to gange i træk,
+ * medmindre den er den eneste tilbage.
+ * @param {{cats: string[], questions: Object[], asked?: Iterable<string>, finalId?: string|null, perRound: number,
+ *          last?: string|null, random?: () => number, max?: number, groupByCat?: Map<string,string|undefined>, pin?: string}} o
+ * @returns {string[]}
+ */
+export function allOptions(o) {
+  const left = roundsLeft(o);
+  const other = Array.from(left.keys()).filter((c) => c !== o.last);
+  const options = shuffle(other.length ? other : Array.from(left.keys()), o.random);
+  options.sort((a, b) => left.get(b) - left.get(a));
+  // Har én kategori så mange runder tilbage, at de andre kun lige kan skille dem ad, er det dens tur nu.
+  let total = 0;
+  left.forEach((n) => {
+    total += n;
+  });
+  if (options.length > 1 && left.get(options[0]) > Math.ceil((total - 1) / 2)) return [options[0]];
+  return mixGroups(options, o, o.max || 3);
 }
 
 /** Antal par af naboer med samme svarform. */

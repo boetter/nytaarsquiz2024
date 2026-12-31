@@ -1035,3 +1035,41 @@ kbd {
   .tv-strip { transition: none; }
   .tv-place, .tv-pchip, .tv-ballot, .tv-joker, .tv-diploma, .tv-stool-who, .tv-fl-row.is-shown { animation-duration: 1ms; }
 }
+
+/* ==========================================================================
+   PAUSE — samme gitter som lobbyen; stillingen i stedet for gæstelisten
+   ========================================================================== */
+.tv-pause-title { font: 700 5.4rem/1 var(--font-display); color: var(--snow); }
+.tv-pause-title span { color: var(--gold); }
+.tv-pause-bar { height: 1.1rem; border-radius: var(--r-pill); background: var(--ink-0); border: .13rem solid #817ed2; overflow: hidden; }
+.tv-pause-bar span { display: block; height: 100%; min-width: .6rem; background: linear-gradient(#ffeb3d,#ffbd02); border-radius: inherit; }
+.tv-pboard {
+  flex: 1 1 auto; min-height: 0; margin: 0; padding: .4rem 0 0; list-style: none;
+  display: grid; grid-auto-flow: column; align-content: start; gap: .6rem 1.2rem;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), auto);
+}
+.tv-pboard.is-empty { display: flex; align-items: center; justify-content: center; font-weight: 650; font-size: 1.55rem; color: var(--mist); }
+.tv-prow {
+  display: flex; align-items: center; gap: .9rem; min-width: 0; height: 4.5rem; padding: 0 1.2rem;
+  background: linear-gradient(160deg,#2c2a70,#19153d); border: .13rem solid #817ed2; border-left: .5rem solid var(--pc); border-radius: 1.1rem;
+}
+.tv-prow.is-away { opacity: .6; }
+.tv-prow-rank { min-width: 1.5em; font: 700 1.9rem/1 var(--font-display); color: var(--gold); }
+.tv-prow-name { flex: 1 1 auto; min-width: 0; font: 580 1.9rem/1.1 var(--font-display); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tv-prow-score { font: 700 1.9rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.tv-pboard--md { gap: .45rem 1.2rem; }
+.tv-pboard--md .tv-prow { height: 2.95rem; }
+.tv-pboard--sm { gap: .34rem .8rem; }
+.tv-pboard--sm .tv-prow { height: 2.15rem; padding: 0 .6rem; gap: .5rem; border-radius: .7rem; }
+.tv-pboard--md .tv-prow > span:not(.k-avatar), .tv-pboard--sm .tv-prow > span:not(.k-avatar) { font-size: 1.3rem; }
+.tv-pause-note { align-self: center; font-weight: 650; font-size: 1.25rem; line-height: 1.3; color: var(--mist); text-align: center; }
+.tv-pause-note.is-bad { color: var(--paper-ink); background: var(--bad); border-radius: var(--r-md); padding: .5rem 1rem; }
+
+/* Gemte spil på startkortet */
+.tv-boot-list { list-style: none; margin: .4rem 0 0; padding: 0; width: 56rem; display: flex; flex-direction: column; gap: .8rem; }
+.tv-boot-list li { display: flex; align-items: center; gap: 1rem; text-align: left; }
+.tv-boot-list .tv-boot-code { flex: 0 0 auto; font: 800 1.5rem/1.5 var(--font-text); }
+.tv-boot-sum { flex: 1 1 auto; min-width: 0; font-weight: 650; font-size: 1.25rem; line-height: 1.3; color: var(--paper-mute); }
+.tv-boot-foot { margin-top: .6rem; font-weight: 600; font-size: 1.15rem; color: var(--paper-mute); }
+.tv-boot-drop { padding: .3rem .5rem; font-weight: 750; font-size: 1.15rem; color: var(--paper-mute); text-decoration: underline; white-space: nowrap; }
+.tv-boot-drop.is-sure { color: var(--paper-ink); background: var(--bad); border-radius: var(--r-sm); text-decoration: none; }

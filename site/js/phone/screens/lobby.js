@@ -10,6 +10,8 @@ import { num } from '../../lib/format.js';
 import { usePointerDrag } from '../../lib/hooks.js';
 import { CATEGORY_BY_ID } from '../../../data/categories.js';
 import { LENGTHS } from '../../game/protocol.js';
+import { QUESTIONS } from '../../game/bank.js';
+import { lengthText } from '../../game/lengths.js';
 import { line, LOBBY_SUBS, LOBBY_WAIT } from '../lines.js';
 import { useCooldown } from '../parts.js';
 
@@ -116,7 +118,7 @@ export function LobbyScreen({ state, me, mePub, actions }) {
         ${others.slice(0, 7).map((p, i) => html`<${Avatar} key=${p.pid} emoji=${p.avatar} color=${p.color} size="xs" style=${{ '--i': i }} class="ph-lobby-av" />`)}
         ${others.length > 7 ? html`<span class="ph-lobby-more">+${others.length - 7}</span>` : null}
       </div>
-      <p class="ph-lobby-count"><b>${num(n)}</b> er klar · ${len.label} <span class="ph-dim">(${len.blurb})</span></p>
+      <p class="ph-lobby-count"><b>${num(n)}</b> er klar · ${len.label} <span class="ph-dim">(${len.all ? lengthText(len.id, QUESTIONS, cats) : len.blurb})</span></p>
       <p class="ph-lobby-wait">${line(LOBBY_WAIT, seed + state.players.length)}</p>
     </footer>
   </section>`;

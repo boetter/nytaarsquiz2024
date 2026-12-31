@@ -14,7 +14,8 @@ import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_BY_ID } from '../../data/categori
 import { useShare } from '../phone/screens/podium.js';
 import { clipName } from '../phone/screens/join.js';
 
-const LENGTH_IDS = Object.keys(LENGTHS);
+// "Det hele" hører til på storskærmen, hvor et spil kan sættes på pause i dagevis.
+const LENGTH_IDS = Object.keys(LENGTHS).filter((id) => !LENGTHS[id].all);
 const THEMES = new Map([
   ...CATEGORY_GROUPS.map((g) => [g.id, g]),
   ...CATEGORIES.map((c) => [c.id, { ...c, cats: [c.id] }]),
@@ -45,12 +46,12 @@ export function questionsIn(id, choice) {
 export function SoloStart({ name: name0 = '', avatar: av0 = '', length: len0 = 'kvik', theme: theme0 = '', records = {}, muted, onStart, onMute }) {
   const [name, setName] = useState(clipName(name0));
   const [avatar, setAvatar] = useState(AVATARS.indexOf(av0) !== -1 ? av0 : AVATARS[0]);
-  const [wanted, setLength] = useState(LENGTHS[len0] ? len0 : 'kvik');
+  const [wanted, setLength] = useState(LENGTH_IDS.includes(len0) ? len0 : 'kvik');
   const [theme, setTheme] = useState(theme0);
   const choice = themeById(theme);
   const single = choice && choice.cats.length === 1;
   // Få spørgsmål rækker ikke til de lange spil.
-  const lengths = choice && !single ? availableLengths(QUESTIONS, choice.cats) : LENGTH_IDS;
+  const lengths = choice && !single ? availableLengths(QUESTIONS, choice.cats).filter((id) => LENGTH_IDS.includes(id)) : LENGTH_IDS;
   const length = lengths.includes(wanted) ? wanted : lengths[lengths.length - 1];
   const best = records[recordKey(theme, length)];
   const go = (e) => {
