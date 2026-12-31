@@ -3,7 +3,9 @@
 Et nytårsshow i browseren for hele familien. Storskærmen er scenen, gæsternes mobiler er
 controllere – ingen app, intet login, bare en QR-kode.
 
-- **235 spørgsmål i 16 kategorier** med kilde og en kort historie efter hvert svar
+- **252 spørgsmål i 20 kategorier** med kilde og en kort historie efter hvert svar
+- **Kun os** med fire personlige kategorier: Derhjemme, Derude, I sommerhus og Store begivenheder.
+  En af dem er med i hver afstemning, til alle fire er spillet
 - **For børn** med Marvel, Demon Slayer, My Hero Academia og Fortnite
 - **For forældre** med Roskilde Festival, Popkryds, Årets bedste musikalbum og Midtvejsvalg i USA
 - **Året der gik** med de otte oprindelige kategorier om Danmark og verden i 2026
@@ -20,7 +22,7 @@ controllere – ingen app, intet login, bare en QR-kode.
 ## Biograftrailer
 
 [Hent traileren til Nytårsquiz 2026](trailer/Nytaarsquiz-2026-Trailer.mp4?raw=true) (MP4, 1 minut, Full HD, 49 MB).
-Filmen viser alle 16 kategorier og stiller to spørgsmål uden at afsløre svarene.
+Filmen viser de 16 faktuelle kategorier og stiller to spørgsmål uden at afsløre svarene.
 
 Åbningsscenen bruger [Julian Herzogs foto af Nyhavn](https://commons.wikimedia.org/wiki/File:Nyhavn_Copenhagen_2014_07.jpg)
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fotoet er beskåret og animeret med fyrværkeri og et ur.

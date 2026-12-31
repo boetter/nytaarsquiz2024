@@ -401,8 +401,8 @@ html.is-landing {
   .ln-card:not(.ln-card--join) .ln-card-text { font-size: .94rem; line-height: 1.2; margin: .33rem 0 .7rem; text-wrap: initial; }
   .ln-cats { margin-top: 1.7rem; }
   .ln-cats-head { flex-direction: column; align-items: flex-start; gap: .85rem; margin-bottom: .85rem; }
-  .ln-filters { width: 100%; justify-content: space-between; gap: .2rem; }
-  .ln-filter { font-size: clamp(.76rem,3.36vw,1rem); padding-inline: .62em; min-height: 40px; }
+  .ln-filters { width: 100%; flex-wrap: wrap; gap: .4rem; }
+  .ln-filter { font-size: clamp(.8rem,3.6vw,1rem); padding-inline: .85em; min-height: 40px; white-space: nowrap; }
   .ln-cat-list { gap: .56rem; }
   .ln-cat-btn { font-size: 1rem; padding: .5em .48em; gap: .46em; min-height: 3.75rem; border-width: 1.5px; }
   .ln-cat-icon { font-size: 1.45rem; }

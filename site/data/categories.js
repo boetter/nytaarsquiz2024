@@ -106,12 +106,33 @@ export const CATEGORIES = [
     name: 'Midtvejsvalg', emoji: '🗳️', color: 'blue', hex: '#6C7BFF',
     tagline: 'USA går til valg mellem to præsidentvalg',
   },
+  {
+    id: 'hjemme', group: 'family',
+    name: 'Derhjemme', emoji: '🏠', color: 'orange', hex: '#FF8A3D',
+    tagline: 'Det, der sker i køkkenet, bliver til quizspørgsmål',
+  },
+  {
+    id: 'derude', group: 'family',
+    name: 'Derude', emoji: '🧭', color: 'cyan', hex: '#39C6FF',
+    tagline: 'Når vi bliver lukket ud',
+  },
+  {
+    id: 'sommerhus', group: 'family',
+    name: 'I sommerhus', emoji: '🌲', color: 'green', hex: '#2EDFA3',
+    tagline: 'Sne, insekter og heste uden bordskik',
+  },
+  {
+    id: 'begivenhed', group: 'family',
+    name: 'Store begivenheder', emoji: '🎉', color: 'pink', hex: '#FF6FCF',
+    tagline: 'Dagene, vi husker fra 2026',
+  },
 ];
 
 export const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
-// På forsiden og i spilvælgeren står familieemnerne først.
+// På forsiden og i spilvælgeren står vores egne emner først.
 export const CATEGORY_GROUPS = [
+  { id: 'family', name: 'Kun os' },
   { id: 'kids', name: 'For børn' },
   { id: 'parents', name: 'For forældre' },
   { id: 'year', name: 'Året der gik' },

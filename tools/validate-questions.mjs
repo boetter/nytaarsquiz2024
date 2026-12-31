@@ -62,7 +62,7 @@ for (const cat of CATEGORIES) {
   const n = stats.byCat[cat.id] || 0;
   const bar = '█'.repeat(Math.min(40, n));
   const fin = QUESTIONS.filter((q) => q && q.cat === cat.id && q.final).length;
-  const flag = n && n < MIN_PER_CAT ? yellow(' ← under ' + MIN_PER_CAT) : '';
+  const flag = n && n < MIN_PER_CAT && cat.group !== 'family' ? yellow(' ← under ' + MIN_PER_CAT) : '';
   console.log(`  ${pad(cat.id, 9)} ${pad(cat.name, 20)} ${lpad(n, 4)}  finale ${lpad(fin, 2)}  ${dim(bar)}${flag}`);
 }
 const unknownCats = Object.keys(stats.byCat).filter((k) => !ids.includes(k));
@@ -90,6 +90,10 @@ if (whole && stats.total < MIN_TOTAL) warnings.push(`Banken har kun ${stats.tota
 for (const cat of CATEGORIES) {
   const n = stats.byCat[cat.id] || 0;
   if (!whole && !n) continue; // ved enkeltfiler: kun de kategorier, der er med
+  if (cat.group === 'family') { // vores egne er små med vilje: én kort runde hver
+    if (n < 3) warnings.push(`Kategorien "${cat.id}" har kun ${n} spørgsmål (mindst 3 til en runde).`);
+    continue;
+  }
   if (n < MIN_PER_CAT) warnings.push(`Kategorien "${cat.id}" har kun ${n} spørgsmål (mål: mindst ${MIN_PER_CAT}).`);
   const fin = QUESTIONS.filter((q) => q && q.cat === cat.id && q.final).length;
   if (fin < MIN_FINALS_PER_CAT) warnings.push(`Kategorien "${cat.id}" har ${fin} finale-spørgsmål (mål: mindst ${MIN_FINALS_PER_CAT}).`);

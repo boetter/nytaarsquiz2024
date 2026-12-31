@@ -8,6 +8,7 @@ import { MECHANICS } from '../../site/js/mechanics/index.js';
 import { fakeValue } from '../../site/js/mechanics/stub.js';
 import { SAMPLES } from '../../site/data/samples.js';
 import { CATEGORIES } from '../../site/data/categories.js';
+import { QUESTIONS } from '../../site/data/questions.js';
 import { mulberry32 } from '../../site/js/lib/rng.js';
 
 const T0 = 1_800_000_000_000;
@@ -517,12 +518,24 @@ describe('engine: afstemning', () => {
     assert.equal(h.pub().settings.length, 'kvik');
   });
 
-  test('første afstemning i et blandet spil giver et valg fra hver gruppe', () => {
+  test('hver afstemning i et blandet spil har tre forskellige grupper, og vores egne er altid med', () => {
     const h = setup({ bank: BIG });
     h.cmd('start');
     const options = goTo(h, 'vote').vote.options;
     const groups = options.map((id) => CATEGORIES.find((c) => c.id === id).group || 'year');
-    assert.deepEqual(groups.sort(), ['kids', 'parents', 'year']);
+    assert.equal(new Set(groups).size, 3);
+    assert.equal(groups[0], 'family');
+  });
+
+  test('»Kun os« på Klassisk spiller alle fire personlige kategorier med alle spørgsmål', () => {
+    const cats = CATEGORIES.filter((c) => c.group === 'family').map((c) => c.id);
+    const own = QUESTIONS.filter((q) => cats.includes(q.cat));
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const { h } = playGame({ mode: 'fest', n: 2, length: 'klassisk', cats, bank: QUESTIONS, seed });
+      const ids = h.engine.view().history.map((q) => q.id);
+      assert.equal(ids.length, own.length);
+      assert.equal(new Set(ids).size, own.length);
+    }
   });
 
   test('kategorier: ingen genbrug, før alle er spillet', () => {

@@ -21,6 +21,11 @@ import roskilde from './questions/roskilde.js';
 import popkryds from './questions/popkryds.js';
 import album from './questions/album.js';
 import midtvalg from './questions/midtvalg.js';
+import hjemme from './questions/hjemme.js';
+import derude from './questions/derude.js';
+import sommerhus from './questions/sommerhus.js';
+import begivenhed from './questions/begivenhed.js';
 
 export const QUESTIONS = [].concat(politik, sport, kultur, royal, penge, verden, natur, skaevt,
-  marvel, demon, hero, fortnite, roskilde, popkryds, album, midtvalg);
+  marvel, demon, hero, fortnite, roskilde, popkryds, album, midtvalg,
+  hjemme, derude, sommerhus, begivenhed);
