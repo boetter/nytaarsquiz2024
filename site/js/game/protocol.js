@@ -24,6 +24,7 @@ export const PHASE = Object.freeze({
   WAGER: 'wager',     // Midnatsfinalen: spillerne satser point
   AWARDS: 'awards',   // årets priser uddeles
   PODIUM: 'podium',   // top 3 + fyrværkeri. Spillet er slut.
+  PAUSE: 'pause',     // værten holder pause: spillet er gemt og venter på "Fortsæt"
 });
 
 /** Varigheder i millisekunder. */
@@ -47,6 +48,8 @@ export const LENGTHS = Object.freeze({
   klassisk: { id: 'klassisk', label: 'Klassisk', rounds: 4, perRound: 5, blurb: 'ca. 30 min.' },
   stor: { id: 'stor', label: 'Stor', rounds: 6, perRound: 5, blurb: 'ca. 45 min.' },
   maraton: { id: 'maraton', label: 'Maraton', rounds: 8, perRound: 6, blurb: 'hele året – ca. 75 min.' },
+  // Alle spørgsmål i de valgte kategorier. Antallet af runder regnes ud (perRound = højst så mange pr. runde).
+  alt: { id: 'alt', label: 'Det hele', rounds: 0, perRound: 6, all: true, blurb: 'alle spørgsmål – hold pause undervejs' },
 });
 
 /** Pointregler. Et spørgsmål giver højst BASE + SPEED (+ stimebonus), evt. ganget med jokeren. */
@@ -90,7 +93,7 @@ export const REACTIONS = Object.freeze(['🥂', '😂', '😱', '👏', '🔥', 
 
 /**
  * @typedef {Object} Settings
- * @property {'kvik'|'klassisk'|'stor'|'maraton'} length
+ * @property {'kvik'|'klassisk'|'stor'|'maraton'|'alt'} length
  * @property {boolean} auto      true = showet går selv videre; false = værten trykker "Videre" mellem faserne
  * @property {string[]} cats     kategori-id'er, der må spilles (alle som standard)
  */
@@ -195,6 +198,10 @@ export const REACTIONS = Object.freeze(['🥂', '😂', '😱', '👏', '🔥', 
  * @property {number} awardNo    hvor mange priser der er afsløret indtil nu
  * @property {string[]|null} podium   pid'er: [vinder, nr. 2, nr. 3]
  * @property {number} game       spil nr. i dette rum (1, 2, …)
+ * @property {boolean} pausing   værten har bedt om pause; den begynder, når spørgsmålet er afsluttet
+ * @property {{from:string, done:number, of:number|null}|null} pause
+ *           kun i fasen 'pause': hvor spillet standsede, stillede spørgsmål, og hvor mange der er i alt
+ *           (of er kun sat, når alle spørgsmål skal spilles)
  */
 
 /**
@@ -208,7 +215,7 @@ export const REACTIONS = Object.freeze(['🥂', '😂', '😱', '👏', '🔥', 
  * @property {{round:number}} [joker]                     jokeren er sat på runde nr. `round` (0 = fortrudt; kan ændres, så længe fasen er 'round')
  * @property {{step:number, amount:number}} [wager]       indsats i finalen
  * @property {{id:string, kind:'rocket'|'emoji', e?:string}[]} [fx]  de seneste højst 8 effekter (id er unik pr. effekt)
- * @property {{id:string, cmd:'start'|'next'|'auto'|'length'|'again'|'pick', arg?:*, key:string}} [ctl]
+ * @property {{id:string, cmd:'start'|'next'|'auto'|'length'|'again'|'pick'|'pause', arg?:*, key:string}} [ctl]
  *           fjernbetjening fra værtens mobil. `key` er rummets hostKey; storskærmen ignorerer alt andet.
  *           `next` sendes med arg = { mark: viewMark(state) } (se viewMark).
  */
@@ -252,6 +259,7 @@ export function liveMark(st) {
 /** localStorage-nøgler (ét sted, så de ikke kolliderer). */
 export const STORE = Object.freeze({
   HOST: 'nq26.host',        // storskærmens gemte spil (til genoptagelse efter genindlæsning)
+  PARKED: 'nq26.parked',    // spil på pause, som er lagt til side for et nyt spil
   USED: 'nq26.used',        // id'er på spørgsmål, der har været brugt på denne enhed
   PLAYER: 'nq26.player',    // mobilens identitet pr. rum: { [code]: { pid, secret, name, avatar, hostKey? } }
   PROFILE: 'nq26.profile',  // seneste navn + avatar

@@ -9,7 +9,7 @@ import { cx, colorVar } from '../lib/util.js';
 import { num } from '../lib/format.js';
 import { REACTIONS, LENGTHS } from '../game/protocol.js';
 import { QUESTIONS } from '../game/bank.js';
-import { availableLengths } from '../game/lengths.js';
+import { availableLengths, lengthText, questionCount } from '../game/lengths.js';
 import { CATEGORY_BY_ID } from '../../data/categories.js';
 
 /** Kort spærring efter et tryk (fx 1 pr. sekund). → [klar, start()] */
@@ -111,12 +111,14 @@ export function HostBar({ state, onControl, compact }) {
     body = html`${choices.length ? html`<div class="ph-host-len" role="radiogroup" aria-label="Spillets længde">
         ${LENGTH_IDS.map((id) => html`<button disabled=${!choices.includes(id)} key=${id} type="button" role="radio" aria-checked=${len === id}
             class=${cx('ph-host-tab', len === id && 'is-on')} onClick=${() => send('length', id, 'len-' + id)}>
-          <b>${LENGTHS[id].label}</b><small>${LENGTHS[id].blurb.replace(/^hele året – /, '').replace(/^ca\. /, '')}</small>
+          <b>${LENGTHS[id].label}</b><small>${LENGTHS[id].all ? 'alle ' + num(questionCount(QUESTIONS, state.settings && state.settings.cats)) : lengthText(id, QUESTIONS).replace(/^ca\. /, '')}</small>
         </button>`)}
       </div>` : null}
       <${Button} variant="gold" size="md" block icon="🎬" class=${btnCls('start')} onClick=${() => send('start')}>
         ${state.players.length ? 'Start showet' : 'Start uden mobiler'}
       <//>`;
+  } else if (ph === 'pause') {
+    body = html`<${Button} variant="gold" size="md" block icon="▶" class=${btnCls('next')} onClick=${() => send('next')}>Fortsæt spillet<//>`;
   } else if (ph === 'podium') {
     body = html`<div class="ph-host-row">
       <${Button} variant="gold" size="md" icon="🔁" class=${cx('ph-host-grow', btnCls('again'))} onClick=${() => send('again')}>Én gang til<//>
@@ -141,6 +143,9 @@ export function HostBar({ state, onControl, compact }) {
           <span class="ph-host-auto-knob" aria-hidden="true"></span>
           <span>Auto ${auto ? 'til' : 'fra'}</span>
         </button>
+        ${ph === 'awards' ? null : html`<button type="button" class=${cx('ph-host-auto', 'ph-host-pause', state.pausing && 'is-on', flash === 'pause' && 'is-flash')}
+            aria-pressed=${!!state.pausing} aria-label=${state.pausing ? 'Fortryd pausen' : 'Hold pause'} title=${state.pausing ? 'Pausen begynder efter facit' : 'Hold pause'}
+            onClick=${() => send('pause', !state.pausing)}><span aria-hidden="true">❚❚</span></button>`}
       </div>`;
   }
   return html`<aside class=${cx('ph-host', compact && 'is-compact')} aria-label="Fjernbetjening">

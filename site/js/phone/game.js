@@ -7,7 +7,7 @@
 //     actions  { answer(value, tMs, step?), vote(cat), joker(on), wager(amount, step?), fx(kind, emoji?),
 //                control(cmd, arg), next() (solo), rejoin(), leave() }
 //     local    { now(): server-ms, status: 'ok'|'retrying'|'offline'|'gone', sent: PlayerInputs,
-//                solo: bool, demo: bool, removed?: bool, bankMismatch?: bool, sfx?: fn, celebrate?: fn,
+//                solo: bool, demo: bool, removed?: bool, bankMismatch?: bool, paused?: bool (rummet var på pause sidst), sfx?: fn, celebrate?: fn,
 //                soloRound?: { right, of, pts } }
 //
 // Ingen netværkskald og intet lager her — drivlagene (phone/app.js, solo/app.js, phone/demo.js)
@@ -29,6 +29,7 @@ import { ScoresScreen } from './screens/scores.js';
 import { WagerScreen } from './screens/wager.js';
 import { AwardsScreen } from './screens/awards.js';
 import { PodiumScreen } from './screens/podium.js';
+import { PauseScreen } from './screens/pause.js';
 
 const noop = () => {};
 
@@ -164,6 +165,8 @@ export function PhoneGame({ state, me, actions: acts, local: loc }) {
   let special = null;
   if (local.bankMismatch) {
     special = html`<${Notice} icon="🔄" title="Skærmen har en nyere quiz" text="Mobilen og storskærmen har ikke samme udgave af spørgsmålene. Genindlæs siden – og hjælper det ikke, så genindlæs storskærmen." action="Genindlæs" onAction=${() => location.reload()} />`;
+  } else if (local.status === 'gone' && !solo && local.paused) {
+    special = html`<${Notice} icon="⏸️" title="Spillet er på pause" text="Dine point er gemt. Prøv igen, når spillet er åbnet på storskærmen." action="Prøv igen" onAction=${() => location.reload()} action2="Prøv en anden kode" onAction2=${actions.leave} />`;
   } else if (local.status === 'gone' && !solo) {
     special = html`<${Notice} icon="🚪" title="Rummet findes ikke længere" text="Måske er showet slut, eller skærmen har startet et nyt rum. Tjek koden på storskærmen." action="Prøv en anden kode" onAction=${actions.leave} />`;
   } else if (local.removed) {
@@ -238,6 +241,9 @@ export function PhoneGame({ state, me, actions: acts, local: loc }) {
         break;
       case 'podium':
         screen = html`<${PodiumScreen} ...${p} />`;
+        break;
+      case 'pause':
+        screen = html`<${PauseScreen} ...${p} />`;
         break;
       default:
         screen = null;

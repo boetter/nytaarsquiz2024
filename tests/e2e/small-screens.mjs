@@ -823,8 +823,8 @@ async function sectionE(browser) {
   console.log('E. Liggende mobil og lave, brede vinduer');
   const spil = ['join', 'join&err=1', 'lobby', 'ready', 'intro', 'vote', 'voted', 'decided', 'round', 'ask&type=mc', 'ask&type=map', 'locked', 'look',
     'mine&type=mc', 'scores', 'scores&rank=1', 'wager', 'wager&answered=1', 'awards', 'awards&rank=1', 'podium', 'podium&rank=1',
-    'lobby&removed=1', 'lobby&status=gone', 'lobby&status=offline'];
-  const host = ['lobby&host=1', 'intro&host=1', 'vote&host=1', 'round&host=1', 'ask&type=mc&host=1', 'ask&type=order&host=1', 'ask&type=pairs&host=1',
+    'pause', 'pause&length=alt', 'lobby&removed=1', 'lobby&status=gone', 'lobby&status=offline'];
+  const host = ['lobby&host=1', 'pause&length=alt&host=1', 'intro&host=1', 'vote&host=1', 'round&host=1', 'ask&type=mc&host=1', 'ask&type=order&host=1', 'ask&type=pairs&host=1',
     'look&host=1', 'scores&host=1', 'wager&host=1', 'awards&host=1', 'podium&host=1'];
   const solo = ['start', 'intro', 'vote', 'round', 'ask&type=mc', 'ask&type=map', 'ask&type=letters', 'mine&type=mc', 'scores', 'wager', 'end', 'end&record=0'];
   // Alle ni svarformer, åbne og låste, med og uden værtens fjernbetjening (de, der ikke allerede står i listerne ovenfor).
@@ -925,8 +925,8 @@ async function fitFollowsContent(browser) {
 async function sectionF(browser) {
   console.log('F. Små telefoner på højkant – også som vært');
   const spil = ['lobby', 'ready', 'intro', 'vote', 'voted', 'decided', 'round', 'ask&type=mc', 'locked', 'look', 'mine&type=mc', 'scores', 'scores&rank=1',
-    'wager', 'wager&answered=1', 'awards', 'awards&rank=1', 'podium', 'podium&rank=1', 'podium&rank=5', 'lobby&removed=1', 'lobby&status=gone', 'lobby&status=offline'];
-  const host = ['lobby&host=1', 'intro&host=1', 'vote&host=1', 'round&host=1', 'ask&type=mc&host=1', 'look&host=1', 'scores&host=1', 'scores&rank=1&host=1',
+    'wager', 'wager&answered=1', 'awards', 'awards&rank=1', 'podium', 'podium&rank=1', 'podium&rank=5', 'pause', 'pause&length=alt', 'lobby&removed=1', 'lobby&status=gone', 'lobby&status=offline'];
+  const host = ['lobby&host=1', 'pause&length=alt&host=1', 'intro&host=1', 'vote&host=1', 'round&host=1', 'ask&type=mc&host=1', 'look&host=1', 'scores&host=1', 'scores&rank=1&host=1',
     'wager&host=1', 'awards&host=1', 'podium&host=1', 'podium&rank=1&host=1'];
   const solo = ['intro', 'vote', 'round', 'ask&type=mc', 'mine&type=mc', 'scores', 'wager', 'end', 'end&record=0'];
   // fit:   her skal hver scene kunne være der uden at rulle – også hos værten, hvor fjernbetjeningen tager sin del.

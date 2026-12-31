@@ -193,7 +193,7 @@ function SoloApp() {
   const [view, setView] = useState(() => {
     const params = new URLSearchParams(location.search);
     const choice = themeById(params.get('tema'));
-    const length = Object.keys(LENGTHS).find((id) => id === params.get('laengde'));
+    const length = Object.keys(LENGTHS).find((id) => id === params.get('laengde') && !LENGTHS[id].all);
     const cur = solo.current;
     // Et nyt emne fra forsiden må ikke sende spilleren ind i et andet, afbrudt spil.
     // Det gamle spil beholdes, indtil spilleren trykker Start.

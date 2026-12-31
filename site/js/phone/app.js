@@ -179,6 +179,7 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
   const wasIn = useRef(false);
   const gameRef = useRef(ident.game || null);
   const rejoining = useRef(false);
+  const pausedRef = useRef(!!ident.paused);
   const kickTimers = useRef([]);
   const liveRef = useRef({ mark: '', at: Date.now() }); // sidst, der skete noget (se liveMark)
   const [live, setLive] = useState(0);
@@ -190,6 +191,10 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
   useEffect(() => {
     setDozing(false);
     const ph = stateRef.current ? stateRef.current.phase : null;
+    if (ph === 'pause') {
+      setDozing(true); // en pause kan vare længe: lad skærmen slukke
+      return undefined;
+    }
     if (ph !== 'lobby' && ph !== 'podium') return undefined;
     const t = setTimeout(() => setDozing(true), QUIET_SLEEP);
     return () => clearTimeout(t);
@@ -256,6 +261,7 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
         base = s.wager && st.wager && s.wager.step === st.wager.step ? 1000 : 2000;
         break;
       case 'podium':
+      case 'pause':
         base = quiet ? 8000 : 3000;
         break;
       default:
@@ -300,6 +306,12 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
         setRemoved(false);
       }
       onIdentity({ game: state.game });
+    }
+    // Er rummet ryddet væk næste gang (en lang pause), skal mobilen vide, at spillet kommer igen.
+    const paused = state.phase === 'pause';
+    if (pausedRef.current !== paused) {
+      pausedRef.current = paused;
+      onIdentity({ paused });
     }
     const inList = state.players.some((p) => p.pid === ident.pid);
     if (inList) {
@@ -399,7 +411,7 @@ function GameConn({ code, ident, onLeave, onIdentity, toast }) {
   const status = pollStatus === 'gone' ? 'gone' : [pollStatus, sendStatus].indexOf('offline') !== -1 ? 'offline' : [pollStatus, sendStatus].indexOf('retrying') !== -1 ? 'retrying' : 'ok';
   const me = { pid: ident.pid, name: ident.name, avatar: ident.avatar };
   if (ident.hostKey) me.hostKey = ident.hostKey;
-  const local = { now: clock.now, status, sent, solo: false, demo: false, removed, bankMismatch, celebrate };
+  const local = { now: clock.now, status, sent, solo: false, demo: false, removed, bankMismatch, celebrate, paused: pausedRef.current };
   return html`<${PhoneGame} state=${state} me=${me} actions=${actions} local=${local} />`;
 }
 
@@ -467,7 +479,8 @@ function PhoneApp({ code0 }) {
     }
   };
   const onLeave = () => {
-    forgetIdentity(code);
+    // En spiller i et spil på pause skal kunne komme tilbage til sine point.
+    if (!(loadIdentity(code) || {}).paused) forgetIdentity(code);
     setUrl('');
     setCode('');
     setIdent(null);

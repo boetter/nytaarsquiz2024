@@ -323,8 +323,8 @@
   color: var(--mist);
   line-height: 1.1;
 }
-.ph-host-tab b { font-weight: 800; font-size: 0.88rem; }
-.ph-host-tab small { font-weight: 600; font-size: 0.8rem; white-space: nowrap; }
+.ph-host-tab b { font-weight: 800; font-size: clamp(0.74rem, 3.6vw, 0.88rem); white-space: nowrap; }
+.ph-host-tab small { font-weight: 600; font-size: clamp(0.74rem, 3.4vw, 0.8rem); white-space: nowrap; }
 .ph-host-tab.is-on { background: var(--paper); color: var(--paper-ink); border-color: var(--paper-ink); box-shadow: var(--pop-1); }
 .ph-host-pick { display: flex; gap: 0.35rem; }
 .ph-host-pick button {
@@ -1676,3 +1676,8 @@ html.is-phone {
 .ph-round-head .ph-round-name, .ph-vote-head .ph-title { text-shadow: 0 .075em #6b2bb1, 0 .16em .4em #080121; }
 .ph-rule { border-color: #b6a2ff; background: linear-gradient(150deg,#493291,#21144f); color: var(--snow); }
 .ph-rule .ph-rule-text span { color: var(--mist); }
+.ph-host-auto.ph-host-pause { padding: 0; width: max(3rem, 44px); justify-content: center; font-size: .8rem; }
+.ph-host-auto.ph-host-pause.is-on { color: var(--gold); border-color: var(--gold); }
+.ph-pause-score { font-size: 1.15rem; font-weight: 650; }
+.ph-pause-score b { display: block; font: 700 2.6rem/1.1 var(--font-display); color: var(--gold); }
+.ph-pause-code { letter-spacing: .12em; color: var(--gold); }

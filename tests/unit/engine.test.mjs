@@ -103,7 +103,7 @@ function setup(o = {}) {
   return h;
 }
 
-const PUBLIC_KEYS = ['proto', 'bank', 'seed', 'title', 'phase', 'at', 'until', 'step', 'settings', 'players', 'round', 'vote', 'ask', 'reveal', 'wager', 'awards', 'awardNo', 'podium', 'game'].sort();
+const PUBLIC_KEYS = ['proto', 'bank', 'seed', 'title', 'phase', 'at', 'until', 'step', 'settings', 'players', 'round', 'vote', 'ask', 'reveal', 'wager', 'awards', 'awardNo', 'podium', 'game', 'pausing', 'pause'].sort();
 const PLAYER_KEYS = ['pid', 'name', 'avatar', 'color', 'score', 'rank', 'streak', 'joker', 'away'].sort();
 const RESULT_KEYS = ['value', 'acc', 'correct', 'label', 't', 'pts', 'bonus', 'joker', 'streak', 'score', 'rank', 'move'].sort();
 
@@ -286,7 +286,7 @@ describe('engine: hele spil fra lobby til podie', () => {
     assert.ok(history.every((q) => cats.includes(q.cat)));
     assert.equal(history[48].final, true);
   });
-  const lengths = Object.keys(LENGTHS);
+  const lengths = Object.keys(LENGTHS).filter((id) => !LENGTHS[id].all); // "Det hele" har sin egen test (pause.test.mjs)
   const counts = [0, 1, 3, 8, 30];
   for (const length of lengths) {
     for (const n of counts) {

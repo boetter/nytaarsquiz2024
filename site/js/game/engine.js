@@ -55,7 +55,12 @@
 // 16. Mangler et spørgsmål i banken (banken er skiftet under et gemt spil), springes det over.
 // 17. Ekstra (ikke i spec): kommandoen `cats` (liste af kategori-id'er, kun i lobby), hændelsen
 //     `tiebreak`, og view().pollAfter: hvornår storskærmen bør kick'e inbox for at lukke hurtigt.
-// 18. `next` kan have et mærke med: command('next', { mark }) udføres kun, hvis mærket er
+// 18. Pause: `pause` (true/false/udeladt = skift) gemmer spillet i fasen `pause`; et igangværende
+//     spørgsmål spilles færdigt først. `next` fortsætter dér, hvor spillet slap. pauseOnRestore: true
+//     åbner et gemt spil på pause — var et spørgsmål i gang, stilles det forfra.
+// 19. "Det hele" (LENGTHS.alt): alle spørgsmål i de valgte kategorier i runder på højst perRound.
+// 20. En ny mobil med samme navn som en spiller, der har været væk i CLAIM_AFTER, overtager hans plads.
+// 21. `next` kan have et mærke med: command('next', { mark }) udføres kun, hvis mærket er
 //     viewMark() af den nuværende PublicState (protocol.js). Storskærm og fjernbetjening sender
 //     det, så et dobbelttryk (eller et tryk fra en mobil, der er et par sekunder bagud) aldrig
 //     springer den næste fase, afstemningens resultat eller en pris over. Uden mærke virker
@@ -65,8 +70,8 @@
 import { PROTO, PHASE, TIMING, LENGTHS, PLAYER_COLORS, MAX_PLAYERS, NAME_MAX, REACTIONS, AVATARS, viewMark } from './protocol.js';
 import { judge as baseJudge, NO_ANSWER } from './judge.js';
 import { scoreAnswer, finalPoints, wagerMax, clampWager, rankPlayers, rankMap, move } from './scoring.js';
-import { pickFinal, voteOptions, pickRound } from './deck.js';
-import { availableLengths, THEME_QUESTIONS } from './lengths.js';
+import { pickFinal, voteOptions, pickRound, allOptions, roundsLeft, nextRoundSize, remainingInCat } from './deck.js';
+import { availableLengths, questionCount, THEME_QUESTIONS } from './lengths.js';
 import { computeAwards } from './awards.js';
 
 export const TITLE = 'Nytårsquiz 2026';
@@ -78,6 +83,8 @@ export const ALL_DONE_MS = 600;
 export const CLOSE_FALLBACK = 3000;
 /** Efter en gendannelse venter tidsfristerne højst så længe på den første indbakke. */
 export const RESTORE_WAIT = 5000;
+/** Så længe skal en spiller have været væk, før en ny mobil med samme navn overtager pladsen og pointene. */
+export const CLAIM_AFTER = 10 * 60 * 1000;
 const MAX_EVENTS = 400;
 const FX_PER_SEC = 3;
 const FX_SEEN_MAX = 32;
@@ -85,7 +92,7 @@ const CTL_SEEN_MAX = 64;
 const USED_MAX = 5000;
 const DEFAULT_SECONDS = 20;
 const DEFAULT_REVEAL = 3000;
-const CTL_CMDS = ['start', 'next', 'auto', 'length', 'again', 'pick'];
+const CTL_CMDS = ['start', 'next', 'auto', 'length', 'again', 'pick', 'pause'];
 const PHASES = Object.keys(PHASE).map((k) => PHASE[k]);
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -219,6 +226,8 @@ export function createEngine(opts) {
       polledAt: 0,
       ctlSeen: [],
       revealMs: 0,
+      pausing: false,
+      pause: null,
     };
   }
 
@@ -247,6 +256,7 @@ export function createEngine(opts) {
     }
     if (validSnapshot(snap)) {
       const base = fresh();
+      const usedHere = base.used;
       s = Object.assign(base, snap);
       // Sørg for, at lister/objekter findes, selv i et halvt snapshot.
       ['kicked', 'used', 'asked', 'played', 'roundIds', 'roundJokers', 'history', 'ctlSeen'].forEach((k) => {
@@ -258,6 +268,10 @@ export function createEngine(opts) {
       if (!LENGTHS[s.settings.length]) s.settings.length = 'klassisk';
       if (!Array.isArray(s.settings.cats)) s.settings.cats = catIds.slice();
       s.settings.auto = s.settings.auto !== false;
+      // Er der spillet et andet spil i mellemtiden, skal dets spørgsmål stadig huskes.
+      usedHere.forEach((id) => {
+        if (s.used.indexOf(id) === -1) s.used.push(id);
+      });
       restored = true;
     }
   }
@@ -355,6 +369,19 @@ export function createEngine(opts) {
     return LENGTHS[s.settings.length] || LENGTHS.klassisk;
   }
 
+  /** Skal alle spørgsmål i de valgte kategorier spilles? */
+  const playAll = () => lengthDef().all === true && s.settings.cats.length > 1;
+  const deckState = () => ({ cats: s.settings.cats, questions, asked: s.asked, finalId: s.finalId, perRound: s.perRound });
+
+  /** Runder i alt, når alle spørgsmål skal spilles. Regnes forfra, så en rettet spørgsmålsbank ikke vælter et gemt spil. */
+  function countRounds() {
+    let n = s.roundNo;
+    roundsLeft(deckState()).forEach((x) => {
+      n += x;
+    });
+    s.roundsOf = n;
+  }
+
   function markUsed(id) {
     const i = s.used.indexOf(id);
     if (i !== -1) s.used.splice(i, 1);
@@ -400,6 +427,8 @@ export function createEngine(opts) {
     s.awardAt = 0;
     s.podium = null;
     s.history = [];
+    s.pausing = false;
+    s.pause = null;
   }
 
   // --------------------------------------------------------------------------
@@ -412,15 +441,17 @@ export function createEngine(opts) {
     s.roundsOf = len.rounds;
     s.perRound = len.perRound;
     const fq = pickFinal(questions.filter((q) => cats.includes(q.cat)), {
-      used: s.used, random, perRound: s.perRound, rounds: s.roundsOf,
+      used: s.used, random, perRound: s.perRound, rounds: playAll() ? Infinity : s.roundsOf,
     });
     s.finalId = fq ? fq.id : null;
+    if (playAll()) countRounds();
     enter(PHASE.INTRO, now() + TIMING.INTRO);
   }
 
   function startVote() {
+    if (playAll()) countRounds();
     if (s.roundNo >= s.roundsOf) return startFinal();
-    const options = voteOptions({
+    const options = playAll() ? allOptions({ ...deckState(), last: s.roundCat, groupByCat, pin: 'family', random }) : voteOptions({
       cats: s.settings.cats,
       groupByCat,
       pin: 'family',
@@ -451,7 +482,8 @@ export function createEngine(opts) {
 
   function drawRound(cat) {
     s.roundCat = cat;
-    s.roundIds = pickRound(questions, cat, s.perRound, {
+    const size = playAll() ? nextRoundSize(remainingInCat(questions, cat, s.asked, s.finalId).length, s.perRound) : s.perRound;
+    s.roundIds = pickRound(questions, cat, size, {
       asked: s.asked,
       used: s.used,
       finalId: s.finalId,
@@ -619,10 +651,72 @@ export function createEngine(opts) {
     s.reveal = { step: a.step, id: a.id, results };
     s.history.push({ step: a.step, id: a.id, type: q.type, cat: q.cat, round: s.final ? s.roundsOf + 1 : s.roundNo, final: s.final, T: a.T, results: hist });
     s.revealMs = revealMsOf(q);
-    enter(PHASE.REVEAL, s.settings.auto ? now() + s.revealMs + TIMING.FACT : null);
+    enter(PHASE.REVEAL, s.settings.auto || s.pausing ? now() + s.revealMs + TIMING.FACT : null);
+  }
+
+  // --------------------------------------------------------------------------
+  // Pause. Alt ligger i snapshottet, så spillet kan genoptages dage senere med samme point.
+  //   • Et spørgsmål bliver spillet færdigt, og facit vist, før pausen begynder (s.pausing).
+  //   • "Fortsæt" begynder scenen forfra med friske frister — ingen mister et svar på en pause.
+  // --------------------------------------------------------------------------
+  const PAUSABLE = [PHASE.INTRO, PHASE.VOTE, PHASE.ROUND, PHASE.ASK, PHASE.REVEAL, PHASE.SCORES, PHASE.WAGER];
+
+  function enterPause() {
+    if (PAUSABLE.indexOf(s.phase) === -1) return;
+    if (s.phase === PHASE.ASK && s.ask) {
+      // Kun når et gemt spil åbnes midt i et spørgsmål: spørgsmålet stilles forfra.
+      const id = s.ask.id;
+      s.asked = s.asked.filter((x) => x !== id);
+      s.ask = null;
+      s.answers = {};
+      s.allIn = false;
+    }
+    s.pausing = false;
+    s.pause = { from: s.phase };
+    enter(PHASE.PAUSE, null);
+  }
+
+  function requestPause(on) {
+    if (s.pausing) {
+      if (on !== true) s.pausing = false;
+      if (!s.pausing && s.phase === PHASE.REVEAL && !s.settings.auto) s.until = null;
+      return;
+    }
+    if (on === false) return;
+    const t = now();
+    if (s.phase === PHASE.ASK) s.pausing = true;
+    else if (s.phase === PHASE.REVEAL && t < s.at + s.revealMs) {
+      s.pausing = true;
+      s.until = s.at + s.revealMs + TIMING.FACT;
+    } else enterPause();
+  }
+
+  function resumeGame() {
+    const from = s.pause && s.pause.from;
+    s.pause = null;
+    switch (from) {
+      case PHASE.ASK:
+        return startAsk(Math.max(0, s.qNo - 1));
+      case PHASE.REVEAL:
+        return afterReveal();
+      case PHASE.ROUND:
+        return enter(PHASE.ROUND, now() + TIMING.ROUND_INTRO);
+      case PHASE.VOTE:
+        if (s.vote && s.vote.winner) return startRound(s.vote.winner);
+        if (!s.vote) return startVote();
+        s.step += 1;
+        s.vote.step = s.step;
+        s.votes = {};
+        return enter(PHASE.VOTE, solo || count() === 0 ? null : now() + TIMING.VOTE);
+      case PHASE.WAGER:
+        return enter(PHASE.WAGER, solo ? null : now() + TIMING.WAGER);
+      default:
+        return startVote(); // efter introen eller en stilling
+    }
   }
 
   function afterReveal() {
+    if (s.pausing) return enterPause();
     if (s.final) return endGame();
     if (s.qNo < s.roundIds.length) return startAsk(s.qNo);
     return endRound();
@@ -799,6 +893,41 @@ export function createEngine(opts) {
   // --------------------------------------------------------------------------
   // Spillernes input
   // --------------------------------------------------------------------------
+  /**
+   * En ny mobil med samme navn som en spiller, der har været væk længe, er den samme gæst: mobilen
+   * er skiftet ud, eller browseren har glemt den, siden spillet blev sat på pause. Pladsen, pointene
+   * og historikken flytter med. Den gamle mobil lukkes ude, så der ikke bliver to af samme gæst.
+   */
+  function claimPlayer(pid, doc) {
+    if (solo || s.phase === PHASE.LOBBY || s.phase === PHASE.PODIUM) return null;
+    const name = cleanName(doc.name).toLocaleLowerCase('da');
+    const t = now();
+    const p = playerList().filter((x) => x.name.toLocaleLowerCase('da') === name && t - x.seenAt > CLAIM_AFTER)[0];
+    if (!p) return null;
+    const old = p.pid;
+    const rename = (map) => {
+      if (isObj(map) && map[old] !== undefined) {
+        map[pid] = map[old];
+        delete map[old];
+      }
+    };
+    rename(s.players);
+    [s.votes, s.answers, s.wagers, s.liveJokers, s.wager && s.wager.max, s.reveal && s.reveal.results].forEach(rename);
+    s.history.forEach((h) => rename(h.results));
+    s.roundJokers = s.roundJokers.map((x) => (x === old ? pid : x));
+    if (s.vote && isObj(s.vote.ballots)) {
+      Object.keys(s.vote.ballots).forEach((c) => {
+        s.vote.ballots[c] = s.vote.ballots[c].map((x) => (x === old ? pid : x));
+      });
+    }
+    p.pid = pid;
+    p.avatar = cleanAvatar(doc.avatar);
+    p.seenAt = isNum(doc.seenAt) ? doc.seenAt : t;
+    s.kicked.push(old);
+    emit({ type: 'back', pid });
+    return p;
+  }
+
   function addPlayer(pid, doc) {
     const t = now();
     const order = s.nextOrder;
@@ -916,6 +1045,7 @@ export function createEngine(opts) {
     if (s.kicked.indexOf(pid) !== -1) return;
     let p = s.players[pid];
     let created = false;
+    if (!p) p = claimPlayer(pid, doc);
     if (!p) {
       if (count() >= MAX_PLAYERS) return;
       p = addPlayer(pid, doc);
@@ -978,16 +1108,22 @@ export function createEngine(opts) {
           case PHASE.AWARDS:
             nextAward();
             break;
+          case PHASE.PAUSE:
+            resumeGame();
+            break;
           default:
             break;
         }
+        break;
+      case 'pause':
+        requestPause(arg);
         break;
       case 'auto': {
         const on = typeof arg === 'boolean' ? arg : !s.settings.auto;
         if (on === s.settings.auto) break;
         s.settings.auto = on;
         const t = now();
-        if (s.phase === PHASE.REVEAL) s.until = on ? t + (s.revealMs || DEFAULT_REVEAL) + TIMING.FACT : null;
+        if (s.phase === PHASE.REVEAL && !s.pausing) s.until = on ? t + (s.revealMs || DEFAULT_REVEAL) + TIMING.FACT : null;
         else if (s.phase === PHASE.SCORES && !solo) s.until = on ? t + TIMING.SCORES : null;
         else if (s.phase === PHASE.AWARDS && on) s.awardAt = t;
         break;
@@ -1005,7 +1141,9 @@ export function createEngine(opts) {
           if (list.length) {
             s.settings.cats = list;
             const options = availableLengths(questions, list);
-            if (options.length && !options.includes(s.settings.length)) s.settings.length = options[options.length - 1];
+            // Alle spørgsmål er en hel aften eller to: det skal værten selv vælge, hvis der er andet.
+            const normal = options.filter((id) => !LENGTHS[id].all);
+            if (options.length && !options.includes(s.settings.length)) s.settings.length = (normal.length ? normal : options).slice(-1)[0];
           }
         }
         break;
@@ -1030,6 +1168,8 @@ export function createEngine(opts) {
       case 'end':
         if (s.phase !== PHASE.LOBBY && s.phase !== PHASE.PODIUM) {
           if (!s.awards) s.awards = [];
+          s.pausing = false;
+          s.pause = null;
           toPodium();
         }
         break;
@@ -1044,7 +1184,7 @@ export function createEngine(opts) {
   function roundInfo() {
     const ph = s.phase;
     if (ph === PHASE.LOBBY || ph === PHASE.INTRO || ph === PHASE.AWARDS || ph === PHASE.PODIUM) return null;
-    if (s.final && (ph === PHASE.WAGER || ph === PHASE.ASK || ph === PHASE.REVEAL)) {
+    if (s.final) {
       return { no: s.roundsOf + 1, of: s.roundsOf, cat: s.roundCat, qNo: 1, qOf: 1, jokers: [], final: true };
     }
     if (ph === PHASE.VOTE) {
@@ -1104,6 +1244,10 @@ export function createEngine(opts) {
       awardNo: ph === PHASE.AWARDS ? s.awardNo : ph === PHASE.PODIUM ? (s.awards || []).length : 0,
       podium: ph === PHASE.PODIUM ? (s.podium || []).slice() : null,
       game: s.game,
+      pausing: s.pausing === true,
+      pause: ph === PHASE.PAUSE && s.pause
+        ? { from: s.pause.from, done: s.asked.length, of: playAll() ? Math.max(s.asked.length, questionCount(questions, s.settings.cats)) : null }
+        : null,
     };
   }
 
@@ -1238,6 +1382,8 @@ export function createEngine(opts) {
     },
   };
 
+  // Et gemt spil, der åbnes igen, venter på værten i stedet for at køre videre af sig selv.
+  if (restored && o.pauseOnRestore === true) enterPause();
   refresh();
   return engine;
 }

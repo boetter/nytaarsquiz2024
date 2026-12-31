@@ -47,8 +47,15 @@ fx `/tv?tema=fortnite` eller `/solo?tema=popkryds`.
 | Klassisk | 4 × 5 + finale     | 30 min.   |
 | Stor     | 6 × 5 + finale     | 45 min.   |
 | Maraton  | 8 × 6 + finale     | 75 min.   |
+| Det hele | alle 252 spørgsmål | 6–7 timer, fordelt over flere gange |
 
-**Taster på storskærmen:** mellemrum/Enter/→ = videre · `A` = auto til/fra · `M` = lyd til/fra ·
+**Pause:** Tryk `P` på storskærmen, eller ❚❚ på værtens mobil. Et igangværende spørgsmål bliver spillet
+færdigt først. Så kan I lukke alt og fortsætte en anden dag: Åbn `/tv` i samme browser på samme computer, og
+tryk **Fortsæt**. Rumkoden er den samme, og mobilerne finder deres point igen – også en ny mobil, hvis man
+skriver samme navn som sidst. Spillet ligger i browserens lager i op til 90 dage, så ryd ikke browserdata,
+og brug ikke et privat vindue. Starter I et nyt spil imens, bliver det gamle liggende på en liste.
+
+**Taster på storskærmen:** mellemrum/Enter/→ = videre · `P` = pause · `A` = auto til/fra · `M` = lyd til/fra ·
 `F` = fuld skærm · `1` `2` `3` = vælg kategori (uden spillere). Værten kan også styre showet fra sin
 egen mobil via fjernbetjenings-linket på storskærmen.
 

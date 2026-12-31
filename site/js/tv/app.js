@@ -20,14 +20,17 @@ import { ScoresScene } from './scenes/scores.js';
 import { WagerScene } from './scenes/wager.js';
 import { AwardsScene } from './scenes/awards.js';
 import { PodiumScene } from './scenes/podium.js';
+import { PauseScene } from './scenes/pause.js';
+import { inProgress } from './runtime.js';
 import { hexOf } from './ui.js';
 
 const SCENES = {
   lobby: LobbyScene, intro: IntroScene, vote: VoteScene, round: RoundScene, ask: AskScene,
-  reveal: RevealScene, scores: ScoresScene, wager: WagerScene, awards: AwardsScene, podium: PodiumScene,
+  reveal: RevealScene, scores: ScoresScene, wager: WagerScene, awards: AwardsScene, podium: PodiumScene, pause: PauseScene,
 };
 const FX_PHASES = ['lobby', 'reveal', 'scores', 'awards', 'podium'];
-const SHOW_LEVEL = { lobby: 1, intro: 1, podium: 1 };
+const SHOW_LEVEL = { lobby: 1, intro: 1, podium: 1, pause: 1 };
+const CANNOT_PAUSE = ['lobby', 'awards', 'podium', 'pause'];
 const PHASE_SOUND = { intro: 'fanfare', vote: 'whoosh', round: 'whoosh', ask: 'whoosh', scores: 'whoosh', wager: 'drum', awards: 'fanfare', lobby: 'pop' };
 const VIEW_EVENTS = { answer: 1, vote: 1, wager: 1, joker: 1, tiebreak: 1 };
 
@@ -283,6 +286,7 @@ export function App({ rt, back, front, error }) {
     if (s.phase === 'lobby') rt.command('start');
     else if (s.phase !== 'podium' && rt.now() - s.at >= NEXT_GUARD_MS) rt.command('next', { mark: viewMark(s) });
   };
+  tv.next = next;
 
   // Taster
   useEffect(() => {
@@ -296,12 +300,13 @@ export function App({ rt, back, front, error }) {
         return;
       }
       const s = stRef.current;
-      // I lobbyen skal tastaturet kunne aktivere en fokuseret knap.
-      if (s.phase === 'lobby' && e.target.closest?.('button') && (key === ' ' || key === 'Enter')) return;
+      // I lobbyen og i en pause skal tastaturet kunne aktivere en fokuseret knap.
+      if ((s.phase === 'lobby' || s.phase === 'pause') && e.target.closest?.('button') && (key === ' ' || key === 'Enter')) return;
       if (key === ' ' || key === 'Enter' || key === 'ArrowRight') {
         e.preventDefault();
         if (!e.repeat) next();
       } else if (key === 'a' || key === 'A') rt.command('auto', !s.settings.auto);
+      else if ((key === 'p' || key === 'P') && !e.repeat && s.phase !== 'pause') rt.command('pause');
       else if (key === 'm' || key === 'M') tv.toggleMute();
       else if (key === 'f' || key === 'F') tv.fullscreen();
       else if ((key === '1' || key === '2' || key === '3') && s.phase === 'vote' && s.vote && !s.vote.winner) {
@@ -369,14 +374,16 @@ export function App({ rt, back, front, error }) {
       <${SceneSwitch} k=${sceneKey(st)}>${scene}<//>
 
       ${status !== 'ok' && status !== 'gone' ? html`<div class="tv-status" role="status"><span class="tv-status-dot"></span>Forbindelsen driller …</div>` : null}
-      ${!unlocked && !muted && st.phase !== 'lobby' && (status === 'ok' || status === 'gone') ? html`<div class="tv-soundhint">🔈 Klik et sted for lyd</div>` : null}
+      ${!unlocked && !muted && st.phase !== 'lobby' && st.phase !== 'pause' && (status === 'ok' || status === 'gone') ? html`<div class="tv-soundhint">🔈 Klik et sted for lyd</div>` : null}
       ${rt.kind === 'demo' ? html`<div class="tv-demotag">Demo</div>` : null}
-      ${showWait ? html`<div class="tv-waithint">Tryk <kbd>Mellemrum</kbd> for at gå videre</div>` : null}
+      ${st.pausing ? html`<div class="tv-waithint" role="status">⏸ Pausen begynder efter facit</div>`
+        : showWait ? html`<div class="tv-waithint">Tryk <kbd>Mellemrum</kbd> for at gå videre</div>` : null}
       ${error ? html`<div class="tv-demoerr">Demo: ${error}</div>` : null}
 
       <nav class=${cx('tv-hostbar', active && 'is-on')} aria-label="Værtens betjening">
         <span class="tv-hb-room">${rt.online ? 'Rum ' + rt.code : 'Uden mobiler'}</span>
-        ${hostBtn(st.phase === 'lobby' ? '▶ Start' : '▶ Videre', 'Mellemrum', next)}
+        ${hostBtn(st.phase === 'lobby' ? '▶ Start' : st.phase === 'pause' ? '▶ Fortsæt' : '▶ Videre', 'Mellemrum', next)}
+        ${CANNOT_PAUSE.includes(st.phase) ? null : hostBtn(st.pausing ? '⏸ Fortryd pause' : '⏸ Pause', 'P', () => rt.command('pause'), st.pausing)}
         ${hostBtn(st.settings.auto ? 'Auto: til' : 'Auto: fra', 'A', () => rt.command('auto', !st.settings.auto), st.settings.auto)}
         ${hostBtn(muted ? '🔇 Lyd' : '🔈 Lyd', 'M', tv.toggleMute, !muted)}
         ${hostBtn('⛶ Fuld skærm', 'F', tv.fullscreen)}
@@ -392,9 +399,11 @@ export function App({ rt, back, front, error }) {
           </div></div>`
         : status === 'gone'
           ? html`<div class="tv-dlg-backdrop is-solid"><div class="tv-dlg">
-              <h2 class="tv-dlg-title">Rummet findes ikke længere</h2>
-              <p class="tv-dlg-sub">Rum ${rt.code} er udløbet på serveren. Start et nyt rum – gæsterne scanner bare den nye kode.</p>
-              <div class="tv-dlg-actions"><${Button} variant="gold" size="lg" onClick=${() => rt.newRoom()}>Nyt rum<//></div>
+              <h2 class="tv-dlg-title">${inProgress(st.phase) ? 'Rummet er lukket' : 'Rummet findes ikke længere'}</h2>
+              <p class="tv-dlg-sub">${inProgress(st.phase)
+                ? 'Serveren har ryddet rum ' + rt.code + ' væk, men spillet og pointene er gemt her. Åbn rummet igen med samme kode.'
+                : 'Rum ' + rt.code + ' er udløbet på serveren. Start et nyt rum – gæsterne scanner bare den nye kode.'}</p>
+              <div class="tv-dlg-actions"><${Button} variant="gold" size="lg" onClick=${() => (inProgress(st.phase) ? rt.reopen() : rt.newRoom())}>${inProgress(st.phase) ? 'Åbn rummet igen' : 'Nyt rum'}<//></div>
             </div></div>`
           : null}
     </div>

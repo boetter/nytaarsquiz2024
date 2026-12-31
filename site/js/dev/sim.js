@@ -32,7 +32,7 @@
 //   sim.setInputs(pid, patch)  flet ind i spillerens PlayerInputs (øverste niveau) og sync straks
 //   sim.advanceTo(target)    SPOL synkront frem (spillet startes selv; efter podiet → `again`), til målet er nået.
 //                            target = { phase, type?, final?, round?, offset? }
-//                              phase   en af de ti faser ('lobby' … 'podium')
+//                              phase   en af faserne ('lobby' … 'podium'), eller 'pause' (efter anden runde)
 //                              type    svarform for spørgsmålet (kun ask/reveal), fx 'map'
 //                              final   true/false: finalen eller ej (wager/ask/reveal)
 //                              round   rundenummer (1 …)
@@ -365,6 +365,11 @@ export function createSim(opts) {
       const tg = target || {};
       if (PHASES.indexOf(tg.phase) === -1) throw new Error(`sim.advanceTo: ukendt fase "${tg.phase}"`);
       const offset = typeof tg.offset === 'number' ? tg.offset : tg.phase === 'ask' ? 4000 : 0;
+      if (tg.phase === 'pause' && engine.public().phase !== 'pause') {
+        // Pausen kommer ikke af sig selv: værten trykker på den efter anden runde.
+        sim.advanceTo({ phase: n || mode === 'solo' ? 'scores' : 'round', round: tg.round || 2 });
+        engine.command('pause');
+      }
       const maxGames = 6;
       let firstGame = engine.public().game;
       let guard = 0;
