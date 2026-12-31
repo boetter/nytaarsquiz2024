@@ -3,6 +3,8 @@ import { html, useMemo } from '../../vendor/preact-htm.js';
 import { cx, colorVar } from '../../lib/util.js';
 import { ConfettiBits } from '../../ui/kit.js';
 import { CATEGORY_BY_ID } from '../../../data/categories.js';
+import { QUESTIONS } from '../../game/bank.js';
+import { themeText } from '../../game/lengths.js';
 import { toast } from '../../game/lines.js';
 import { MECHANICS } from '../../mechanics/index.js';
 import { useSince, stepOf, useOnStep, ToastLine } from '../ui.js';
@@ -26,7 +28,7 @@ export function IntroScene({ st, tv }) {
   const cats = st.settings?.cats;
   const theme = cats?.length === 1 && CATEGORY_BY_ID[cats[0]];
   const rules = theme ? [
-    { icon: theme.emoji, color: 'cyan', title: theme.name, text: 'Fem spørgsmål og en finale i samme emne.' },
+    { icon: theme.emoji, color: 'cyan', title: theme.name, text: themeText(QUESTIONS, theme.id) + ' i samme emne.' },
     n ? { icon: '🃏', color: 'pink', title: 'Spil jokeren', text: 'Tryk på jokeren før første spørgsmål for at få dobbelt point.' } : RULES_LOCAL[0],
     n ? { icon: '🌟', color: 'violet', title: 'Midnatsfinalen', text: 'Hvor mange point tør I satse på det sidste spørgsmål?' } : RULES_LOCAL[2],
   ] : n ? RULES : RULES_LOCAL;

@@ -48,7 +48,7 @@ export function RoundScreen({ state, me, mePub, local, actions, solo }) {
           ? html`<b>Du har brugt din joker</b><span>Den gjorde sit arbejde. Nu klarer du dig uden.</span>`
           : on
             ? html`<b>Jokeren er sat!</b><span>Dobbelt op i hele runden. Tryk igen for at fortryde.</span>`
-            : html`<b>Spil jokeren</b><span>${r.of === 1 ? 'Tryk nu, og få dobbelt point for alle fem spørgsmål.' : line(JOKER_SUBS, state.seed + ':j' + r.no) + ' Du har kun én.'}</span>`}
+            : html`<b>Spil jokeren</b><span>${r.of === 1 ? 'Tryk nu, og få dobbelt point for alle rundens spørgsmål.' : line(JOKER_SUBS, state.seed + ':j' + r.no) + ' Du har kun én.'}</span>`}
       </span>
       ${on ? html`<span class="ph-joker-stamp" aria-hidden="true">SAT</span>` : null}
     </button>

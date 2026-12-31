@@ -67,7 +67,7 @@ export default [
       { t: 'Lars Løkke Rasmussen blev forsvarsminister', a: false, why: 'Han fortsatte som udenrigsminister. Forsvarsminister blev Jeppe Bruus (S).' },
       { t: 'Regeringen har flertal i Folketinget alene', a: false, why: 'Den har 82 af 179 mandater og støttes bl.a. af Enhedslisten og Alternativet.' },
     ],
-    fact: 'Socialdemokratiet har 9 ministre, SF 5, Moderaterne 4 og Radikale 3. Det er Danmarks første regering med flere kvindelige end mandlige ministre.',
+    fact: 'Fra start fik Socialdemokratiet 9 ministre, SF 5, Moderaterne 4 og Radikale 3. Det er Danmarks første regering med flere kvindelige end mandlige ministre.',
     src: 'https://lex.dk/Regeringen_Mette_Frederiksen_III',
     when: '2026-06-03',
   },

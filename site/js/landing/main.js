@@ -153,10 +153,11 @@ function el(tag, cls, text) {
 }
 
 async function initData() {
-  const [{ CATEGORIES, CATEGORY_GROUPS }, { MECHANICS }, { QUESTIONS }, { num }] = await Promise.all([
+  const [{ CATEGORIES, CATEGORY_GROUPS }, { MECHANICS }, { QUESTIONS }, { themeQuestions }, { num }] = await Promise.all([
     import('../../data/categories.js'),
     import('../mechanics/index.js'),
     import('../game/bank.js'),
+    import('../game/lengths.js'),
     import('../lib/format.js'),
   ]);
   const mechs = Object.keys(MECHANICS).map((k) => MECHANICS[k]);
@@ -196,6 +197,7 @@ async function initData() {
     $('ln-theme-name').textContent = c.name;
     $('ln-theme-icon').textContent = c.emoji;
     $('ln-theme-tag').textContent = c.tagline;
+    $('ln-theme-n').textContent = themeQuestions(QUESTIONS, c.id);
     $('ln-theme-tv').href = '/tv?tema=' + encodeURIComponent(c.id);
     $('ln-theme-solo').href = '/solo?tema=' + encodeURIComponent(c.id);
     dialog.showModal();

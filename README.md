@@ -3,7 +3,7 @@
 Et nytårsshow i browseren for hele familien. Storskærmen er scenen, gæsternes mobiler er
 controllere – ingen app, intet login, bare en QR-kode.
 
-- **230 spørgsmål i 16 kategorier** med kilde og en kort historie efter hvert svar
+- **235 spørgsmål i 16 kategorier** med kilde og en kort historie efter hvert svar
 - **For børn** med Marvel, Demon Slayer, My Hero Academia og Fortnite
 - **For forældre** med Roskilde Festival, Popkryds, Årets bedste musikalbum og Midtvejsvalg i USA
 - **Året der gik** med de otte oprindelige kategorier om Danmark og verden i 2026
@@ -120,6 +120,9 @@ ni svarformer står øverst i `site/js/game/schema.js`. Et eksempel:
   when: '2026-03-24',
 },
 ```
+
+Handler spørgsmålet om jer selv, så skriv `own: true` i stedet for `src`. Facitkortet viser da “Husker I?”
+og “Kilde: os selv”.
 
 Tjek banken, når du har rettet:
 

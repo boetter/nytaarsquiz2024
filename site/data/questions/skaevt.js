@@ -153,4 +153,12 @@ export default [
     src: 'https://restaurant.dk/nyheder/danmark/danmarks-michelin-restauranter-2026/',
     when: '2026-06-01',
   },
+  {
+    id: 'skaevt-17', cat: 'skaevt', type: 'mc', diff: 1,
+    q: 'Hvad blev kåret som Årets Ord 2026?',
+    options: ['Menneskeskabt', 'Staldblind', 'Problemulv', 'Egeprocessionsspinder'], answer: 0,
+    fact: 'Juryen lagde vægt på, at ordet understreger, at noget ikke er lavet med AI. “Staldblind” blev nr. 2, og sidste år vandt “jernmarker”.',
+    src: 'https://www.dr.dk/om-dr/nyheder/saa-er-aarets-ord-2026-fundet',
+    when: '2026-12-14',
+  },
 ];

@@ -66,7 +66,7 @@ import { PROTO, PHASE, TIMING, LENGTHS, PLAYER_COLORS, MAX_PLAYERS, NAME_MAX, RE
 import { judge as baseJudge, NO_ANSWER } from './judge.js';
 import { scoreAnswer, finalPoints, wagerMax, clampWager, rankPlayers, rankMap, move } from './scoring.js';
 import { pickFinal, voteOptions, pickRound } from './deck.js';
-import { availableLengths } from './lengths.js';
+import { availableLengths, THEME_QUESTIONS } from './lengths.js';
 import { computeAwards } from './awards.js';
 
 export const TITLE = 'Nytårsquiz 2026';
@@ -408,7 +408,7 @@ export function createEngine(opts) {
   function startGame() {
     resetGame();
     const cats = s.settings.cats;
-    const len = cats.length === 1 ? { rounds: 1, perRound: 5 } : lengthDef();
+    const len = cats.length === 1 ? { rounds: 1, perRound: THEME_QUESTIONS } : lengthDef();
     s.roundsOf = len.rounds;
     s.perRound = len.perRound;
     const fq = pickFinal(questions.filter((q) => cats.includes(q.cat)), {
@@ -423,6 +423,7 @@ export function createEngine(opts) {
     const options = voteOptions({
       cats: s.settings.cats,
       groupByCat,
+      pin: 'family',
       perRound: s.perRound,
       played: s.played,
       questions,

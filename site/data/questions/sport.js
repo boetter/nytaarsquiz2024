@@ -152,4 +152,27 @@ export default [
     src: 'https://www.fordanmark.dk/nyheder/2026/marts/dansk-playoff-nederlag-efter-straffedrama/',
     when: '2026-03-31',
   },
+  {
+    id: 'sport-17', cat: 'sport', type: 'order', diff: 2,
+    q: 'Sæt holdene efter slutplacering ved kvinde-EM i håndbold i december',
+    top: 'Guld', bottom: 'Nr. 5',
+    items: [
+      { t: 'Frankrig', note: 'Guld – 28-18 i finalen' },
+      { t: 'Tyskland', note: 'Sølv' },
+      { t: 'Ungarn', note: 'Bronze – 41-38 over Norge' },
+      { t: 'Norge', note: '4. plads' },
+      { t: 'Danmark', note: '5. plads' },
+    ],
+    fact: 'Danmark sluttede med at slå Holland 29-28 i kampen om 5.-pladsen. Norske Henny Reistad blev topscorer med 77 mål, og Trine Østergaard var bedste dansker med 43.',
+    src: 'https://lex.dk/EM_i_h%C3%A5ndbold_for_kvinder_2026',
+    when: '2026-12-20',
+  },
+  {
+    id: 'sport-18', cat: 'sport', type: 'mc', diff: 2,
+    q: 'Nikolaj Ehlers og Frederik Andersen vandt ishockeyens Stanley Cup i juni. Med hvilket hold?',
+    options: ['Carolina Hurricanes', 'Vegas Golden Knights', 'Washington Capitals', 'Edmonton Oilers'], answer: 0,
+    fact: 'Hurricanes slog Vegas Golden Knights 4-2 i finaleserien. Lars Eller var den første dansker, der vandt Stanley Cup – i 2018 med Washington Capitals.',
+    src: 'https://en.wikipedia.org/wiki/2026_Stanley_Cup_Final',
+    when: '2026-06-14',
+  },
 ];
